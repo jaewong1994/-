@@ -3491,6 +3491,7 @@ function countryScene(root, count, selected, stage, towns = [], hours = null) {
 // Pages작업본/mm/art/world.js
 var HOURS = 36e5;
 var TOWN = 240 * HOURS;
+var stages = ["첫 주택가", "동네 형성", "생활권 확장", "도심 개척", "광역 생활권", "완성된 도시"];
 var thresholds = growthHours;
 var themes = models.map((m) => m.name + "형");
 var rewards = rewardNames;
@@ -3989,14 +3990,33 @@ function planFor(seed, n) {
 async function city(root, s, current, requested) {
   const [c, weekly, topExam] = await Promise.all([action("get"), classroom("study-board", { period: "week" }), followup("podium")]);
   if (!current()) return;
-  const total = s.seconds / 3600, latest = c.towns.length - 1, index = requested != null ? Math.max(0, Math.min(latest, Number(requested) || 0)) : latest, towns = c.towns.map((t2) => ({ index: t2.n, name: t2.name || townName(s.id, t2.n), plan: planFor(s.id, t2.n) })), t = towns[index], hours = Math.max(0, Math.min(240, total - index * 240)), stage = phase(hours * 36e5), opened = [1, 3, 5, 8, 11, 14][stage], plan = t.plan;
+  const canPreview = s.groups?.length === 1 && s.groups[0] === "MM 도시체험 전용반";
+  const match = canPreview && /^(\d+)~([0-5])$/.exec(requested ?? "");
+  const previewStage = match ? Number(match[2]) : null;
+  const townNumber = match ? match[1] : requested;
+  const total = s.seconds / 3600, latest = c.towns.length - 1, index = townNumber != null ? Math.max(0, Math.min(latest, Number(townNumber) || 0)) : latest, towns = c.towns.map((t2) => ({ index: t2.n, name: t2.name || townName(s.id, t2.n), plan: planFor(s.id, t2.n) })), t = towns[index], actualHours = Math.max(0, Math.min(240, total - index * 240)), hours = previewStage === null ? actualHours : thresholds[previewStage], stage = phase(hours * 36e5), opened = [1, 3, 5, 8, 11, 14][stage], plan = t.plan;
   const gifts = c.gifts.map((g, j) => {
     const style = (hash(g.exam + "/" + s.id) >>> 0) % rewards.length, sites = rewardSites(plan, style, opened);
     return { ...g, style, lot: sites.includes(g.lot) ? g.lot : sites[j % Math.max(1, sites.length)] ?? -1 };
   }).filter((g, i) => (g.town ?? Math.min(latest, Math.floor(i / 40))) === index);
   const top = (rows) => rows.filter((x) => x.rank <= 3).slice(0, 9).map((x) => x.rank + "등 " + x.nickname).join(" · "), ticker = ["이번 주 순공 " + (top(weekly) || "집계 중"), "테스트 " + (top(topExam) || "집계 중")];
-  root.innerHTML = '<div class="world-shell mapArea"><canvas id="cityView" aria-label="마이시티 전경"></canvas><div class="mapTools"><span id="worldTime"></span><button data-zoom="-1">−</button><button data-zoom="reset" id="zoomValue">2.5×</button><button data-zoom="1">＋</button></div><div id="worldNote" class="mapNote" hidden></div><div id="rewardPlace" class="float" hidden></div></div><details><summary>' + esc2(t.name) + '</summary><form id="townName"><input aria-label="도시 이름" name="name" maxlength="16" required value="' + esc2(t.name) + '"><button>이름 저장</button></form><div class="actions">' + towns.map((v, i) => button2(v.name, "go:city/" + i)).join("") + (index === latest && hours >= 240 ? button2("다음 마을", "advance") : "") + '</div></details><dialog id="sign"><h2>학원 전광판</h2><p></p>' + button2("닫기", "close") + "</dialog>";
-  const opts = { root: s.id, index, count: towns.length, currentStage: stage, seed: s.id + "-" + index, kind: plan.kind, stage, actual: stage, goal: false, country: false, mini: false, hours, opened, gifts, plan, towns, light: "auto", event: "auto", ticker: () => ticker, showPodium() {
+  root.innerHTML = '<div class="world-shell mapArea"><canvas id="cityView" aria-label="마이시티 전경"></canvas><div class="mapTools"><span id="worldTime"></span><button data-zoom="-1">−</button><button data-zoom="reset" id="zoomValue">2.5×</button><button data-zoom="1">＋</button></div><div id="worldNote" class="mapNote" hidden></div><div id="rewardPlace" class="float" hidden></div></div><details><summary>' + esc2(t.name) + '</summary><form id="townName"><input aria-label="도시 이름" name="name" maxlength="16" required value="' + esc2(t.name) + '"><button>이름 저장</button></form><div class="actions">' + towns.map((v, i) => button2(v.name, "go:city/" + i)).join("") + (index === latest && actualHours >= 240 ? button2("다음 마을", "advance") : "") + '</div></details><dialog id="sign"><h2>학원 전광판</h2><p></p>' + button2("닫기", "close") + "</dialog>";
+  if (canPreview) {
+    const picker = document.createElement("label");
+    picker.style.cssText = "position:absolute;left:10px;bottom:12px;z-index:2;display:grid;gap:3px;padding:6px 10px;border-radius:5px;background:#fffffff2;color:#263c34;font-size:11px;box-shadow:0 1px 6px #17291d40";
+    picker.textContent = "성장 미리보기";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "성장 미리보기");
+    select.style.cssText = "min-height:30px;padding:2px 4px;width:auto;color:inherit;font:inherit;font-size:14px";
+    select.add(new Option("내 도시", ""));
+    stages.forEach((name, i) => select.add(new Option(name + " · " + thresholds[i] + "시간", String(i))));
+    select.value = previewStage === null ? "" : String(previewStage);
+    select.onchange = () => go2("city/" + index + (select.value === "" ? "" : "~" + select.value));
+    picker.append(select);
+    root.querySelector(".mapArea").append(picker);
+    if (previewStage !== null) root.querySelector("details").hidden = true;
+  }
+  const opts = { root: s.id, index, count: towns.length, currentStage: stage, seed: s.id + "-" + index, kind: plan.kind, stage, actual: phase(actualHours * 36e5), goal: previewStage !== null, country: false, mini: false, hours, opened, gifts, plan, towns, light: "auto", event: "auto", ticker: () => ticker, showPodium() {
     const d = root.querySelector("#sign");
     d.querySelector("p").textContent = ticker.join(" · ");
     d.showModal();
@@ -4007,17 +4027,20 @@ async function city(root, s, current, requested) {
       el.textContent = name;
     }
   }, async moveGift(g, lot) {
+    if (previewStage !== null) return;
     if (!rewardSites(plan, g.style, opened).includes(lot)) throw Error("옮길 위치를 확인하세요.");
     await action("move", { exam: g.exam, lot });
     go2("city/" + index);
   } };
   mountMap(root.querySelector("canvas"), opts);
   events2(root, { go: go2, close: () => root.querySelector("dialog").close(), advance: async () => {
+    if (previewStage !== null) return;
     await action("advance", { current: latest });
     go2("city");
   } });
   root.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
+    if (previewStage !== null) return;
     try {
       await action("name", { n: index, name: e.target.elements.namedItem("name").value });
       go2("city/" + index);
