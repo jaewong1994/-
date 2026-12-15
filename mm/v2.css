@@ -1,0 +1,296 @@
+/* MM 학습실 개정판 공통 스타일 v2
+   근거: MM_개정판_시안 (학생 = C안, 강사 = A안 구조). 값은 시안 그대로.
+   강사 A안의 초록·IBM Plex 값은 원장 지정 토큰(Gothic A1·DM Mono·#B4512F)으로 옮겼다. 대응표는 docs/design_spec.md 1-6.
+   글꼴 파일 불러오기(@import·link)는 여기 두지 않는다. 쓰는 굵기: Gothic A1 400·500·700·800, DM Mono 500. */
+
+:root{
+  /* 색 */
+  --bg:#F4F1EA;            /* 화면 바탕 */
+  --bg-outer:#E7E2D6;      /* 휴대폰 틀 밖(넓은 화면에서 남는 곳) */
+  --ink:#24211C;           /* 글자·굵은 선·어두운 단추 */
+  --ink-2:#5E584D;         /* 한 단계 옅은 글자 */
+  --mute:#6F695E;          /* 설명 글자(.lab)·꺼진 탭 */
+  --mute-2:#8A8376;        /* 눈금·꺾쇠 */
+  --line:#DDD6C7;          /* 구역 사이 선 */
+  --line-soft:#E6E0D3;     /* 목록 줄 사이 선 */
+  --frame:#CFC8B8;         /* 휴대폰 틀 선·작은 단추 테두리 */
+  --dot-off:#BDB6A7;       /* 빈 진행점·기본 막대 */
+  --field:#A9A192;         /* OMR 칸·입력 테두리 */
+  --dash:#9A917D;          /* 점선(반 평균·빈 땅) */
+  --accent:#B4512F;        /* 강조 */
+  --accent-wash:#F1DED5;   /* 틀린 문항 칸 바탕 */
+  --accent-on-dark:#F0A57E;/* 어두운 판 위의 '나' */
+  --ok:#3E6B45;            /* 맞음 */
+  --caution:#8A5500;       /* 확인 필요(강사) */
+  --danger:#A8381F;        /* 안 냄·낮은 정답률(강사) */
+  --wash:#ECE7DC;          /* 고른 줄·펼친 줄·그림 자리 */
+  --sky:#E9EDE8;           /* 도시 그림 뒤 바탕 */
+  --dark:#2B2A26;          /* 광장 전광판 바탕 */
+  --dark-line:#3D3B35;
+  --dark-btn:#4D4A43;
+  --paper:#FFFFFF;         /* 보고서 지면 */
+  --blk-time:#4B4A45; --blk-text:#3A3935; --blk-hint:#34332F; --blk-clock:#2E2D2A; /* 검은 화면 */
+
+  /* 글꼴 */
+  --font:'Gothic A1',sans-serif;
+  --mono:'DM Mono',monospace;
+
+  /* 글자 크기 단계 */
+  --fs-10:10px; --fs-11:11px; --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-15:15px;
+  --fs-17:17px; --fs-19:19px; --fs-21:21px; --fs-24:24px; --fs-26:26px; --fs-30:30px;
+  --fs-46:46px; --fs-64:64px;
+
+  /* 간격 */
+  --pad-x:20px;            /* 휴대폰 좌우 */
+  --pad-sec:14px;          /* 구역 위아래 */
+  --pc-x:48px;             /* 강사 PC 좌우 */
+  --pc-gap:56px;           /* PC 두 단 사이 */
+  --pc-sec:36px;           /* PC 구역 사이 */
+
+  /* 모서리 */
+  --r-phone:34px; --r-tablet:26px; --r-field:6px; --r-tbtn:8px; --r-tpbtn:10px; --r-check:4px;
+}
+
+/* ── 기본 요소 ───────────────────────────── */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-14);-webkit-text-size-adjust:100%}
+a{color:var(--ink)}
+button{font-family:var(--font);cursor:pointer}
+h1,h2{margin:0}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lab{font-size:var(--fs-12);color:var(--mute)}
+.row{display:flex;align-items:center}
+.sp{justify-content:space-between}
+.base{align-items:baseline}
+.is-me{color:var(--accent);font-weight:800}
+.is-ok{color:var(--ok)}
+.is-warn{color:var(--caution)}
+.is-bad{color:var(--danger)}
+.is-new{font-size:var(--fs-12);color:var(--accent)}
+
+/* ── 휴대폰 틀 ───────────────────────────── */
+/* .app = 실제 기기(화면 가득). .ph = 시안과 같은 390×844 틀(넓은 화면 미리보기용). */
+.app{min-height:100vh;min-height:100dvh;max-width:390px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column}
+.ph{width:390px;height:844px;background:var(--bg);border-radius:var(--r-phone);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--frame)}
+.hd{padding:22px var(--pad-x) 12px}
+.h1{font-size:var(--fs-24);font-weight:800;letter-spacing:-.02em}
+.h1-s{font-size:var(--fs-21);font-weight:800}
+.back{font-size:var(--fs-14);color:var(--mute);text-decoration:none}
+.sec{padding:var(--pad-sec) var(--pad-x);border-top:1px solid var(--line)}
+.sec.first{border-top:0}
+.sec-hd{display:flex;justify-content:space-between;align-items:baseline}
+.sec-t{font-size:var(--fs-13);font-weight:700}
+.title-17{font-size:var(--fs-17);font-weight:800}
+
+/* 목록 줄 */
+.li{display:flex;align-items:center;min-height:40px;border-bottom:1px solid var(--line-soft);font-size:var(--fs-14)}
+.li.last{border-bottom:0}
+.li.h30{min-height:30px;height:30px;align-items:baseline}
+.li.h34{min-height:34px}
+.li.h36{min-height:36px}
+.li.h44{min-height:44px}
+.li.h52{min-height:52px}
+.li.h54{min-height:54px}
+.li.h76{min-height:76px;gap:14px}
+.li .grow{flex:1}
+.li .rank{width:30px}
+.li .time{width:60px}
+.li .chev{width:18px;text-align:right;color:var(--mute-2)}
+.li .big{font-size:18px}
+
+/* 가름 탭(화면 안) */
+.tabs{display:flex;gap:20px;font-size:var(--fs-14);color:var(--mute)}
+.tabs b,.tabs .on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent);padding-bottom:5px}
+
+/* 단추 */
+.btn{height:46px;padding:0 18px;border:0;border-radius:23px;background:var(--accent);color:#FFF;font:700 15px var(--font)}
+.btn.dk{background:var(--ink);color:var(--bg)}
+.btn.ol{background:transparent;border:1px solid var(--ink);color:var(--ink)}
+.btn.xl{height:54px;border-radius:27px;font-size:16px}   /* 제출하기 */
+.btn.lg{height:52px;border-radius:26px;padding:0 22px;font-size:16px} /* 순공 시작 */
+.btn.md{height:42px;border-radius:21px;padding:0 16px;font-size:14px} /* 답 입력 */
+.btn.sm{height:38px;border-radius:19px;padding:0 14px;font-size:13px} /* 닉네임 바꾸기 */
+.btn.h40{height:40px;border-radius:20px;font-size:14px}
+.btn.full{width:100%}
+.btn-pair{display:flex;gap:10px}
+.btn-pair>.btn{flex:1}
+.chip{height:26px;padding:0 10px;border:1px solid var(--frame);border-radius:13px;background:transparent;color:var(--ink);font:500 12px var(--font)} /* 따봉 */
+.link-s{font-size:var(--fs-12);color:var(--ink)}
+
+/* 휴대폰 아래 탭바 */
+.nav{margin-top:auto;display:flex;border-top:1px solid var(--line);height:58px;flex:none}
+.nav a{flex:1;display:flex;align-items:center;justify-content:center;font-size:var(--fs-13);color:var(--mute);text-decoration:none}
+.nav a.on{color:var(--ink);font-weight:800}
+.nav.t a.on{font-weight:700;box-shadow:inset 0 2px 0 var(--accent)} /* 강사 휴대폰: 위쪽 2px 표시선 */
+
+/* ── 숫자 ───────────────────────────── */
+.n-64{font-family:var(--mono);font-size:var(--fs-64);letter-spacing:-.03em;line-height:1.1} /* 순공 진행 시계 */
+.n-30{font-family:var(--mono);font-size:var(--fs-30)}                                        /* 오늘 순공, 제출 수 */
+.n-18{font-family:var(--mono);font-size:18px}
+.n-10{font-family:var(--mono);font-size:var(--fs-10);color:var(--mute)}
+
+/* ── 진행선(점 6개, 이름 없음) ───────────────────────────── */
+.prog{position:relative;height:18px;margin:12px 10px 4px}
+.prog-track{position:absolute;left:0;right:0;top:8px;height:2px;background:var(--line)}
+.prog-fill{position:absolute;left:0;top:8px;height:2px;background:var(--accent)}          /* width = 진행 % */
+.prog-now{position:absolute;top:2px;width:2px;height:14px;margin-left:-1px;background:var(--accent)} /* left = 진행 % */
+.prog-dot{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 1.5px var(--dot-off)} /* left = 0·20·40·60·80·100% */
+.prog-dot.on{background:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
+
+/* ── OMR ───────────────────────────── */
+.omr{padding:0 var(--pad-x);border-top:1px solid var(--line)}
+.omr-row{display:flex;align-items:center;height:52px;border-bottom:1px solid var(--line-soft);font-size:var(--fs-14)}
+.omr-no{width:34px;font-family:var(--mono);font-size:15px}
+.omr-opts{flex:1;display:flex;align-items:center;gap:10px}
+.omr-b{width:32px;height:32px;border-radius:16px;border:1px solid var(--field);background:transparent;display:flex;align-items:center;justify-content:center;font:500 13px var(--mono);color:var(--ink-2);padding:0}
+.omr-b.on{background:var(--accent);border-color:var(--accent);color:#FFF}
+.omr-in{width:120px;height:34px;border:1px solid var(--ink);border-radius:var(--r-field);padding:0 12px;font:500 16px var(--mono);color:var(--ink);background:transparent}
+.omr-in.empty,.omr-in:placeholder-shown{border:1px dashed var(--accent);font:400 13px var(--font)}
+.omr-in::placeholder{color:var(--field)}
+.omr-pt{font-family:var(--mono);font-size:var(--fs-12);color:var(--mute)}
+.omr-foot{margin-top:auto;padding:14px var(--pad-x) 24px;border-top:1px solid var(--line)}
+
+/* ── 막대·칸 그림 ───────────────────────────── */
+.bars{display:flex;align-items:flex-end;gap:10px;height:96px;border-bottom:1px solid var(--ink)} /* 이번 주 순공 7칸 */
+.bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar{width:100%;margin-top:3px;background:var(--dot-off)}
+.bar.on{background:var(--accent)}
+.bars-x{display:flex;gap:10px;margin-top:5px}
+.bars-x>span{flex:1;text-align:center;font-size:var(--fs-11);color:var(--mute)}
+.bars-x>.on{font-weight:800;color:var(--ink)}
+.dist{display:flex;align-items:flex-end;gap:4px;height:64px;border-bottom:1px solid var(--ink)}   /* 점수 분포 10칸 */
+.dist>div{flex:1;background:var(--dot-off)}
+.dist>.on{background:var(--accent)}
+.dist-x{display:flex;justify-content:space-between;font:500 10px var(--mono);color:var(--mute-2);margin-top:4px}
+.items{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));text-align:center}             /* 문항별 ○× 칸 */
+.item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
+.item .no{font:500 11px var(--mono);color:var(--mute)}
+.item .mk{font-size:15px;font-weight:800;color:var(--ok)}
+.item .rt{font:500 11px var(--mono)}
+.item.bad{background:var(--accent-wash)}
+.item.bad .mk{color:var(--accent)}
+.meter{height:5px;background:var(--line-soft)}          /* 제출 진행 */
+.meter>i{display:block;height:5px;background:var(--accent)}
+.rate{flex:1;height:8px;background:var(--line-soft)}    /* 문항 정답률 가로 막대 */
+.rate>i{display:block;height:8px;background:var(--dot-off)}
+.rate.low>i{background:var(--danger)}
+.legend-line{display:inline-block;width:14px;height:2px;background:var(--accent);vertical-align:middle}
+.legend-dash{display:inline-block;width:14px;height:0;border-top:2px dashed var(--dash);vertical-align:middle}
+
+/* ── 도시·전광판·검은 화면 ───────────────────────────── */
+.city{position:relative;background:var(--sky);height:330px;flex:none}   /* 홈 위쪽. 3D 디오라마가 들어갈 자리 */
+.city.detail{height:auto}
+.city-hd{position:absolute;left:20px;top:20px;right:20px;display:flex;justify-content:space-between;align-items:baseline}
+.city-note{position:absolute;right:20px;bottom:14px;font-size:var(--fs-11);color:var(--mute)}
+.blds{display:grid;grid-template-columns:repeat(12,24px);justify-content:space-between;row-gap:6px;margin-top:10px} /* 건물 36종: 이름 없는 아이콘 24×28 */
+.shot{height:128px;border-radius:var(--r-field);background:var(--wash);display:flex;align-items:center;justify-content:center;font-size:var(--fs-12);color:var(--mute-2)} /* 문항 그림 자리 */
+.stats{display:flex;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}  /* 도시 홈 네 숫자 */
+.stats>div{flex:1;padding:9px 0;text-align:center}
+.stats .num{font-size:var(--fs-17)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:var(--fs-14)} /* 순공 끝 요약 줄 */
+.kv .num{font-size:18px}
+.board{background:var(--dark);color:var(--bg);padding:22px var(--pad-x) 14px}   /* 광장 전광판 */
+.board .back,.board .lab,.board .sub{color:var(--dot-off)}
+.board-row{display:flex;align-items:center;height:38px;border-top:1px solid var(--dark-line)}
+.board-row .k{width:28px;font:500 16px var(--mono)}
+.board-row .nm{flex:1;font-size:var(--fs-17);font-weight:500}
+.board-row .sc{width:40px;font:500 16px var(--mono)}
+.board-row.me{color:var(--accent-on-dark)}
+.board-row.me .nm{font-weight:800}
+.board .chip{border-color:var(--dark-btn);color:var(--bg)}
+.blk{background:#000;position:relative}                                          /* 검은 화면 모드 */
+.blk-clock{position:absolute;top:24px;right:26px;font:500 12px var(--mono);color:var(--blk-clock)}
+.blk-mid{position:absolute;left:0;right:0;top:350px;text-align:center}
+.blk-time{font:500 46px var(--mono);color:var(--blk-time)}
+.blk-sub{font-size:var(--fs-12);color:var(--blk-text);margin-top:8px}
+.blk-hint{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-size:var(--fs-12);line-height:1.8;color:var(--blk-hint)}
+
+/* ── 강사 PC 틀 ───────────────────────────── */
+.pc{min-height:100vh;background:var(--bg);color:var(--ink)}
+.pc-top{display:flex;flex-wrap:wrap;align-items:center;gap:28px;padding:18px var(--pc-x);border-bottom:1px solid var(--ink)}
+.pc-brand{font-size:22px;font-weight:700}
+.pc-brand small{font-size:var(--fs-13);font-weight:500;color:var(--mute)}
+.pc-nav{display:flex;flex-wrap:wrap;gap:22px}
+.pc-nav a{font-size:var(--fs-14);color:var(--ink-2);text-decoration:none;padding:6px 0}
+.pc-nav a.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
+.pc-user{margin-left:auto;font-size:var(--fs-13);color:var(--ink-2)}
+.pc-title{padding:24px var(--pc-x) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 28px}
+.pc-title h1{font-size:var(--fs-30);font-weight:700;letter-spacing:-.02em}
+.pc-title .sum{font-size:var(--fs-15);color:var(--ink-2)}
+.pc-title .sum b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.pc-body{display:flex;flex-wrap:wrap;gap:40px var(--pc-gap);padding:18px var(--pc-x) 40px}
+.pc-main{flex:999 1 620px;min-width:0;display:flex;flex-direction:column;gap:var(--pc-sec)}  /* 오늘: 넓은 단 */
+.pc-side{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:var(--pc-sec)}    /* 오늘: 좁은 단 */
+.pc-list{flex:0 0 560px;display:flex;flex-direction:column;gap:34px}                         /* 시험·보고서: 왼쪽 목록 단 */
+.pc-list.w600{flex-basis:600px}                                                              /* 학생: 왼쪽 600 */
+.pc-detail{flex:1;min-width:0;display:flex;flex-direction:column;gap:26px}                   /* 오른쪽 자세히 단 */
+.h2{font-size:var(--fs-13);font-weight:700;letter-spacing:.02em;margin:0 0 10px;color:var(--ink)}
+.d-title{font-size:var(--fs-24);font-weight:700;letter-spacing:-.01em}
+.d-sub{font-size:var(--fs-14);color:var(--ink-2);margin-top:4px}
+.d-sum{font-size:var(--fs-15);line-height:1.7;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);padding:10px 0}
+.wrap{overflow-x:auto}
+
+/* 표 */
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-14)}
+.t th{font-size:var(--fs-12);font-weight:700;color:var(--mute);text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--ink)}
+.t td,.t tbody th{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:baseline;text-align:left}
+.t.roomy td,.t.roomy tbody th{padding:11px 10px 11px 0}   /* 오늘 화면의 표 */
+.t tbody th{font-size:var(--fs-14);font-weight:700;color:var(--ink)}
+.t td.sel,.t tr.sel>td{background:var(--wash)}
+
+/* 강사 단추·입력 */
+.tb{height:34px;padding:0 14px;border-radius:var(--r-tbtn);border:1px solid var(--accent);background:var(--accent);color:#FFF;font:700 13px var(--font)}
+.tb.ghost{background:transparent;color:var(--accent)}
+.tb.h40{height:40px}
+.tb.h42{height:42px}
+.tb.full{width:100%}
+.chk{width:14px;height:14px;border-radius:var(--r-check);border:1px solid var(--mute-2);display:inline-block;flex:none}
+.chk.on{width:16px;height:16px;border:0;background:var(--accent);color:#FFF;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.chk-row{display:flex;align-items:center;gap:8px;font-size:var(--fs-14);height:34px;border-bottom:1px solid var(--line)}
+.find{width:200px;border:0;border-bottom:1px solid var(--mute-2);background:transparent;font:400 13px var(--font);color:var(--ink);padding:0 0 4px}
+.find::placeholder{color:var(--mute-2)}
+.memo{width:100%;height:54px;border:1px solid var(--field);border-radius:var(--r-tbtn);padding:12px 14px;font:400 14px var(--font);color:var(--ink);background:transparent;resize:vertical}
+.memo::placeholder{color:var(--mute-2)}
+.vbars{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;align-items:end;height:150px;border-bottom:1px solid var(--ink)} /* 문항별 정답률 세로 막대 */
+.vbars>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.vbars i{display:block;width:100%;background:var(--dot-off)}
+.vbars .low i{background:var(--danger)}
+.vbars-x{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;font-size:var(--fs-12);color:var(--mute);text-align:center;padding-top:6px}
+.hbar{height:8px;background:var(--accent);margin-top:5px}   /* 보고서 주간 순공 */
+.paper{background:var(--paper);box-shadow:0 0 0 1px #D6D2C4,0 8px 24px rgba(36,33,28,.08);padding:32px 40px} /* 보고서 지면 미리보기(화면에서 유일한 그림자) */
+
+/* ── 강사 휴대폰·태블릿 ───────────────────────────── */
+.tp-hd{display:flex;justify-content:space-between;align-items:baseline;padding:22px var(--pad-x) 6px}
+.tp-h1{font-size:20px;font-weight:800}
+.tp-blk{padding:14px var(--pad-x) 16px;border-top:1px solid var(--line)}        /* 진행 중인 반 */
+.tp-link{display:flex;align-items:center;justify-content:space-between;padding:14px var(--pad-x);border-top:1px solid var(--line);color:var(--ink);text-decoration:none} /* 다 낸 반 한 줄 */
+.tp-t{font-size:var(--fs-15);font-weight:700}
+.tp-btn{height:46px;border:0;border-radius:var(--r-tpbtn);background:var(--accent);color:#FFF;font:700 15px var(--font)}
+.tp-btn.ol{height:40px;padding:0 14px;border:1px solid var(--mute);background:transparent;color:var(--ink);font:700 13px var(--font)}
+.tp-btn.ol.h46{height:46px}
+.rate-hd{display:flex;gap:10px;font-size:var(--fs-11);color:var(--mute);padding-bottom:4px;border-bottom:1px solid var(--ink)}
+.rate-row{display:flex;align-items:center;gap:10px;height:32px;border-bottom:1px solid var(--line-soft);font-size:var(--fs-14)}
+.rate-row .no{width:22px}
+.rate-row .pc{width:40px;text-align:right}
+.rate-row .who{width:52px;text-align:right;font-size:var(--fs-13);color:var(--danger)}
+.rate-row .who.none{color:var(--mute)}
+.rate-row.open{background:var(--wash);margin:0 -20px;padding:0 20px;font-weight:700}
+.rate-open{background:var(--wash);margin:0 -20px;padding:6px 20px 12px;border-bottom:1px solid var(--line)}
+.rate-open .who2{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;margin-top:4px}
+.rate-open .who2>div{display:flex;align-items:baseline;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line-soft);font-size:var(--fs-13)}
+.feed{display:flex;align-items:baseline;height:32px;border-bottom:1px solid var(--line-soft);font-size:var(--fs-14)} /* 방금 들어온 제출 */
+.feed .at{width:52px;font:500 12px var(--mono);color:var(--mute)}
+.feed .nm{flex:1}
+.feed .nm small{font-size:var(--fs-12);color:var(--mute)}
+
+.tablet{width:1180px;height:820px;background:var(--bg);border-radius:var(--r-tablet);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--frame)} /* 시안 틀. 실제 기기에서는 .tablet.fit */
+.tablet.fit{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+.tablet-top{display:flex;align-items:center;gap:26px;padding:14px 24px;border-bottom:1px solid var(--ink)}
+.tablet-top .brand{font-size:18px;font-weight:700}
+.tablet-top a{font-size:var(--fs-14);color:var(--mute);text-decoration:none;padding:4px 0}
+.tablet-top a.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
+.tablet-top .note{margin-left:auto;font-size:var(--fs-12);color:var(--mute)}
+.panes{display:flex;flex:1;min-height:0}
+.pane{flex:1 1 0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.pane-div{width:1px;background:var(--line)}

@@ -1,0 +1,77 @@
+// 강사 PC · 리커버리. #recovery = 출력함(틀린 문항이 있고 아직 출력하지 않은 응시), #requests = 학생 요청자료 전달.
+import {esc, say, classroom, session, fileLink} from './school.js';
+import * as D from './tc_exam_data.js';
+
+let timer = null;
+export function leave() { clearInterval(timer); timer = null; }
+
+export async function render(view, page, ctx) {
+  leave();
+  if (page.split('/')[0] === 'requests') return requests(view, ctx);
+  await outputs(view, ctx);
+  timer = setInterval(() => { if (!ctx.alive()) return leave(); if (!document.hidden) outputs(view, ctx).catch(e => say(e.message)); }, 30000);
+  view.onclick = async e => { if (e.target.closest('[data-do="refresh"]')) { try { await outputs(view, ctx); } catch (err) { say(err.message); } } };
+}
+
+async function outputs(view, ctx) {
+  const [jobs, health, asks] = await Promise.all([classroom('print-jobs'), session().rpc('mm_station_status').then(r => r.data).catch(() => null), D.followup('requests').catch(() => [])]);
+  if (!ctx.alive()) return;
+  const seen = health?.seen && Date.parse(health.seen), online = !!seen && Date.now() - seen < 150000;
+  const me = await D.myId(), by = new Map();
+  for (const j of jobs) { const g = by.get(j.exam) || {...j, rows: []}; g.rows.push(j); by.set(j.exam, g); }
+  const pending = asks.filter(r => !r.material).length, total = jobs.reduce((n, j) => n + j.wrong.length, 0);
+  view.innerHTML = '<div class="x"><div class="pc-title"><h1>리커버리</h1><span class="sum">출력 대기 ' + D.num(jobs.length) + '명 · ' + D.num(total) + '문항 · 학생 요청자료 대기 <b class="' + (pending ? 'is-warn' : '') + '">' + pending + '</b></span>'
+    + '<span class="x-acts x-right"><a class="tb ghost" href="#requests">학생 요청자료</a><button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
+    + '<div class="pc-body"><div class="pc-main">'
+    + (by.size ? [...by.values()].map(g => '<section><div class="sec-hd"><h2 class="h2">' + esc(g.title) + ' · ' + esc(g.group) + '</h2><a class="x-link" href="#exam/' + esc(g.exam) + '">결과·문항 자료</a></div>'
+      + '<div class="wrap"><table class="t"><thead><tr><th scope="col">학생</th><th scope="col">틀린 문항</th><th scope="col">숙제</th><th scope="col">낸 때</th></tr></thead><tbody>'
+      + g.rows.map(j => '<tr><th scope="row">' + D.person(j) + '</th><td>' + D.num(D.nums(j.wrong)) + '번</td><td>' + D.num(j.wrong.length) + '문항</td><td>' + D.num(D.when(j.stamp)) + '</td></tr>').join('')
+      + '</tbody></table></div>' + (g.owner !== me ? '<p class="lab">다른 강사가 올린 시험입니다.</p>' : '') + '</section>').join('')
+      : '<section><h2 class="h2">출력 대기</h2><p class="lab">출력할 숙제가 없습니다. 학생이 시험을 내고 틀린 문항이 있으면 여기에 뜹니다.</p></section>')
+    + '</div><div class="pc-side">'
+    + '<section><h2 class="h2">학원 출력 PC</h2><p class="x-p ' + (online ? 'is-ok' : 'is-warn') + '">' + (online ? '연결됨' : '대기 중') + (seen ? ' <span class="lab">마지막 접속 ' + esc(D.when(new Date(seen).toISOString())) + '</span>' : '') + '</p>'
+    + '<p class="lab">' + (online ? '숙제는 출력 PC의 ‘MM 리커버리’ 폴더에 날짜·학생별 PDF로 저장됩니다. 저장이 끝나면 이 목록에서 빠집니다.' : '출력 PC에서 MM 리커버리 프로그램을 켜면 2~3분 안에 연결됩니다.') + '</p></section>'
+    + '<section><h2 class="h2">리커버리 문항 올리기</h2><p class="lab">시험 결과 화면의 문항 줄에서 손풀이와 리커버리 PDF를 올리거나 바꿉니다. 리커버리는 그 문항을 틀렸거나 찍어서 맞힌 학생만 봅니다.</p><p class="x-acts"><a class="tb ghost" href="#exam">시험에서 고르기</a></p></section>'
+    + '<section><h2 class="h2">학생 요청자료</h2><p class="x-p">전달 전 ' + D.num(pending) + '건 · 전체 ' + D.num(asks.length) + '건</p><p class="x-acts"><a class="tb' + (pending ? '' : ' ghost') + '" href="#requests">요청 보기</a></p></section>'
+    + '</div></div></div>';
+}
+
+/* ───────── 학생 요청자료 ───────── */
+async function deliver(id, file) {
+  if (!file || file.size < 5 || file.size > 25 * 1024 * 1024) throw Error('25MB 이하의 PDF를 고르세요.');
+  const bytes = await file.arrayBuffer();
+  if (new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') throw Error('PDF 파일이 아닙니다. PDF로 저장해 다시 고르세요.');
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const uid = await D.myId(); if (!uid) throw Error('로그인이 끝났습니다. 다시 로그인하세요.');
+  const key = uid + '/requests/' + id + '/' + Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') + '.pdf';
+  const up = await session().storage.from('mm-workbooks').upload(key, file, {contentType: 'application/pdf', upsert: false});
+  if (up.error && !(String(up.error.statusCode) === '409' || up.error.error === 'Duplicate' || /already exists/i.test(up.error.message))) throw Error('PDF를 올리지 못했습니다. 다시 눌러 주세요.');
+  await D.followup('deliver', {id, path: key});
+}
+async function requests(view, ctx) {
+  const rows = await D.followup('requests');
+  if (!ctx.alive()) return;
+  const pending = rows.filter(r => !r.material).length;
+  view.innerHTML = '<div class="x"><a class="back" href="#recovery">‹ 리커버리</a><div class="pc-title"><h1>학생 요청자료</h1><span class="sum">전달 전 <b class="' + (pending ? 'is-warn' : '') + '">' + pending + '</b> · 전체 ' + D.num(rows.length) + '</span>'
+    + '<span class="x-acts x-right"><button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
+    + '<div class="x-body">' + (rows.length ? '<div class="wrap"><table class="t roomy"><thead><tr><th scope="col">학생</th><th scope="col">개념</th><th scope="col">난이도</th><th scope="col">문항</th><th scope="col">요청</th><th scope="col">전달</th></tr></thead><tbody>'
+      + rows.map((r, i) => '<tr><th scope="row">' + esc(r.student || '') + '</th><td>' + esc(r.title) + '</td><td>' + esc(r.level) + '</td><td>' + D.num(r.amount) + '</td><td>' + D.num(D.when(r.sent)) + '</td><td>'
+        + (r.material ? '<button type="button" class="x-link" data-do="open:' + i + '">PDF 열기</button> <span class="lab">' + esc(D.when(r.delivered)) + ' 전달</span>'
+          : '<form class="x-send" data-request="' + i + '"><input aria-label="' + esc(r.student || '') + ' 학생에게 전달할 PDF" type="file" accept="application/pdf,.pdf" required><button class="tb">PDF 전달</button></form>') + '</td></tr>').join('')
+      + '</tbody></table></div><p class="lab">학생이 길눈에서 스크랩한 개념으로 요청한 문제입니다. 한 번 전달한 PDF는 바꿀 수 없습니다. 25MB까지.</p>'
+      : '<p class="lab">학생이 요청한 문제가 없습니다. 학생이 길눈에서 문제를 요청하면 여기에 뜹니다.</p>') + '</div></div>';
+  view.onclick = async e => {
+    const b = e.target.closest('[data-do]'); if (!b) return;
+    try {
+      if (b.dataset.do === 'refresh') await requests(view, ctx);
+      else if (b.dataset.do.startsWith('open:')) { const w = window.open('', '_blank'); try { const u = await fileLink(rows[Number(b.dataset.do.slice(5))].material); if (w) w.location = u; else location.href = u; } catch (err) { w?.close(); throw err; } }
+    } catch (err) { say(err.message); }
+  };
+  view.onsubmit = async e => {
+    const f = e.target.closest('form[data-request]'); if (!f) return;
+    e.preventDefault();
+    const b = f.querySelector('button'); if (b.disabled) return; b.disabled = true;
+    try { await deliver(rows[Number(f.dataset.request)].id, f.querySelector('input').files[0]); if (ctx.alive()) { say('학생에게 PDF를 전달했습니다.'); await requests(view, ctx); } }
+    catch (err) { say(err.message); } finally { b.disabled = false; }
+  };
+}

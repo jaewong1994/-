@@ -2,18 +2,33 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f7f6f0"><title>MM 학생 가입 QR</title>
-<link rel="stylesheet" href="/mm/school.css">
+<meta name="theme-color" content="#F4F1EA"><title>MM 학생 가입 안내</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700;800&family=DM+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="/mm/v2.css"><link rel="stylesheet" href="/mm/app.css">
 <style>
-body{min-height:100dvh;display:grid;place-items:center;padding:20px}
-main{width:min(100%,520px);padding:0 18px}h1{font-size:clamp(30px,7vw,46px);margin:16px 0 12px}
-img{width:min(72vw,315px);height:auto;display:block;margin:18px auto;image-rendering:pixelated}
-ol{padding-left:1.5em}li{padding:3px 0}.row{justify-content:space-between;border-top:1px solid var(--line);padding-top:15px}
-@page{size:A4;margin:25mm}@media print{body{background:white;min-height:235mm;padding:0}main{width:148mm}.row{display:none}}
+body{min-height:100dvh;display:flex;justify-content:center;padding:32px 20px}
+main{width:min(100%,520px)}
+.card-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:12px}
+h1{font-size:clamp(30px,7vw,42px);font-weight:800;letter-spacing:-.02em;margin:28px 0 6px}
+.sub{color:var(--mute);margin:0 0 8px}
+img{width:min(68vw,300px);height:auto;display:block;margin:22px 0;image-rendering:pixelated}
+ol{margin:0;padding:0;list-style:none;border-top:1px solid var(--line);counter-reset:s}
+ol li{counter-increment:s;display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--line-soft);line-height:1.55}
+ol li::before{content:counter(s);font-family:var(--mono);color:var(--accent);min-width:14px}
+.addr{font-family:var(--mono);font-size:15px;margin:18px 0 0}
+.row{display:flex;gap:10px;margin-top:26px}
+@page{size:A4;margin:22mm}@media print{body{padding:0}.row{display:none}}
 </style>
 </head><body><main>
-<div class="word">MM <small>민재웅 MATH</small></div><h1>학생 가입</h1>
-<a href="/mm/#join"><img src="/mm/join-qr.png" alt="휴대폰으로 스캔해 학생 가입 열기" width="369" height="369"></a>
-<ol><li>카메라로 QR을 찍고 이름과 휴대전화 번호를 입력하세요.</li><li>화면에 뜬 확인번호를 선생님께 보여 주세요.</li><li>닉네임과 패스키를 등록하면 가입이 끝납니다.</li></ol>
-<div class="row"><a class="button" href="/mm/#join">가입 화면 열기</a><button onclick="window.print()">인쇄</button></div>
+<div class="card-top"><span class="word">MM</span><span class="lab">민재웅 MATH</span></div>
+<h1>학생 가입</h1><p class="sub">휴대폰 카메라로 아래 QR을 찍으세요.</p>
+<a href="/mm/#join"><img src="/mm/join-qr.png" alt="휴대폰으로 찍으면 학생 가입 화면이 열립니다" width="369" height="369"></a>
+<ol>
+<li>‘처음 가입 · 기기 변경’을 누르고 이름과 선생님께 알려 드린 휴대전화 번호를 넣어요.</li>
+<li>화면에 뜬 확인번호를 선생님께 보여 주면 선생님이 승인해요. 잘 안 되면 선생님께 가입 코드 6자리를 받아 ‘가입 코드로’에 넣어요.</li>
+<li>닉네임을 정하고 패스키를 등록하면 끝이에요. 다음부터는 지문·얼굴로 바로 들어와요.</li>
+</ol>
+<p class="addr">epsilonmath-lab.xyz/mm</p>
+<div class="row"><a class="btn ol md" href="/mm/#join" style="display:inline-flex;align-items:center;text-decoration:none">가입 화면 열기</a><button class="btn dk md" type="button" onclick="window.print()">인쇄</button></div>
 </main></body></html>

@@ -1,0 +1,149 @@
+/* 학생 C안 화면 전용 (student.js·st_*.js). 공통 클래스는 v2.css, 틀은 app.css.
+   선·여백으로만 나눈다. 카드·그림자·그라데이션·이모지 없음. 누르는 것은 높이 40px 이상. */
+
+/* 탭바는 화면 아래에 붙어 있다(학생) */
+.app-root .app>.nav:not(.t){position:sticky;bottom:0;background:var(--bg);z-index:5;padding-bottom:env(safe-area-inset-bottom);height:calc(58px + env(safe-area-inset-bottom))}
+.nav:not(.t) a{min-height:44px}
+
+/* 머리·작은 글 */
+.hd .hd-gap{margin-top:10px}
+.hd .back{display:inline-flex;align-items:center;min-height:40px;margin:-10px 0}
+.hd h1{min-width:0;overflow-wrap:anywhere}
+.hd .row>.lab{flex:none;margin-left:12px}
+.st-sub{margin:0;padding:0 var(--pad-x) 12px;line-height:1.55}
+.st-note{margin:8px 0 0;line-height:1.6}
+.st-empty{margin:0;padding:18px 0;line-height:1.6}
+.st-gap{margin-top:10px}
+.st-min{min-width:0;padding-right:12px}
+.st-min .title-17{overflow-wrap:anywhere}
+.st-a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:none}
+.btn-pair>.st-a{flex:1}
+.st-linkbtn{border:0;background:none;padding:0;min-height:40px;text-decoration:underline;text-underline-offset:3px}
+.sec .sec-hd{gap:12px}
+.sec-hd .lab{text-align:right}
+
+/* 목록 줄 */
+.sec.st-flush{padding-top:0;padding-bottom:0}
+.st-flush>.li:last-child,.st-flush>a.li:last-of-type:last-child{border-bottom:0}
+.st-in{padding-top:var(--pad-sec);padding-bottom:6px}
+.st-link{color:var(--ink);text-decoration:none;gap:10px}
+.st-row{width:100%;border:0;border-bottom:1px solid var(--line-soft);background:none;padding:0;text-align:left;color:var(--ink);font:400 var(--fs-14) var(--font);gap:10px}
+.st-row.last{border-bottom:0}
+.st-row.on,.st-row[aria-pressed=true]{font-weight:800;color:var(--accent)}
+.st-bare{border:0;min-height:40px}
+.st-two{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 0}
+.st-two b{font-weight:700;overflow-wrap:anywhere}
+.st-r{align-items:flex-end;flex:none;text-align:right}
+.st-plain{display:block;color:inherit;text-decoration:none}
+.li.h30{gap:0}
+.st-nick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-like{width:58px;text-align:right}
+.chip{position:relative;flex:none}
+.chip::after{content:'';position:absolute;inset:-7px 0}   /* 누르는 높이 40px */
+.st-wn{width:44px;flex:none}
+.st-dd{width:64px;text-align:right;flex:none}
+.st-done{padding:0 6px}
+
+/* 켜고 끄는 작은 단추(계산 실수·찍음·빼기 등) */
+.st-tg{min-height:40px;padding:0 14px;border:1px solid var(--frame);border-radius:20px;background:transparent;color:var(--ink);font:500 13px var(--font);flex:none}
+.st-tg[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.st-tgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.li>.st-tg+.st-tg,.li>.st-tg+.lab{margin-left:8px}
+
+/* 가름 탭(누르는 높이 확보) */
+.st-tabs{padding:0 var(--pad-x) 10px}
+.tabs a,.tabs button{display:inline-flex;align-items:center;min-height:40px;gap:4px;border:0;background:none;padding:0 0 5px;color:inherit;font:inherit;text-decoration:none}
+.tabs a.on,.tabs button.on{padding-bottom:5px}
+.st-by{gap:14px;font-size:var(--fs-13)}
+
+/* 도시(홈) */
+.st-dday{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 var(--pad-x);border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:var(--fs-14)}
+.st-dday b{font-weight:500;font-size:var(--fs-17);color:var(--accent)}
+.st-dday .chev{color:var(--mute-2)}
+.st-city{overflow:hidden}
+.st-diorama{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.st-city .city-hd{pointer-events:none}
+.st-city-wait{position:absolute;left:20px;bottom:14px;margin:0}
+.st-rename{display:inline-flex;align-items:center;min-height:40px;color:var(--mute)}
+
+/* 시험 */
+.st-open{padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.st-open:last-child{border-bottom:0;padding-bottom:0}
+.st-chart{display:block;width:100%;height:auto;margin-top:8px}
+.st-chart .g{stroke:var(--line-soft);stroke-width:1}
+.st-chart .t,.st-chart .v{font:500 10px var(--mono);fill:var(--mute-2)}
+.st-chart .v{font-size:12px;fill:var(--accent)}
+.st-chart .l{fill:none;stroke:var(--accent);stroke-width:2}
+.st-chart .d{fill:var(--accent)}
+
+/* 답 입력 */
+.omr-row{min-height:52px;height:auto}
+.omr-opts .lab{width:28px}
+.st-key{text-align:left;cursor:pointer}
+.st-key.empty{border:1px dashed var(--accent);font:400 13px var(--font);color:var(--field)}
+.st-foot{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom));background:var(--bg);padding-bottom:14px;z-index:4}
+.st-foot .btn{margin-top:10px}
+.st-foot a{min-height:40px;display:inline-flex;align-items:center}
+.st-pad{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:390px;background:var(--bg);border-top:1px solid var(--ink);padding:14px var(--pad-x) calc(18px + env(safe-area-inset-bottom));z-index:20}
+.st-pad-v{font-size:22px}
+.st-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:10px 0 12px;border-top:1px solid var(--line-soft)}
+.st-keys button{height:48px;border:0;border-bottom:1px solid var(--line-soft);background:none;color:var(--ink);font:500 18px var(--mono)}
+.st-keys button:nth-child(3n+2){border-left:1px solid var(--line-soft);border-right:1px solid var(--line-soft)}
+.st-keys button:last-child{font:500 13px var(--font)}
+.st-dialog{width:min(340px,calc(100vw - 40px));border:1px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px}
+.st-dialog::backdrop{background:rgba(36,33,28,.45)}
+.st-dialog p{margin:10px 0 0;line-height:1.55}
+.st-dialog .btn-pair{margin-top:18px}
+
+/* 결과 */
+.board .st-board-t{font-size:var(--fs-19);font-weight:800;margin:6px 0 12px;overflow-wrap:anywhere}
+.board .back{display:inline-flex;align-items:center;min-height:40px;margin:-10px 0 0}
+.board .st-like{color:var(--dot-off)}
+.board-row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-more-rank{width:100%;min-height:44px;border:0;border-top:1px solid var(--dark-line);background:none;color:var(--dot-off);font:500 13px var(--font)}
+.st-score{gap:8px}
+.st-items{margin-top:10px;row-gap:4px}
+.st-wrong{border-bottom:1px solid var(--line-soft);padding-bottom:10px}
+.st-crop{display:block;width:100%;height:auto;border-radius:var(--r-field);background:var(--paper)}
+
+/* 오답노트 */
+.st-grp{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 0 6px;border-bottom:1px solid var(--ink);font-size:var(--fs-12);font-weight:700;color:var(--mute)}
+.st-grp>span:first-child{min-width:0;overflow-wrap:anywhere}
+.st-nb>summary{list-style:none;cursor:pointer;gap:10px}
+.st-nb>summary::-webkit-details-marker{display:none}
+.st-nb[open]>summary{border-bottom:0}
+.st-nb[open]{background:var(--wash);margin:0 calc(-1 * var(--pad-x));padding:0 var(--pad-x) 14px;border-bottom:1px solid var(--line-soft)}
+.st-nb-body>.lab{margin:0 0 10px}
+.st-retry{display:flex;gap:10px;margin-top:10px}
+.st-retry input{flex:1;min-width:0;height:40px}
+
+/* 순공 */
+.st-dial .n-64{margin:6px 0 6px}
+.st-dial .lab{margin:0}
+.st-dial .btn{padding:0 12px;font-size:15px}
+.st-blk{min-height:100vh;min-height:100dvh;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.is-black .app>main{padding-bottom:0}
+.st-blk .blk-mid{top:42%}
+
+/* 순위·더보기 */
+.st-mine{margin:0;font-size:var(--fs-15);font-weight:700}
+.st-nickname{font-size:var(--fs-26);font-weight:800;margin:4px 0;overflow-wrap:anywhere}
+
+/* 전자책·영상 */
+.st-tools{display:flex;align-items:center;gap:16px;padding:0 var(--pad-x);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.st-tools button,.st-tools a{min-height:44px;display:inline-flex;align-items:center;border:0;background:none;padding:0;color:var(--ink);font:500 var(--fs-14) var(--font);text-decoration:none}
+.st-tools .grow{flex:1}
+.st-tools .st-zoom{width:40px;justify-content:center;font-size:18px}
+.st-shelf{padding:0 var(--pad-x) 12px;border-bottom:1px solid var(--line);max-height:60vh;overflow-y:auto}
+.st-shelf .form{padding-top:14px}
+.st-bed{overflow:auto;background:var(--wash)}
+.st-hit{position:absolute;border:0;background:transparent;padding:0}
+.st-hit[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.st-player{position:relative;aspect-ratio:16/9;background:var(--dark)}
+.st-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.st-player+.st-sub{padding-top:10px}
+
+/* 글 속 링크도 누르는 높이를 지킨다 */
+#view a.link-s{display:inline-flex;align-items:center;min-height:40px}
+.st-key{height:40px}
+.st-dial .st-note{margin-top:12px}

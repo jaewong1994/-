@@ -37,11 +37,11 @@
   },
   {
     "name": "index.html",
-    "sha256": "c0b614465895be57b3a645bc05aaa0d32aaa81915918ab9773145548b3b6477a"
+    "sha256": "d866b7fb2460087d086abb39d07e71a94a11a9a300f1168d848d9fec5c7bf89a"
   },
   {
     "name": "latest.html",
-    "sha256": "c0b614465895be57b3a645bc05aaa0d32aaa81915918ab9773145548b3b6477a"
+    "sha256": "d866b7fb2460087d086abb39d07e71a94a11a9a300f1168d848d9fec5c7bf89a"
   },
   {
     "name": "learning/assets/AccessGate-iZ7F1I7U.js",
@@ -385,159 +385,23 @@
   },
   {
     "name": "manifest.webmanifest",
-    "sha256": "b5066192091396f2c97917f5d227c10a4b45ccb13089f3428eb085a180fb38ee"
+    "sha256": "6a95cfc4ca8dcc6cce94fc896c86d0f2a08bd495f62ab7e81bee184457fb9c3a"
   },
   {
-    "name": "mm/accounts.js",
-    "sha256": "92835e0153d92174bf4877c247d7a0c439f1b27372a17c10a8469bca0acfe878"
+    "name": "mm/app.css",
+    "sha256": "e7cd872d7f75c48ab27edfd1890060960e99ddb48d90fc80e56490a08ff7a10b"
   },
   {
-    "name": "mm/art/assets/pixel-city/SOURCES.txt",
-    "sha256": "39df07468877575b7d1614d891593318eac2769edfeda332917f8cf0cfe1da61"
+    "name": "mm/city/diorama.html",
+    "sha256": "d4a9c4bc82525302d5ed9b1efc64c571f515e1d3ff8df998f9604f192ed62eb7"
   },
   {
-    "name": "mm/art/assets/pixel-city/brick.png",
-    "sha256": "871445dc39e30e547b31b675202b3280009d117cc6d44e2379837ca83aa8a9c8"
+    "name": "mm/city/vendor/three.module.js",
+    "sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
   },
   {
-    "name": "mm/art/assets/pixel-city/city.png",
-    "sha256": "80b4efd1977f91b7f69b42026289df9361ea9bd10f90a0925c32f6c9efdf9c2e"
-  },
-  {
-    "name": "mm/art/assets/pixel-city/civic.png",
-    "sha256": "b6bd3dc183c72ffe6264ad553addd4e7efe41a3a4437174906c5dfc4a1536461"
-  },
-  {
-    "name": "mm/art/assets/pixel-city/sprites.json",
-    "sha256": "a17c303d8dad0fbf8ee9b316db90c2ff09d7e1a148346be2a8948020fced0b44"
-  },
-  {
-    "name": "mm/art/assets/pixel-city/sprites.png",
-    "sha256": "a4a7790a40494c182357cb81578b6251a4743b153f5306fd281c21298569940e"
-  },
-  {
-    "name": "mm/art/assets/pixel-city/trees.png",
-    "sha256": "f071d1c4e87e0ac105fa9bea8b87f4a2d49c480537de6fdefa3a7138a9c539e2"
-  },
-  {
-    "name": "mm/art/campus-life.js",
-    "sha256": "07e514ba6fb1688ec3ee13a5f0833501f319f335682df30caac9f67d44913fba"
-  },
-  {
-    "name": "mm/art/city-activity.js",
-    "sha256": "d9d7398cd728a3247eb4539f902b196d1c7d5341c578ec91f57207cdd04f3193"
-  },
-  {
-    "name": "mm/art/city-art.js",
-    "sha256": "058e2cad1c30cd0c2ea0a09ece1f084cf9e927ac8770e727618ef15e645b32d5"
-  },
-  {
-    "name": "mm/art/city-buildings.js",
-    "sha256": "5a680c3a8d48ff6d9c6e68d07e5de15c75ee22c8abe7ede76c438c47b83f2b32"
-  },
-  {
-    "name": "mm/art/city-edge.js",
-    "sha256": "7511126460ba51905dc8083a427f32acb213c5241f75892fb115710aad4cc5ec"
-  },
-  {
-    "name": "mm/art/city-events.js",
-    "sha256": "5f485ba232c8a0fb376196978cddcf378ae8d58fd6457b9a2fa7696febfa933f"
-  },
-  {
-    "name": "mm/art/city-fabric.js",
-    "sha256": "dc9b8c5c35d8b7ac770936672a9045f346157706a3484acac3a5d124de3cabb2"
-  },
-  {
-    "name": "mm/art/city-form.js",
-    "sha256": "7756fa1829acb3b997fdfa898f2fc145f9d8d2fa2cb777ca921a7246507dcfac"
-  },
-  {
-    "name": "mm/art/city-frontage.js",
-    "sha256": "8da7c65983f623c1dc4a20428c7824a086ba858c7e0dc3eaeec52210def7a659"
-  },
-  {
-    "name": "mm/art/city-hours.js",
-    "sha256": "80ed1c754c4b78b48072959845fb57f721932a8bbdcd3a62b8dbe6df11e7bc03"
-  },
-  {
-    "name": "mm/art/city-lots.js",
-    "sha256": "d81a956fd9e8c0d0d25acb354b5c3b0bdec0971f7eb48e7569618c248430c2c9"
-  },
-  {
-    "name": "mm/art/city-plans.json",
-    "sha256": "c34c41cf16bc9c03d19cbd780f7fe5fabb4abd3c06c41c2b31d79cbaf99e1460"
-  },
-  {
-    "name": "mm/art/city-rewards.json",
-    "sha256": "5a2396d4bab1cd6978b5483f48d29cedaeafb6d5569773fb5b0e910652adad82"
-  },
-  {
-    "name": "mm/art/city-scene.js",
-    "sha256": "b06c44313c2f33fd1987a7273c669b27fb30835161a888b332cf292b6635170f"
-  },
-  {
-    "name": "mm/art/city-trees.js",
-    "sha256": "115958b25808913e3b64dd4fd070cbbfefe57d97c2f9e945c793ba18a3b74c7a"
-  },
-  {
-    "name": "mm/art/classroom.js",
-    "sha256": "975f39f229d9f07d5731c4ca4d5043a8cd936a9da5af3a40b11b83fabe8257c8"
-  },
-  {
-    "name": "mm/art/metropolis.js",
-    "sha256": "b136729b3323df9373386d456342970f22fded6dd2732a1835caca0696baf78c"
-  },
-  {
-    "name": "mm/art/reward-buildings.js",
-    "sha256": "495feaaf481ee3a8c1e1a311acf68df9ec9d3669ca82949d0ae059db47fc8ea1"
-  },
-  {
-    "name": "mm/art/reward-sites.js",
-    "sha256": "bc59f5c5104fd03b1d42246fc99b290d9342a362138a361504b60b152e338bc6"
-  },
-  {
-    "name": "mm/art/roof-sign.js",
-    "sha256": "f0268d023b1f0deb5ca9e88a1da9ddce9eafdcaa81c0d3b7f6623a7de4248d38"
-  },
-  {
-    "name": "mm/art/vendor/village/Cimulity-LICENSE.txt",
-    "sha256": "e52630fe2544df75e2815ec23b4f461aa9be9d86596ce0bd662b7f4fba4e0e63"
-  },
-  {
-    "name": "mm/art/vendor/village/IsoCity-LICENSE.txt",
-    "sha256": "1a8373cf1f2f6f1474a0af184fe4627ce6752297731ca77b20c131cd607e8f53"
-  },
-  {
-    "name": "mm/art/vendor/village/SOURCES.txt",
-    "sha256": "436da14b40bda34dfa8cd7d43c32f932c9f47f00a135c4aaac0988837738a469"
-  },
-  {
-    "name": "mm/art/vendor/village/value-noise.js",
-    "sha256": "5b3be09cba397e38fc82c595c5c621866be07bb633e44c2f08c47eb817f80d68"
-  },
-  {
-    "name": "mm/art/village-life.js",
-    "sha256": "72953ddc192e47c8c07c3fc5954231afd9177dd2ad6bd3cb0058d3eadf82232c"
-  },
-  {
-    "name": "mm/art/world.js",
-    "sha256": "f54c58d7c1a929d85c39147b1826a50e81e09b4eb9db8af4d5e4ab6aa3146c60"
-  },
-  {
-    "name": "mm/book.js",
-    "sha256": "56c0e0a58176417505ca8334a7f81436ccf7e6dc651cbfbbc6e46cd7dca7fdc4"
-  },
-  {
-    "name": "mm/city.js",
-    "sha256": "7cded12c1c7b48494fa728d2b7db45875c38db646e8138542df5ceccb2563934"
-  },
-  {
-    "name": "mm/followup.js",
-    "sha256": "15c03d310f8c8f9d2060b4f37528d1abf3d9a12d7a3024ebeb192db4de00fa71"
-  },
-  {
-    "name": "mm/fonts/GmarketSansTTFMedium.woff",
-    "sha256": "4b08276a5dddd6429a9b02055b6f4042867b4c542da3cb82551f34e5ef0704d8"
+    "name": "mm/dday.js",
+    "sha256": "3e92a777b2bda60191776e05a1edbe67a54b88e753fd3d8c74c3a51a5aa08c5c"
   },
   {
     "name": "mm/icon-192.png",
@@ -549,11 +413,11 @@
   },
   {
     "name": "mm/index.html",
-    "sha256": "6fa2f9c9421d732c1f1485f734dae4161489c911647f34d2391fed132f998ae6"
+    "sha256": "7cc31239b3ebf636ba9daec8c7f84e5a8bfb8fd2488c9d7695ebe167b0f010c4"
   },
   {
     "name": "mm/join-card.html",
-    "sha256": "a46ff308b31d0add5b69a2f3b6a2bd94dd17763df6df9a73bc4077025dcf6bc4"
+    "sha256": "db5f54d320932deac35221415b03abd69bb25a284d75aecd189d990c3f3c91c5"
   },
   {
     "name": "mm/join-qr.png",
@@ -580,32 +444,100 @@
     "sha256": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31"
   },
   {
-    "name": "mm/papers.js",
-    "sha256": "283e5ea4c8c0dda48673343dab75fb413f6868c7c28c2d477ab21ad76b0b2057"
-  },
-  {
-    "name": "mm/school.css",
-    "sha256": "183f53fd2f31d8222e9d03e249a2e89f10ac47341ebe6527a66aa93433bcf34a"
-  },
-  {
     "name": "mm/school.js",
-    "sha256": "d025334202d6e2810d46c6cf3951e6351027717e3018d1b96729c474c6d59665"
+    "sha256": "1e15b7ab04b14d3a12fd29c92ac70a6695338f1f61b4bbdfd9c3aea10c9e8d74"
+  },
+  {
+    "name": "mm/st.css",
+    "sha256": "ba9c318911994a1e05dbc3db6b407ee943e80817aca5b3719ff5a3fba12bea98"
+  },
+  {
+    "name": "mm/st_exam.js",
+    "sha256": "61fb04988453aed27cb9c55d1d5403cc9ca24a3c1ac37f0f82fd15f8e3a1e970"
+  },
+  {
+    "name": "mm/st_media.js",
+    "sha256": "b25f7b3a887b253b597e33ece9a257c1741683735a09214b87b9e199fba4be3b"
+  },
+  {
+    "name": "mm/st_papers.js",
+    "sha256": "429356896a7c8f4ec83cd8bbd9d33f35e20ee34daf43b6d6b20a9b399bdf248c"
+  },
+  {
+    "name": "mm/st_study.js",
+    "sha256": "419646f0cd5ebc5f64316070106605772b351453c7f46339e2f5890e65687f44"
+  },
+  {
+    "name": "mm/st_util.js",
+    "sha256": "ab1e87295da1da48229448d82cc822307e1a66cc3644487107c8346f807b1f55"
   },
   {
     "name": "mm/staff.js",
-    "sha256": "632d1e58b82d3d6c662e6e18662c80a8de1abc59d93fd93b09f6da3222a9c3f3"
+    "sha256": "9fcad8ab70c63c30b7f38e09bd5ed74b3f73f74918620a04e9f8af06278a90e2"
   },
   {
     "name": "mm/student.js",
-    "sha256": "8c747dc7f346b08871dbfbb0cb589335668651d566e6021c02cf786dc065d6c1"
+    "sha256": "72b73509b4fefada37e5995680c5f2507a90c1932628f8a8673cfe1dc1331926"
   },
   {
-    "name": "mm/video-marks.js",
-    "sha256": "967e0819d07de697c8ebed9f32b36fa74e1599926feec977c5bc5f3549050b31"
+    "name": "mm/tc1.css",
+    "sha256": "5b4cdc3d51ddc59d31767f9e0ffd629c9ac9c828c158b5b8301068494cdb03d5"
   },
   {
-    "name": "mm/videos.js",
-    "sha256": "4a96640f02f6fa70a54a1d5e43917c8b70da85b7de5401c1912865b065ce408a"
+    "name": "mm/tc2.css",
+    "sha256": "4caa7f561ad433b13e46418eb1c9cf242979a569935530a786cddad877219a21"
+  },
+  {
+    "name": "mm/tc_counsel.js",
+    "sha256": "7ffe592fadb88b503c2c09ff1617f90bb389afd9eef10438e1ca4f4e1d98aa91"
+  },
+  {
+    "name": "mm/tc_exam.js",
+    "sha256": "98ec5c928ab59eece7c06823f802c1294265715982665e95c11b8bcbd11988b9"
+  },
+  {
+    "name": "mm/tc_exam_data.js",
+    "sha256": "a35e1fa61f14128c18788580b4268a73594f372704877053857ec61c6db2536f"
+  },
+  {
+    "name": "mm/tc_exam_intake.js",
+    "sha256": "d6ca9b5518786fe985b9f240c2ea5dad82de768ff683f73b1c0a1e5db867bd28"
+  },
+  {
+    "name": "mm/tc_people.js",
+    "sha256": "a63565cc614f940692db0066a2b1966cc5d77df68d6acfe45e498e53d38a08f7"
+  },
+  {
+    "name": "mm/tc_phone.js",
+    "sha256": "f8bfe43317c4e183bb4a5c34048a1c6d02ca84d4fc733b0ea461a30bd841f9bd"
+  },
+  {
+    "name": "mm/tc_recovery.js",
+    "sha256": "f9c8dd05cddeae81dc4f5b20c57eb1669ab3a810ee1f54df4878d62520b04add"
+  },
+  {
+    "name": "mm/tc_report.js",
+    "sha256": "e6b4ef6363c152336892a39ea29678b6716c8490a6b12916fde1f7a91ff72384"
+  },
+  {
+    "name": "mm/tc_schedule.js",
+    "sha256": "01d0bae0599e37b1522f698271cc276f173b6d8c2844f0c6493a016c62bdfaca"
+  },
+  {
+    "name": "mm/tc_team.js",
+    "sha256": "cafc39d999fe7b0a4f7c01fffb1453184e8f7eb4ec653ca9b084276dedaeeb9b"
+  },
+  {
+    "name": "mm/tc_today.js",
+    "sha256": "8f10585ad3e944959a644c3123432f2d6885de80f6d513475041cbf3a4717b58"
+  },
+  {
+    "name": "mm/tc_videos.js",
+    "sha256": "730e8a8a8c4d5c98b408604dca79f272d396a49666339c066842565c73e075e4"
+  },
+  {
+    "name": "mm/v2.css",
+    "sha256": "f41cbaab6fdb6b7ecf44b257b1dfea9c1629807b4e927d83d08964c71e5431a1"
   },
   {
     "name": "mobile-ui.css",

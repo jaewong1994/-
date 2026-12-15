@@ -1,0 +1,156 @@
+/* 강사 A안: 시험·오늘·리커버리·보고서·영상·휴대폰 (tc_today·tc_exam·tc_recovery·tc_report·tc_videos·tc_phone)
+   이 파일의 클래스는 모두 x- 로 시작한다. 색·글꼴은 v2.css 변수만 쓴다. 카드·그림자·그라데이션 없음. */
+
+/* ── PC 공통 ── */
+.x .pc-title{padding:0 0 6px}
+.x .pc-body{padding:18px 0 0}
+.x .back{display:inline-block;margin-bottom:10px}
+.x section{min-width:0}
+.x .h2{margin-bottom:8px}
+.x .sec-hd{margin-bottom:8px}
+.x .sec-hd .h2{margin:0}
+.x .lab{line-height:1.6;margin:6px 0 0}
+.x td .lab,.x th .lab,.x .sec-hd .lab,.x span.lab,.x .li .lab{margin:0}
+.x-body{padding-top:18px}
+.x-p{margin:0 0 8px;font-size:var(--fs-14);line-height:1.6}
+.x-ul{margin:0 0 10px;padding-left:18px;font-size:var(--fs-14);line-height:1.7}
+.x-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+.x-acts.x-right{margin:0 0 0 auto}
+.x a.tb,.x label.tb{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+.x .tb:disabled{opacity:.5;cursor:default}
+.x-link{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.x-link:hover,.x-pick:hover{color:var(--accent)}
+.x-pick{border:0;background:none;padding:0;font:700 14px var(--font);color:var(--ink);text-align:left;cursor:pointer}
+.x-who{font-size:var(--fs-12);font-weight:700;color:var(--ink-2)}
+.x th.x-who,.x td.x-who{vertical-align:top;white-space:nowrap}
+.x-tn{font-variant-numeric:tabular-nums}
+.x-nick{margin-left:6px;font-size:var(--fs-12);font-weight:400;color:var(--mute)}
+.x .t tbody.x-grp tr:first-child>*{border-top:1px solid var(--ink)}
+.x .t tbody.x-grp:first-of-type tr:first-child>*{border-top:0}
+.x .t tr.x-gone td{color:var(--mute-2)}
+.x .t tr[data-do]{cursor:pointer}
+.x .t tr.x-diff td{background:var(--accent-wash)}
+.x-more{margin-top:10px}
+.x-empty .d-sub{line-height:1.7;max-width:46em}
+
+/* 세션 접수 */
+.x-ask{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.x-ask label{display:flex;flex-direction:column;gap:6px}
+.x-ask .memo{height:64px}
+.x-fix{display:flex;gap:6px;align-items:center}
+.x-fix .field{width:84px;height:34px;padding:0 10px;font:500 14px var(--mono)}
+.x-ans{border:0;border-bottom:1px dashed var(--mute-2);background:none;padding:0 2px;font:inherit;color:var(--ink);cursor:pointer}
+.x-ans small{font-size:var(--fs-11);font-weight:400;color:var(--mute)}
+.x .chk-row{cursor:pointer;gap:10px;height:auto;min-height:36px;flex-wrap:wrap}
+.x .chk-row input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.x-grow{flex:1}
+.x-off{color:var(--mute-2)}
+.x-note{margin:10px 0}
+.x-over{margin:10px 0;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+/* 결과 */
+.x-rate{display:flex;align-items:center;gap:8px;min-width:120px}
+.x-rate .num{width:38px;text-align:right}
+.x-names{min-width:150px;line-height:1.5}
+.x-list{font-size:var(--fs-13);color:var(--ink-2)}
+.x-asset{white-space:nowrap}
+.x-asset>*{margin-right:8px;vertical-align:middle}
+.x-asset .tb{height:28px;padding:0 10px;font-size:var(--fs-12)}
+.x-up.x-busy{opacity:.5;pointer-events:none}
+.x-items td{vertical-align:middle}
+.x-dist{height:64px}
+.x-dd{width:64px;color:var(--accent)}
+
+/* 요청자료·보고서 */
+.x-send{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.x-send input{font:400 13px var(--font);max-width:230px}
+.x-kv{display:flex;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:var(--fs-14)}
+.x-kv>.lab{flex:0 0 56px}
+.x-opts{display:flex;flex-wrap:wrap;gap:6px 18px}
+.x-opt{border:0;background:none;padding:0 0 3px;font:400 14px var(--font);color:var(--mute);cursor:pointer}
+.x-opt.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
+.x-opt small{font-size:var(--fs-11);font-weight:400}
+.x-check{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.x-check input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.x-paper{max-width:760px}
+.x-paper+.x-paper{margin-top:24px}
+.x-ptop{display:flex;justify-content:space-between;font-size:var(--fs-12);letter-spacing:.08em;color:var(--mute)}
+.x-pname{font-size:var(--fs-24);font-weight:700;margin:14px 0 12px}
+.x-pname small{margin-left:10px;font-size:var(--fs-14);font-weight:400;color:var(--ink-2)}
+.x-h3{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-13);font-weight:700;margin:22px 0 8px}
+.x-chart{display:block;width:100%;height:auto;margin-bottom:6px}
+.x-chart .g{stroke:var(--line-soft)}
+.x-chart .a{fill:none;stroke:var(--dash);stroke-width:1.5;stroke-dasharray:4 3}
+.x-chart .m{fill:none;stroke:var(--accent);stroke-width:2}
+.x-chart .d{fill:var(--accent)}
+.x-ax{font:500 11px var(--mono);fill:var(--mute)}
+.x-pt{font-size:var(--fs-13)}
+.x-note-in{height:84px}
+.x-note-out{display:none;margin:0;font-size:var(--fs-14);line-height:1.7;min-height:48px}
+.x-sign{text-align:right;margin:8px 0 0;font-size:var(--fs-13);color:var(--ink-2)}
+
+/* 수업영상 */
+.x-player{position:relative;aspect-ratio:16/9;background:var(--wash)}
+.x-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.x-marks{display:flex;flex-direction:column;max-height:520px;overflow-y:auto}
+.x-marks button{width:100%;gap:10px;border:0;border-bottom:1px solid var(--line-soft);background:none;padding:0;font:400 14px var(--font);color:var(--ink);text-align:left;cursor:pointer}
+.x-marks button[aria-pressed=true]{background:var(--wash)}
+.x-vform .chk-row{font-size:var(--fs-14);color:var(--ink)}
+.x-vform [data-error]:empty{display:none}
+.x-vform [data-error]{margin:0;font-size:var(--fs-13)}
+.x-preview{display:flex;flex-direction:column;max-height:300px;overflow-y:auto}
+.x-preview .li{border-bottom:1px solid var(--line-soft)}
+
+/* ── 휴대폰·태블릿 ── */
+.x-ph{padding-bottom:16px}
+.x-sum{margin:0;padding:4px var(--pad-x) 14px;font-size:var(--fs-14)}
+.x-gap{margin-top:6px}
+.x-miss{margin:10px 0 0;font-size:var(--fs-13);line-height:1.6}
+.x-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.x-btns .tp-btn{flex:1 1 auto;padding:0 14px}
+.x-btns .tp-btn.ol{flex:0 0 auto;min-height:44px}
+.x-a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.x-end{text-align:right;flex:none;margin-left:12px}
+.x-ph .tp-link{min-height:56px;cursor:pointer}
+.x-ph .tp-link>span:first-child{min-width:0}
+.x-hd{padding-bottom:10px}
+.x-title{margin-top:8px;line-height:1.3;word-break:keep-all}
+.x-sel{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.x-sel select{height:44px;width:100%;max-width:100%}
+.x-ph .rate-hd .x-c1{width:22px}.x-ph .rate-hd .x-c2{flex:1}.x-ph .rate-hd .x-c3{width:102px;text-align:right}
+.x-ph .rate-row{width:100%;height:auto;min-height:44px;border:0;border-bottom:1px solid var(--line-soft);background:none;padding:0;font:400 14px var(--font);color:var(--ink);text-align:left;cursor:pointer}
+.x-ph .rate-row.open{width:calc(100% + 40px);padding:0 20px;background:var(--wash);font-weight:700}
+.x-pct{width:40px;text-align:right}
+.x-b{font-size:var(--fs-13);font-weight:700}
+.x-ph .rate-open .x-btns{margin-top:10px}
+.x-ph .li .x-w{margin-right:10px;font-size:var(--fs-12)}
+.x-ph .li .x-sc{width:34px;text-align:right}
+.x-tabs{padding:4px var(--pad-x) 12px}
+.x-tabs button{border:0;background:none;min-height:40px;padding:0 0 5px;font:400 14px var(--font);color:var(--mute);cursor:pointer}
+.x-tabs button.on{color:var(--ink);font-weight:700}
+.x-tab .pane{overflow-y:auto}
+.x-tab [data-exam].x-on{background:var(--wash)}
+.x-tab .tp-link,.x-tab .tp-blk{padding-left:24px;padding-right:24px}
+.x-tab .tp-hd,.x-tab .hd,.x-tab .sec{padding-left:24px;padding-right:24px}
+.x-tab .x-sum{padding-left:24px;padding-right:24px}
+.x-tab .rate-row.open{width:calc(100% + 48px);margin:0 -24px;padding:0 24px}
+.x-tab .rate-open{margin:0 -24px;padding-left:24px;padding-right:24px}
+.x-tab.panes{height:100%}
+.x-study{max-width:560px}
+
+/* ── 보고서 인쇄 ── */
+@media print{
+  body.x-printing{background:#FFF}
+  body.x-printing .pc-top,body.x-printing .x-noprint,body.x-printing #devbar,body.x-printing #notice{display:none!important}
+  body.x-printing .pc>main{padding:0}
+  body.x-printing .x .pc-body{display:block;padding:0}
+  body.x-printing .x-paper{box-shadow:none;max-width:none;padding:0;break-after:page}
+  body.x-printing .x-paper+.x-paper{margin-top:0}
+  body.x-printing .x-note-in{display:none}
+  body.x-printing .x-note-out{display:block}
+}
+
+/* 표 줄바꿈 */
+.x .t thead th,.x .t th.x-who,.x-nw,.x .t td>.num:only-child{white-space:nowrap}
+.x #x-classes td:nth-child(n+3):not(:last-child){white-space:nowrap}
+.x #x-classes th{white-space:nowrap}
