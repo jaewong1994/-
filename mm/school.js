@@ -37,10 +37,10 @@ export function layout() {
   if (coarse && w < 1400) return 'tablet';
   return 'pc';
 }
-export async function api(op, body = {}) {
+export async function api(op, body = {}, fn = 'mm-school') {
   const {data} = await sb.auth.getSession();
   let r; try {
-    r = await fetch(cfg.url + '/functions/v1/mm-school', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: cfg.publicKey, Authorization: 'Bearer ' + (data.session?.access_token || cfg.publicKey)}, body: JSON.stringify({op, ...body})});
+    r = await fetch(cfg.url + '/functions/v1/' + fn, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: cfg.publicKey, Authorization: 'Bearer ' + (data.session?.access_token || cfg.publicKey)}, body: JSON.stringify({op, ...body})});
   } catch { throw Error('서버에 연결하지 못했습니다.'); }
   let o; try { o = await r.json(); } catch { throw Error('서버에 연결하지 못했습니다.'); }
   if (!r.ok) throw Error(o.error || '연결을 확인해 주세요.');
@@ -58,8 +58,8 @@ export async function fileLink(path, bucket = 'mm-workbooks', seconds = 120) {
   if (error) throw Error('자료를 열 수 없습니다.');
   return data.signedUrl;
 }
-// 학원 일정(디데이). 로그인 전에는 전체 대상 수능·모의평가만 온다.
-export async function academyEvents() { try { return await rpc('mm_events', role ? 'list' : 'public'); } catch { return []; } }
+// 학원 일정(디데이). 로그인 전에는 전체 대상 수능·모의평가만 온다(운영은 로그인 전 rpc를 막으므로 Edge mm-public으로 부른다).
+export async function academyEvents() { try { return role ? await rpc('mm_events', 'list') : (await api('events', {}, 'mm-public')).events || []; } catch { return []; } }
 
 /* ───────── 세션 저장: 학생 기본 = 이 기기 유지, 공용 기기 = 탭, 강사 '로그인 유지' 끔 = 탭 ───────── */
 const remember = {
@@ -189,7 +189,7 @@ function join(mode) {
     sessionStorage.setItem('mm.pair', JSON.stringify({...r, expires: Date.now() + r.expires * 1000, by: 'request'})); go('pair');
   });
   form('join-code', async b => {
-    const r = await rpc('mm_join', 'redeem', {code: b.code});
+    const r = await api('redeem', {code: b.code}, 'mm-public');   // 로그인 전 → Edge mm-public
     sessionStorage.setItem('mm.pair', JSON.stringify({ticket: r.ticket, expires: Date.now() + r.expires * 1000, by: 'code', approved: true, existing: r.existing, nickname: r.nickname, name: r.name}));
     go('pair');
   });
