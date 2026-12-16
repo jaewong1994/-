@@ -2,7 +2,7 @@
 import {fileLink} from './school.js';
 let reader, writer; const docs = new Map();
 async function pdfjs() { if (!reader) reader = import('./lib/pdf.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = '/mm/lib/pdf.worker.mjs'; return m; }); return reader; }
-async function pdflib() { if (!writer) writer = new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/mm/lib/pdf-lib.min.js'; s.onload = () => ok(window.PDFLib); s.onerror = no; document.head.append(s); }); return writer; }
+export async function pdflib() { if (!writer) writer = new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/mm/lib/pdf-lib.min.js'; s.onload = () => ok(window.PDFLib); s.onerror = no; document.head.append(s); }); return writer; }
 export async function loadPdf(path, suppliedUrl) {
   if (!docs.has(path)) docs.set(path, (async () => { const m = await pdfjs(); return m.getDocument({url: suppliedUrl || await fileLink(path), isEvalSupported: false, useSystemFonts: true}).promise; })().catch(e => { docs.delete(path); throw e; }));
   return docs.get(path);

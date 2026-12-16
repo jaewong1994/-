@@ -11,9 +11,9 @@ export async function book(view, state, alive, where) {
   if (!alive()) return;
   let scraps = new Set(state.scraps), cancel = 0; const all = Object.values(units.units);
   view.innerHTML = head('길눈 전자책', '<span class="num" id="folio"></span>', 'more', '더보기', true)
-    + '<nav class="st-tools">' + button('목차', 'toc') + button('스크랩', 'clips') + '<a href="#requests">요청한 문제</a><span class="grow"></span>' + button('−', 'out', 'st-zoom') + button('＋', 'in', 'st-zoom') + '</nav>'
+    + '<nav class="st-tools">' + button('목차', 'toc') + button('스크랩', 'clips') + '<a href="#books">개념서</a>' + '<a href="#requests">요청한 문제</a><span class="grow"></span>' + button('−', 'out', 'st-zoom') + button('＋', 'in', 'st-zoom') + '</nav>'
     + '<div id="shelf" class="st-shelf" hidden></div><div id="bed" class="st-bed"><div id="leaf" style="position:relative"><canvas style="width:100%;display:block"></canvas><div id="hits"></div></div></div>'
-    + '<p class="lab st-sub">좌우로 밀면 쪽이 넘어가요. 개념 제목을 누르면 스크랩돼요.</p>';
+    + '<p class="lab st-sub">좌우로 밀면 쪽이 넘어가요. 개념 제목을 누르면 이번 달 개념서에 담겨요.</p>';
   const bed = view.querySelector('#bed'), leaf = view.querySelector('#leaf'), shelf = view.querySelector('#shelf');
   async function paint() {
     const rev = ++cancel, pg = await pdf.getPage(page); if (destroyed || rev !== cancel) return;
@@ -24,7 +24,7 @@ export async function book(view, state, alive, where) {
     view.querySelector('#folio').textContent = page + ' / ' + index.pages; const hits = view.querySelector('#hits'); hits.replaceChildren();
     for (const u of all) {
       const r = u.pages.find(x => x.page === page); if (!r) continue;
-      const [x, y, X, Y] = r.rect, b = document.createElement('button'); b.type = 'button'; b.className = 'st-hit'; b.setAttribute('aria-label', u.title + ' 스크랩'); b.dataset.do = 'scrap:' + u.id; b.setAttribute('aria-pressed', String(scraps.has(u.id)));
+      const [x, y, X, Y] = r.rect, b = document.createElement('button'); b.type = 'button'; b.className = 'st-hit'; b.setAttribute('aria-label', u.title + (scraps.has(u.id) ? ' 스크랩됨' : ' 스크랩')); b.dataset.do = 'scrap:' + u.id; b.setAttribute('aria-pressed', String(scraps.has(u.id)));
       Object.assign(b.style, {left: 100 * (x - crop[0]) / (crop[2] - crop[0]) + '%', top: 100 * (y - crop[1]) / (crop[3] - crop[1]) + '%', width: 100 * (X - x) / (crop[2] - crop[0]) + '%', height: 100 * (Y - y) / (crop[3] - crop[1]) + '%'}); hits.append(b);
     }
   }
@@ -35,13 +35,14 @@ export async function book(view, state, alive, where) {
   events(view, {
     toc: () => show(index.sections.map(s => '<button type="button" class="li h44 st-row" data-do="page:' + s.start + '"><span class="grow">' + esc(s.title) + '</span>' + N(s.start) + '</button>').join('')),
     clips() {
-      show([...scraps].map(id => { const u = units.units[id]; if (!u) return ''; return '<div class="li h52"><button type="button" class="grow st-row st-bare" data-do="page:' + u.pages[0].page + '">' + esc(u.code + ' ' + u.title) + '</button>' + button('빼기', 'scrap:' + id, 'st-tg') + button('문제 요청', 'request:' + id, 'st-tg') + '</div>'; }).join('') || empty('스크랩한 개념이 없어요. 쪽에서 개념 제목을 누르면 담겨요.'));
+      show([...scraps].map(id => { const u = units.units[id]; if (!u) return ''; return '<div class="li h52"><button type="button" class="grow st-row st-bare" data-do="page:' + u.pages[0].page + '">' + esc(u.code + ' ' + u.title) + '</button>' + button('문제 요청', 'request:' + id, 'st-tg') + '</div>'; }).join('') || empty('스크랩한 개념이 없어요. 쪽에서 개념 제목을 누르면 담겨요.')) + '<p class="lab st-note">빼려면 <a href="#books/inbox">개념서 › 스크랩함</a>에서 지워요.</p>';
     },
     page: n => { zoom = 1; turn(+n); }, in: () => { zoom = Math.min(3, zoom + .5); paint(); }, out: () => { zoom = Math.max(1, zoom - .5); paint(); },
     async scrap(id) {
       if (Date.now() - swipeAt < 450) return;
-      const keep = !scraps.has(id); await classroom('scrap', {unit: id, keep}); if (keep) scraps.add(id); else scraps.delete(id);
-      shelf.hidden = true; say(keep ? '개념을 스크랩했어요.' : '스크랩에서 뺐어요.'); await paint();
+      shelf.hidden = true;
+      if (scraps.has(id)) return say('이미 스크랩한 개념이에요. 빼려면 개념서 › 스크랩함에서 지워요.');
+      const m = await import('./st_books.js'); await m.clipUnit(id); scraps.add(id); await paint();
     },
     request(id) {
       show('<form id="exReq" class="form"><b>' + esc(units.units[id].title) + '</b><label>난이도<select name="level"><option>하</option><option>중</option><option>상</option><option>킬러</option></select></label>'

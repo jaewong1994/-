@@ -449,19 +449,23 @@
   },
   {
     "name": "mm/st.css",
-    "sha256": "ba9c318911994a1e05dbc3db6b407ee943e80817aca5b3719ff5a3fba12bea98"
+    "sha256": "a810f9903efc2f1e7e40d7c7e322eb4ddda38c6c5f09680de420ac45c275ae3d"
+  },
+  {
+    "name": "mm/st_books.js",
+    "sha256": "c9a27c87f163750ba1884b6a10a659ff9fa37b9762dceca612f62989db7db810"
   },
   {
     "name": "mm/st_exam.js",
-    "sha256": "61fb04988453aed27cb9c55d1d5403cc9ca24a3c1ac37f0f82fd15f8e3a1e970"
+    "sha256": "a814f94b98f739babc768c9acbe176f96976ec8f7fd995b5312216f17c008916"
   },
   {
     "name": "mm/st_media.js",
-    "sha256": "b25f7b3a887b253b597e33ece9a257c1741683735a09214b87b9e199fba4be3b"
+    "sha256": "81b46ba132304590fb0f04201c224a339e7a9bb676edf527e2f296491a0f03b3"
   },
   {
     "name": "mm/st_papers.js",
-    "sha256": "429356896a7c8f4ec83cd8bbd9d33f35e20ee34daf43b6d6b20a9b399bdf248c"
+    "sha256": "5ff40d059f33c8f96ae81d06306606682044a6aae9bff2fb7e324f1635d16adc"
   },
   {
     "name": "mm/st_study.js",
@@ -477,7 +481,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "72b73509b4fefada37e5995680c5f2507a90c1932628f8a8673cfe1dc1331926"
+    "sha256": "b3f189145bd78f85157b6e811e852f08013457584556d79f2e5ac43fb14547fc"
   },
   {
     "name": "mm/tc1.css",

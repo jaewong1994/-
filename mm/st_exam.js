@@ -79,13 +79,15 @@ export async function result(view, e, s, alive) {
     + '<section class="sec"><div class="sec-hd"><span class="sec-t">문항별 · 반 정답률</span><span class="lab">' + (wrong.size ? '틀린 문항 ' + N(dots([...wrong])) + '번' : '전부 정답') + '</span></div>'
     + '<div class="items st-items">' + e.items.map((_, i) => '<div class="item' + (wrong.has(i + 1) ? ' bad' : '') + '"><span class="no">' + (i + 1) + '</span><span class="mk">' + (wrong.has(i + 1) ? '×' : '○') + '</span><span class="rt">' + (b.rates?.[i] ?? '') + '</span></div>').join('') + '</div></section>'
     + (wrong.size ? '<section class="sec"><div class="sec-hd"><span class="sec-t">틀린 문항</span><span class="lab">모두 오답노트에 담겨요</span></div>'
-      + (b.items || []).map((r, i) => '<div class="st-wrong"><div class="li h44 last"><b class="num st-wn">' + r.n + '번</b><span class="lab grow">정답률 ' + N(b.rates[r.n - 1]) + '%</span>' + (marks ? tg(r.n, 'careless', '계산 실수') : '') + '</div><canvas class="st-crop" data-i="' + i + '"></canvas></div>').join('')
+      + (b.items || []).map((r, i) => '<div class="st-wrong"><div class="li h44 last"><b class="num st-wn">' + r.n + '번</b><span class="lab grow">정답률 ' + N(b.rates[r.n - 1]) + '%</span>' + (marks ? tg(r.n, 'careless', '계산 실수') : '') + '<button type="button" class="st-tg" data-do="clip:' + r.n + '">개념서에 담기</button></div><canvas class="st-crop" data-i="' + i + '"></canvas></div>').join('')
       + (marks ? '<p class="lab st-note">계산 실수로 표시하면 오답노트에서 빠져요. 다시 누르면 되돌려요.</p>' : '') + '</section>' : '')
     + (marks && right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">찍어서 맞힌 문항</span><span class="lab">누르면 오답노트에 담아요</span></div><div class="st-tgs">' + right.map(k => tg(k, 'guess', k + '번')).join('') + '</div></section>' : '')
+    + (right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">맞힌 문항도 개념서에 담기</span><span class="lab">다시 볼 문항을 골라요</span></div><div class="st-tgs">' + right.map(k => '<button type="button" class="st-tg" data-do="clip:' + k + '">' + k + '번</button>').join('') + '</div></section>' : '')
     + '<section class="sec"><div class="btn-pair">' + (wrong.size ? '<a class="btn dk st-a" href="#recovery/' + e.id + '">리커버리 ' + wrong.size + '문항</a>' : '') + '<a class="btn ol st-a" href="#notes">오답노트</a></div></section>';
   events(view, {
     all() { showAll = e.id; go('result/' + e.id); },
     async like(target) { await classroom('like', {exam: e.id, target}); go('result/' + e.id); },
+    async clip(k) { const m = await import('./st_books.js'); await m.clipItem(e.id, +k); },
     async mark(v, btn) {
       const [k, kind] = v.split('-'), on = btn.getAttribute('aria-pressed') !== 'true';
       await nb('mark', {exam: e.id, n: +k, mark: on ? kind : null});
@@ -143,7 +145,7 @@ export async function notebook(view, alive) {
       + '<div class="st-nb-body"><p class="lab">' + esc(day(r.date)) + ' · ' + N(r.points) + '점' + (r.reason ? ' · ' + esc(r.reason) : '') + (r.tries ? ' · 다시 푼 횟수 ' + N(r.tries) : '') + '</p><canvas class="st-crop"></canvas>'
       + (r.solved ? '' : '<form class="st-retry" data-i="' + i + '"><input class="field num" name="answer" inputmode="numeric" autocomplete="off" maxlength="7" required aria-label="다시 푼 답" placeholder="' + (r.format === 'choice' ? '1~5' : '답') + '"><button type="submit" class="btn h40">다시 풀기</button></form>')
       + '<div class="st-tgs">' + (r.hand ? button('손풀이 보기', 'file:hand-' + i, 'st-tg') : '') + (r.recovery ? button('리커버리', 'file:recovery-' + i, 'st-tg') : '')
-      + (r.answer == null ? button('정답 보기', 'reveal:' + i, 'st-tg') : '') + button('빼기', 'hide:' + i, 'st-tg') + '</div></div></details>';
+      + (r.answer == null ? button('정답 보기', 'reveal:' + i, 'st-tg') : '') + button('개념서에 담기', 'clip:' + i, 'st-tg') + button('빼기', 'hide:' + i, 'st-tg') + '</div></div></details>';
   };
   view.innerHTML = head('오답노트', '담은 문항 ' + N(all.length), 'exam', '시험')
     + '<nav class="tabs st-tabs">' + tab('tab', 'todo', '다시 풀 것', todo.length) + tab('tab', 'done', '다시 맞힘', done.length) + tab('tab', 'all', '전체', all.length) + '</nav>'
@@ -179,6 +181,7 @@ export async function notebook(view, alive) {
     kind(k) { nv.kind = nv.kind === k ? '' : k; go('notes'); },
     async file(v) { const [kind, i] = v.split('-'); try { await openFile(all[+i][kind], alive); } catch { throw Error('자료를 열 수 없어요. 잠시 뒤 다시 눌러 주세요.'); } },
     async reveal(i) { const r = all[+i], out = await nb('reveal', {exam: r.exam, n: r.n}); say('정답은 ' + shown(out.answer, r.format) + '이에요.'); go('notes'); },
+    async clip(i) { const r = all[+i], m = await import('./st_books.js'); await m.clipItem(r.exam, r.n); },
     async hide(i) { const r = all[+i]; await nb('hide', {exam: r.exam, n: r.n}); say(r.n + '번을 오답노트에서 뺐어요.'); go('notes'); },
     async pdf() { saveBlob(await notebookPDF(todo), 'MM-오답노트.pdf'); },
   });
