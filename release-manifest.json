@@ -445,11 +445,11 @@
   },
   {
     "name": "mm/school.js",
-    "sha256": "83d65b967eb75998eaeb7aeb13b6134a133e17a383657dd9479c3d9e3294079b"
+    "sha256": "f9684ff58cd48d33288549b87111a93a6d96e7f45c45088d0fcf64349f17c6c7"
   },
   {
     "name": "mm/st.css",
-    "sha256": "a810f9903efc2f1e7e40d7c7e322eb4ddda38c6c5f09680de420ac45c275ae3d"
+    "sha256": "54a38ac791aa343ae089981d6146c2fd69b4be66a71b001e3f2be596c52e2786"
   },
   {
     "name": "mm/st_books.js",
@@ -481,7 +481,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "b3f189145bd78f85157b6e811e852f08013457584556d79f2e5ac43fb14547fc"
+    "sha256": "ada1f6f2909ec6847bea6f322d2db90ea12036012b9db6d1860821a288e908fb"
   },
   {
     "name": "mm/tc1.css",
@@ -541,7 +541,7 @@
   },
   {
     "name": "mm/v2.css",
-    "sha256": "f41cbaab6fdb6b7ecf44b257b1dfea9c1629807b4e927d83d08964c71e5431a1"
+    "sha256": "64dd1c01af63db1f948ece058f64fb99d72a39973366f7b059c43a3c52ca0798"
   },
   {
     "name": "mobile-ui.css",

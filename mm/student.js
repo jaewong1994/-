@@ -94,7 +94,7 @@ async function city(view, s, alive) {
   const top = week.filter(r => r.rank <= 3).slice(0, 3), showMe = mine && !top.includes(mine);
   const row = (r, last) => '<div class="li h30' + (last ? ' last' : '') + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + '시' + (r.id === s.id ? ' (나)' : '') + '</span><span class="num">' + hm(r.seconds) + '</span></div>';
   view.innerHTML = (main ? '<a class="st-dday" href="#schedule"><span class="grow">' + esc(main.title) + (main.tentative ? ' <small class="lab">예정</small>' : '') + ' <small class="lab">' + esc(dateLabel(main.day)) + '</small></span><b class="num">' + esc(ddayLabel(main.dday)) + '</b><span class="chev">›</span></a>' : '')
-    + '<div class="city st-city">' + (dio ? '<iframe class="st-diorama" title="' + esc(name) + ' 도시 그림" src="' + esc(src) + '" loading="lazy"></iframe>' : '<p class="lab st-city-wait">도시 그림은 곧 열려요.</p>')
+    + '<div class="city st-city">' + (dio ? '<iframe class="st-diorama" title="' + esc(name) + ' 도시 그림" src="' + esc(src) + '" loading="lazy"></iframe><button type="button" class="st-zoom" data-do="big" aria-label="도시 크게 보기">크게 보기</button>' : '<p class="lab st-city-wait">도시 그림은 곧 열려요.</p>')
     + '<div class="city-hd"><div><div class="h1">' + esc(name) + '</div><div class="lab">건물 ' + N(gifts.length) + '채 · 주민 ' + N(perfect) + '명</div></div><span class="lab">' + esc((s.groups || []).join(' · ')) + '</span></div></div>'
     + '<section class="sec first"><div class="sec-hd"><span class="sec-t">순공 ' + N(Math.floor(s.seconds / 3600)) + '시간' + (c.n > 1 ? ' · ' + N(c.n) + '번째 도시' : '') + '</span>'
     + (p.left != null ? '<span class="lab">' + (p.last ? '도시 완성까지 ' : '다음 명소까지 ') + N(hm(p.left)) + '</span>' : '') + '</div>' + (p.ratio != null ? prog(p.ratio) : '')
@@ -108,7 +108,18 @@ async function city(view, s, alive) {
     + (week.length ? '<a class="st-plain" href="#rank">' + top.map((r, i) => row(r, !showMe && i === top.length - 1)).join('') + (showMe ? row(mine, true) : '') + '</a>' : '<p class="lab st-note">이번 주 기록이 아직 없어요. 순공을 시작하면 순위에 들어가요.</p>') + '</section>'
     + (podium.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">가장 최근 시험</span><span class="lab">닉네임 순위</span></div>'
       + podium.map((r, i) => '<div class="li h30' + (i === podium.length - 1 ? ' last' : '') + (r.nickname === s.nickname ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + (r.nickname === s.nickname ? ' (나)' : '') + '</span></div>').join('') + '</section>' : '');
-  events(view, {start() { study.wantStart(); go('study'); }, black() { study.wantStart(); go('study/black'); }});
+  events(view, {start() { study.wantStart(); go('study'); }, black() { study.wantStart(); go('study/black'); }, big() { bigCity(src + '&big=1', name); }});
+}
+/* 디오라마 크게 보기: 화면 전체에 띄우고, 닫기·Esc·뒤로 가기로 닫는다 */
+function bigCity(src, name) {
+  if (document.querySelector('.st-bigcity')) return;
+  const box = document.createElement('div'); box.className = 'st-bigcity'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', name + ' 크게 보기');
+  box.innerHTML = '<iframe title="' + esc(name) + ' 도시 그림 크게" src="' + esc(src) + '"></iframe><button type="button" class="st-bigclose">닫기</button><p class="st-bighint">끌어서 움직이고, 휠·두 손가락으로 확대해요.</p>';
+  const close = () => { removeEventListener('keydown', key); removeEventListener('hashchange', close); box.remove(); document.body.style.overflow = ''; };
+  const key = e => { if (e.key === 'Escape') close(); };
+  box.querySelector('.st-bigclose').onclick = close;
+  addEventListener('keydown', key); addEventListener('hashchange', close);
+  document.body.append(box); document.body.style.overflow = 'hidden'; box.querySelector('.st-bigclose').focus();
 }
 async function cityRename(view, s, alive) {
   const town = await rpc('mm_city', 'get'); if (!alive()) return;

@@ -122,6 +122,7 @@ h1,h2{margin:0}
 .nav{margin-top:auto;display:flex;border-top:1px solid var(--line);height:58px;flex:none}
 .nav a{flex:1;display:flex;align-items:center;justify-content:center;font-size:var(--fs-13);color:var(--mute);text-decoration:none}
 .nav a.on{color:var(--ink);font-weight:800}
+.nav .nav-out{flex:1;display:flex;align-items:center;justify-content:center;font:inherit;font-size:var(--fs-13);color:var(--mute);background:none;border:0;cursor:pointer} /* 강사 휴대폰: 로그아웃(12-16, 갇힘 고침) */
 .nav.t a.on{font-weight:700;box-shadow:inset 0 2px 0 var(--accent)} /* 강사 휴대폰: 위쪽 2px 표시선 */
 
 /* ── 숫자 ───────────────────────────── */

@@ -131,6 +131,21 @@ export async function logout() {
   role = ''; me = null; sb = client(); go('login');
 }
 export async function refreshMe() { await identify(); }
+/* 화면이 열리지 않을 때도 나갈 수 있게: 저장된 세션을 직접 지우고 로그인 화면으로 */
+async function forceOut() {
+  try { clearPrivate(); } catch {}
+  try { await sb?.auth.signOut({scope: 'local'}); } catch {}
+  for (const st of [localStorage, sessionStorage]) for (const k of Object.keys(st)) if (k.startsWith('mm.school') || k.startsWith('sb-')) st.removeItem(k);
+  for (const k of ['mm.pair', 'mm.sms', 'mm.shared']) sessionStorage.removeItem(k);
+  location.replace(location.pathname + '#login'); location.reload();
+}
+function stuck(box, msg) {
+  box.innerHTML = '';
+  const p = document.createElement('p'); p.className = 'error'; p.textContent = msg;
+  const b = document.createElement('button'); b.className = 'btn ol md'; b.textContent = '다시 열기'; b.onclick = () => location.reload();
+  const o = document.createElement('button'); o.className = 'btn ol md'; o.textContent = '로그아웃'; o.dataset.out = 'force'; o.onclick = forceOut;
+  box.append(p, b, o);
+}
 
 /* ───────── 로그인 화면 (애니메이션: 선 → 디데이 숫자 → 진행선 → 단추) ───────── */
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -290,7 +305,7 @@ function frame(page) {
     root.className = tablet ? 'tablet-root' : 'app-root';
     root.innerHTML = tablet
       ? '<div class="tablet fit"><header class="tablet-top"><span class="brand">MM 강사</span>' + STAFF_PHONE.map(([p, l]) => '<a href="#' + p + '"' + (p === on || (p === 'home' && on === 'rates') ? ' class="on"' : '') + '>' + (p === 'home' ? '제출 · 정답률' : l) + '</a>').filter((_, i) => i !== 1).join('') + '<span class="lab tablet-pc">출제·관리는 PC에서 <a class="link-s" href="#team">내 계정</a> <button type="button" class="link-s" id="out">로그아웃</button></span></header><main id="view"></main></div>'
-      : '<div class="app"><main id="view"></main><nav class="nav t">' + STAFF_PHONE.map(([p, l]) => '<a href="#' + p + '"' + (p === on ? ' class="on" aria-current="page"' : '') + '>' + l + '</a>').join('') + '</nav></div>';
+      : '<div class="app"><main id="view"></main><nav class="nav t">' + STAFF_PHONE.map(([p, l]) => '<a href="#' + p + '"' + (p === on ? ' class="on" aria-current="page"' : '') + '>' + l + '</a>').join('') + '<button type="button" class="nav-out" id="out">로그아웃</button></nav></div>';
   }
   root.querySelector('#out')?.addEventListener('click', logout);
   lastLayout = lay;
@@ -321,10 +336,7 @@ async function render() {
     else await studentScreen(view, page, alive);
   } catch (e) {
     if (seq !== sequence) return;
-    const box = view || root; box.innerHTML = '';
-    const p = document.createElement('p'); p.className = 'error'; p.textContent = e.message || '화면을 열지 못했습니다.';
-    const b = document.createElement('button'); b.className = 'btn ol md'; b.textContent = '다시 열기'; b.onclick = () => location.reload();
-    box.append(p, b);
+    stuck(view || root, e.message || '화면을 열지 못했습니다.');
   }
 }
 let resizeTimer;
@@ -338,9 +350,9 @@ async function start() {
   const had = !!(await sb.auth.getSession()).data.session;
   if (had) splash();
   try { const r = await fetch(cfg.url + '/auth/v1/settings', {headers: {apikey: cfg.publicKey}}); sms = !!(await r.json()).external?.phone; } catch {}
-  await identify();
-  if (had && !role) say('로그인이 끝났어요. 다시 로그인해 주세요.');
+  try { await identify(); } catch (e) { if (had) { stuck(root, '계정 정보를 불러오지 못했어요. 로그아웃한 뒤 다시 로그인해 주세요.'); return; } throw e; }
+  if (had && !role) { try { await sb.auth.signOut({scope: 'local'}); } catch {} sb = client(); say('로그인이 끝났어요. 다시 로그인해 주세요.'); }
   await render();
 }
-start().catch(e => { root.innerHTML = '<p class="error">' + esc(e.message || '연결을 확인해 주세요.') + '</p>'; });
+start().catch(e => stuck(root, e.message || '연결을 확인해 주세요.'));
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'}).catch(() => {}));

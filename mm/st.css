@@ -170,3 +170,10 @@
 .st-toast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,8px);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(360px,calc(100vw - 32px));padding:0 6px 0 16px;min-height:44px;border-radius:22px;background:var(--ink);color:var(--bg);font-size:var(--fs-13);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:51}
 .st-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .st-toast button{min-height:40px;padding:0 12px;border:0;background:none;color:var(--bg);font:700 13px var(--font);text-decoration:underline;text-underline-offset:3px;flex:none}
+
+/* 디오라마 크게 보기 */
+.st-zoom{position:absolute;top:10px;right:10px;z-index:2;min-height:40px;padding:0 14px;border:1px solid rgba(0,0,0,.18);border-radius:20px;background:rgba(255,255,255,.88);font:inherit;font-size:14px;color:inherit;cursor:pointer}
+.st-bigcity{position:fixed;inset:0;z-index:1000;background:#F4F1EA}
+.st-bigcity iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.st-bigclose{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:1;min-height:44px;padding:0 18px;border:1px solid rgba(0,0,0,.2);border-radius:22px;background:#fff;font:inherit;font-size:15px;cursor:pointer}
+.st-bighint{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));margin:0;text-align:center;font-size:13px;opacity:.7;pointer-events:none}
