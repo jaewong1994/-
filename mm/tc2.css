@@ -154,3 +154,17 @@
   body.p2-printing .p2-print{position:absolute;left:0;top:0;width:100%;padding:28px 32px;border:0}
   body.p2-printing .p2-noprint{display:none!important}
 }
+/* 가입 신청 승인·반 개설 (2026-12-16) */
+.p2-app{padding:12px 0;border-bottom:1px solid var(--line-soft)}
+.p2-app:first-of-type{border-top:1px solid var(--ink)}
+.p2-apphd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:var(--fs-15)}
+.p2-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.p2-chip{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:none;color:var(--ink);font:inherit;font-size:var(--fs-14);cursor:pointer}
+.p2-chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper,#fff)}
+.p2-cls{margin-top:16px}
+.p2-cls summary{min-height:40px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}
+.p2-clslist{list-style:none;margin:0;padding:0}
+.p2-clslist li{display:flex;align-items:center;gap:12px;min-height:40px;border-bottom:1px solid var(--line-soft)}
+.p2-clslist li span:first-child{flex:1}
+.p2-clsform{display:flex;gap:8px;margin-top:10px}
+.p2-clsform input{flex:1;min-height:40px;padding:0 12px;border:1px solid var(--line);font:inherit}

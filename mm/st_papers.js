@@ -3,8 +3,9 @@ import {fileLink} from './school.js';
 let reader, writer; const docs = new Map();
 async function pdfjs() { if (!reader) reader = import('./lib/pdf.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = '/mm/lib/pdf.worker.mjs'; return m; }); return reader; }
 export async function pdflib() { if (!writer) writer = new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/mm/lib/pdf-lib.min.js'; s.onload = () => ok(window.PDFLib); s.onerror = no; document.head.append(s); }); return writer; }
+// suppliedUrl: 주소 글자, 바이트(Uint8Array), 또는 둘 중 하나를 돌려주는 함수(캐시에서 읽기)
 export async function loadPdf(path, suppliedUrl) {
-  if (!docs.has(path)) docs.set(path, (async () => { const m = await pdfjs(); return m.getDocument({url: suppliedUrl || await fileLink(path), isEvalSupported: false, useSystemFonts: true}).promise; })().catch(e => { docs.delete(path); throw e; }));
+  if (!docs.has(path)) docs.set(path, (async () => { const m = await pdfjs(); const src = typeof suppliedUrl === 'function' ? await suppliedUrl() : suppliedUrl; return m.getDocument({...(src && typeof src !== 'string' ? {data: src} : {url: src || await fileLink(path)}), isEvalSupported: false, useSystemFonts: true}).promise; })().catch(e => { docs.delete(path); throw e; }));
   return docs.get(path);
 }
 export function clearPdfs() { for (const doc of docs.values()) doc.then(x => x.destroy()).catch(() => {}); docs.clear(); }

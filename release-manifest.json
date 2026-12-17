@@ -417,7 +417,7 @@
   },
   {
     "name": "mm/join-card.html",
-    "sha256": "db5f54d320932deac35221415b03abd69bb25a284d75aecd189d990c3f3c91c5"
+    "sha256": "979977a7aadee76fab4e81683bfcc4fc7783fcdf898c21ebff0a6eaf74c5cc73"
   },
   {
     "name": "mm/join-qr.png",
@@ -445,27 +445,35 @@
   },
   {
     "name": "mm/school.js",
-    "sha256": "f9684ff58cd48d33288549b87111a93a6d96e7f45c45088d0fcf64349f17c6c7"
+    "sha256": "d180640154898f613069d758d6225b3b13dfb727e5c17444ca05f52f44331bdf"
   },
   {
     "name": "mm/st.css",
-    "sha256": "54a38ac791aa343ae089981d6146c2fd69b4be66a71b001e3f2be596c52e2786"
+    "sha256": "c7b8f14232264383de117a78714d205729811a2be46964cb366bc7b480bf3b4e"
   },
   {
     "name": "mm/st_books.js",
-    "sha256": "c9a27c87f163750ba1884b6a10a659ff9fa37b9762dceca612f62989db7db810"
+    "sha256": "9fbbc374f6c7988ac5b9788ac2afb43a6b62d4040d369e6fd8eb7d809d42b341"
+  },
+  {
+    "name": "mm/st_cache.js",
+    "sha256": "ee5e289e7e082fc34157d57460c7fe4f7ce7b6c9c779f2a24066017183686533"
   },
   {
     "name": "mm/st_exam.js",
-    "sha256": "a814f94b98f739babc768c9acbe176f96976ec8f7fd995b5312216f17c008916"
+    "sha256": "b881836fbc967cbfcce9a45d7ca7d58f67c3dc9c7d7a34753752f77067718c28"
   },
   {
     "name": "mm/st_media.js",
-    "sha256": "81b46ba132304590fb0f04201c224a339e7a9bb676edf527e2f296491a0f03b3"
+    "sha256": "ce893c1f3e70988121023458a9ba7f817ec7719c9eedbd63753f47f8e28de1e9"
   },
   {
     "name": "mm/st_papers.js",
-    "sha256": "5ff40d059f33c8f96ae81d06306606682044a6aae9bff2fb7e324f1635d16adc"
+    "sha256": "05ea78e616bdd2279cbf1ccae195922194ec0ac9474778c89ebb615b9f53c37c"
+  },
+  {
+    "name": "mm/st_save.js",
+    "sha256": "767068cc120d4a11b753d34b3082ef5e886df4431fad0db40bc5a44826e5888c"
   },
   {
     "name": "mm/st_study.js",
@@ -481,7 +489,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "ada1f6f2909ec6847bea6f322d2db90ea12036012b9db6d1860821a288e908fb"
+    "sha256": "08e350d4b72d9402c153367ba2de2d47fc87318a48d45f3b17830626e23b69ec"
   },
   {
     "name": "mm/tc1.css",
@@ -489,7 +497,7 @@
   },
   {
     "name": "mm/tc2.css",
-    "sha256": "4caa7f561ad433b13e46418eb1c9cf242979a569935530a786cddad877219a21"
+    "sha256": "41028389dacae8fb6a2e35490c17d114bc8aa6abf575fc423357113a41f4a953"
   },
   {
     "name": "mm/tc_counsel.js",
@@ -509,7 +517,7 @@
   },
   {
     "name": "mm/tc_people.js",
-    "sha256": "a63565cc614f940692db0066a2b1966cc5d77df68d6acfe45e498e53d38a08f7"
+    "sha256": "b451c004c041cfe15da89e6255a5c3a8ada6442b1505fb149730a754e3dd4660"
   },
   {
     "name": "mm/tc_phone.js",

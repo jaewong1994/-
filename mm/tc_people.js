@@ -1,4 +1,4 @@
-// 강사 A안 · 학생(#students): 명단·여러 명 추가·수정·휴원/퇴원/복귀·가입 요청 승인·가입 코드·기기 끊기·전화 고치기·안내 쪽지.
+// 강사 A안 · 학생(#students): 명단·여러 명 추가·수정·휴원/퇴원/복귀·가입 신청 승인(반 지정)·반 개설·비밀번호 코드·로그인 끊기·전화 고치기·안내 쪽지.
 // 명단은 Edge roster(전화·닉네임·가입 여부, 재원만)와 mm_manage_accounts list(상태·revision, 전원)를 id로 합친다.
 // PC = 두 단(왼쪽 명단, 오른쪽 자세히), 휴대폰·태블릿 = 한 단(줄을 누르면 자세히 화면으로 바뀐다).
 import {esc, say, events, api, rpc, session} from './school.js';
@@ -62,7 +62,7 @@ export function parseLine(line) {
 export async function render(view, page, ctx) {
   leave();
   const {alive, lay, director} = ctx, pc = lay === 'pc';
-  const S = {students: [], list: [], requests: [], rosterKey: '', teach: new Map(), tab: 'all', q: '', sel: null, mode: pc ? 'add' : null,
+  const S = {students: [], list: [], requests: [], apps: [], cls: [], pickCls: {}, rosterKey: '', teach: new Map(), tab: 'all', q: '', sel: null, mode: pc ? 'add' : null,
     chosen: new Set(), edit: null, confirm: null, code: null, devices: {}, F: {}, add: {text: '', rows: null, allowNew: false}, busy: false};
 
   function merge(ros) {
@@ -71,8 +71,9 @@ export async function render(view, page, ctx) {
     S.rosterKey = JSON.stringify(ros);
   }
   async function load() {
-    const [ro, li, gr] = await Promise.all([api('roster'), manage('list'), director ? rpc('mm_followup', 'groups').catch(() => []) : Promise.resolve([])]);
-    S.list = li || []; S.requests = ro.requests || []; merge(ro.students || []);
+    const [ro, li, gr, ap, cl] = await Promise.all([api('roster'), manage('list'), director ? rpc('mm_followup', 'groups').catch(() => []) : Promise.resolve([]),
+      rpc('mm_enroll', 'applications').catch(() => []), rpc('mm_enroll', 'classes').catch(() => [])]);
+    S.list = li || []; S.apps = ap || []; S.cls = cl || []; S.requests = S.apps; merge(ro.students || []);
     S.teach = new Map();
     for (const g of gr || []) S.teach.set(g.name, uniq([...(S.teach.get(g.name) || []), g.teacher]));
     for (const id of [...S.chosen]) if (!S.students.some(p => p.id === id)) S.chosen.delete(id);
@@ -82,7 +83,7 @@ export async function render(view, page, ctx) {
 
   const active = () => S.students.filter(p => p.status === 'active');
   const off = () => S.students.filter(p => p.status !== 'active');
-  const classes = () => uniq(active().flatMap(p => p.groups));
+  const classes = () => uniq([...S.cls.map(c => c.name), ...active().flatMap(p => p.groups)]);
   const person = id => S.students.find(p => p.id === id);
   const teacherOf = c => director && S.teach.get(c)?.length ? ' · ' + S.teach.get(c).join('·') : '';
   const $ = sel => view.querySelector(sel);
@@ -99,18 +100,41 @@ export async function render(view, page, ctx) {
   /* ── 그리기 ── */
   function drawSum() {
     const a = active(), j = a.filter(p => p.joined).length;
-    $('#p2-sum').innerHTML = '재원 <b>' + a.length + '</b>명 · 가입 <b>' + j + '</b> · 미가입 <b>' + (a.length - j) + '</b> · 가입 요청 <b>' + S.requests.length + '</b>';
+    $('#p2-sum').innerHTML = '재원 <b>' + a.length + '</b>명 · 가입 <b>' + j + '</b> · 미가입 <b>' + (a.length - j) + '</b> · 가입 신청 <b>' + S.apps.length + '</b>';
+  }
+  function pickOf(q) {
+    if (!S.pickCls[q.id]) {
+      const known = (q.known?.groups || []).filter(g => S.cls.some(c => c.name === g));
+      S.pickCls[q.id] = new Set(known.length ? known : S.cls.length === 1 ? [S.cls[0].name] : []);
+    }
+    return S.pickCls[q.id];
   }
   function drawReq() {
-    const left = u => Math.max(0, Math.ceil((Date.parse(u) - Date.now()) / 60000));
-    $('#p2-req').innerHTML = '<div class="p2-sechd"><h2 class="h2">가입 요청 <span class="num" id="p2-reqn">' + S.requests.length + '</span></h2>'
-      + (S.requests.length > 1 ? tb('모두 승인', 'approve-all') : '') + '</div>'
-      + (S.requests.length
-        ? '<p class="lab">학생 화면의 번호와 같은지 보고 줄을 누르면 승인됩니다.</p>' + S.requests.map(q =>
-          '<button type="button" class="p2-reqrow" data-do="approve:' + esc(q.person) + ':' + esc(q.id) + '"><b>' + esc(q.name) + '</b><span class="num p2-reqcode">' + esc(fmtCode(q.id))
-          + '</span><span class="lab">' + left(q.until) + '분 남음</span><span class="p2-go">승인</span></button>').join('')
-        : '<p class="lab">기다리는 학생이 없습니다. 학생이 이름·전화를 넣으면 이 자리에 바로 뜹니다.</p>');
+    const tail = ph => ph ? ph.slice(0, 3) + '-' + ph.slice(3, 7) + '-' + ph.slice(7) : '';
+    const rows = S.apps.map(q => {
+      const pick = pickOf(q);
+      return '<div class="p2-app" data-app="' + esc(q.id) + '"><div class="p2-apphd"><b>' + esc(q.name) + '</b><span class="num lab">' + esc(tail(q.phone)) + '</span>'
+        + '<span class="lab">' + (q.known ? (q.known.joined ? '가입했던 학생' : '명단에 있는 학생') : '새 학생') + '</span></div>'
+        + '<div class="p2-chips" role="group" aria-label="' + esc(q.name) + ' 반 고르기">'
+        + (S.cls.length ? S.cls.map(c => '<button type="button" class="p2-chip' + (pick.has(c.name) ? ' on' : '') + '" aria-pressed="' + pick.has(c.name) + '" data-do="appcls:' + esc(q.id) + ':' + esc(c.name) + '">' + esc(c.name) + '</button>').join('')
+          : '<span class="lab">먼저 아래 ‘반 개설’에서 반을 만들어 주세요.</span>')
+        + '</div><div class="p2-do">' + tb('승인', 'appok:' + q.id, 'h40') + tb('거절', 'appno:' + q.id, 'ghost h40') + '</div></div>';
+    }).join('');
+    $('#p2-req').innerHTML = '<div class="p2-sechd"><h2 class="h2">가입 신청 <span class="num" id="p2-reqn">' + S.apps.length + '</span></h2></div>'
+      + (S.apps.length ? '<p class="lab">반을 고르고 승인하면 학생 화면이 바로 닉네임·비밀번호 정하기로 넘어갑니다.</p>' + rows
+        : '<p class="lab">기다리는 신청이 없습니다. 학생이 첫 화면 ‘가입 신청’에서 이름·전화를 넣으면 여기에 뜹니다.</p>')
+      + '<details class="p2-cls"' + (S.cls.length ? '' : ' open') + '><summary>반 개설 <span class="num lab">' + S.cls.length + '개</span></summary>'
+      + '<ul class="p2-clslist">' + S.cls.map(c => '<li><span>' + esc(c.name) + '</span><span class="num lab">' + c.students + '명</span>'
+        + (director && !c.students ? tb('닫기', 'clsdrop:' + c.name, 'ghost') : '') + '</li>').join('') + '</ul>'
+      + '<form id="p2-clsform" class="p2-clsform"><input name="name" maxlength="40" placeholder="새 반 이름 (예: 고3 미적 A)" aria-label="새 반 이름" required><button type="submit" class="h40">반 만들기</button></form></details>';
+    const f = $('#p2-clsform');
+    if (f) f.onsubmit = async e => {
+      e.preventDefault(); const name = f.elements.name.value.trim(); if (!name) return;
+      try { await rpc('mm_enroll', 'class-add', {name}); S.cls = await rpc('mm_enroll', 'classes'); say(name + ' 반을 만들었습니다.'); drawReq(); drawTabs(); $('.p2-cls').open = true; $('#p2-clsform input')?.focus(); }
+      catch (err) { say(err.message); }
+    };
   }
+
   function drawTabs() {
     const tabs = [['all', '전체', active().length], ...classes().map(c => ['c:' + c, c, active().filter(p => p.groups.includes(c)).length])];
     if (off().length) tabs.push(['off', '쉬는 학생', off().length]);
@@ -161,13 +185,13 @@ export async function render(view, page, ctx) {
     const p = person(S.sel); if (!p) return '';
     const d = S.devices[p.id], on = p.status === 'active';
     const joined = d ? d.joined : p.joined;
-    const sub = [p.groups.map(esc).join(' · '), STATUS[p.status], joined ? '가입함' : '아직 가입 안 함', d ? '패스키 기기 <span class="num">' + d.devices + '</span>대' : ''].filter(Boolean).join(' · ');
+    const sub = [p.groups.map(esc).join(' · '), STATUS[p.status], joined ? '가입함' : '아직 가입 안 함'].filter(Boolean).join(' · ');
     const row = (k, v, act) => '<div class="p2-kv"><span class="lab">' + k + '</span><span class="p2-v">' + v + '</span><span class="p2-act">' + act + '</span></div>';
     let h = sideHead(esc(p.name) + (p.nickname ? ' <small>' + esc(p.nickname) + '</small>' : ''), sub);
-    h += '<div class="p2-do">' + (on ? tb(S.code?.person === p.id ? '새 가입 코드' : '가입 코드', 'code', 'h40') : '') + (S.confirm === 'reset' ? '' : tb('기기 끊기', 'ask:reset', 'ghost h40')) + '</div>';
-    if (S.confirm === 'reset') h += '<div class="p2-confirm"><p>' + esc(p.name) + ' 학생의 패스키와 로그인을 모두 끊습니다. 기다리던 가입 요청과 코드도 없어집니다. 시험·순공 기록은 그대로 둡니다.</p><div class="p2-do">' + tb('기기 끊기', 'reset', 'h40') + tb('취소', 'ask:', 'ghost h40') + '</div></div>';
-    if (S.code?.person === p.id) h += '<div class="p2-codebox" aria-live="polite"><p class="lab">' + esc(p.name) + ' 학생 가입 코드</p><p class="p2-code num" id="p2-code">' + esc(S.code.code.slice(0, 3) + ' ' + S.code.code.slice(3)) + '</p>'
-      + '<p class="lab">남은 시간 <span class="num" id="p2-left"></span> · 한 번만 쓸 수 있습니다. 학생은 가입 화면의 ‘가입 코드로’에 넣습니다. 다시 누르면 앞 코드는 못 씁니다.</p></div>';
+    h += '<div class="p2-do">' + (on ? tb(S.code?.person === p.id ? '새 비밀번호 코드' : '비밀번호 코드', 'code', 'h40') : '') + (S.confirm === 'reset' ? '' : tb('로그인 끊기', 'ask:reset', 'ghost h40')) + '</div>';
+    if (S.confirm === 'reset') h += '<div class="p2-confirm"><p>' + esc(p.name) + ' 학생을 모든 기기에서 로그아웃시킵니다. 비밀번호·시험·순공 기록은 그대로 둡니다.</p><div class="p2-do">' + tb('로그인 끊기', 'reset', 'h40') + tb('취소', 'ask:', 'ghost h40') + '</div></div>';
+    if (S.code?.person === p.id) h += '<div class="p2-codebox" aria-live="polite"><p class="lab">' + esc(p.name) + ' 학생 비밀번호 코드</p><p class="p2-code num" id="p2-code">' + esc(S.code.code.slice(0, 3) + ' ' + S.code.code.slice(3)) + '</p>'
+      + '<p class="lab">남은 시간 <span class="num" id="p2-left"></span> · 한 번만 쓸 수 있습니다. 학생은 로그인 화면의 ‘비밀번호 다시 정하기’에 넣고 새 비밀번호를 정합니다. 다시 누르면 앞 코드는 못 씁니다.</p></div>';
     h += '<div class="p2-kvs">';
     h += S.edit === 'name'
       ? '<div class="p2-kv edit"><label class="p2-f">이름<input data-f="name" maxlength="40" value="' + esc(S.F.name ?? p.name) + '"></label><span class="p2-act">' + tb('저장', 'save-name') + tb('취소', 'edit:', 'ghost') + '</span></div>'
@@ -268,11 +292,11 @@ export async function render(view, page, ctx) {
       + (cs.length ? '<label class="p2-f p2-noprint">쪽지에 적을 반<select data-f="handClass"><option value="">반 이름 없이</option>' + cs.map(x => '<option' + (x === c ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>' : '')
       + '<section class="p2-print p2-slip" aria-label="가입 안내 쪽지"><h2>MM 학습실 처음 가입' + (c ? ' <small>' + esc(c) + '</small>' : '') + '</h2>'
       + '<p class="p2-url num">' + esc(joinUrl().replace(/^https?:\/\//, '')) + '</p>'
-      + '<ol><li>휴대폰의 크롬이나 사파리에서 위 주소를 열어요. 카카오톡 안에서 열면 가입이 안 돼요.</li>'
-      + '<li>‘처음 가입 · 기기 변경’을 누르고 이름과 선생님께 알려 드린 휴대전화 번호를 넣어요.</li>'
-      + '<li>화면에 나온 확인번호를 선생님께 보여 주세요. 선생님이 승인하면 다음으로 넘어가요.</li>'
-      + '<li>닉네임을 정하고 패스키(지문·얼굴)를 등록하면 끝나요. 다음부터는 단추 한 번으로 들어와요.</li></ol>'
-      + '<p>확인번호를 보여 줬는데 넘어가지 않으면 ‘가입 코드로’를 누르고 선생님께 6자리 코드를 받으세요. 휴대폰을 바꿨을 때도 같아요.</p></section>'
+      + '<ol><li>휴대폰의 크롬이나 사파리에서 위 주소를 열어요.</li>'
+      + '<li>‘처음이에요 · 가입 신청’을 누르고 이름과 휴대전화 번호를 넣어요.</li>'
+      + '<li>선생님이 승인하면 화면이 저절로 넘어가요. 닉네임과 비밀번호를 정하면 끝이에요.</li>'
+      + '<li>다음부터는 ‘로그인’에서 이름과 내 비밀번호를 넣어요. 자동 로그인이 켜져 있으면 바로 들어와요.</li></ol>'
+      + '<p>비밀번호를 잊으면 선생님께 코드 6자리를 받아 ‘비밀번호 다시 정하기’에 넣어요.</p></section>'
       + '<div class="p2-do p2-noprint">' + tb('인쇄', 'print', 'h40') + tb('주소 복사', 'copy', 'ghost h40') + '<a class="tb ghost h40 p2-a" href="/mm/join-card.html" target="_blank" rel="noopener">QR 카드 열기</a></div>';
   }
   function drawSide() {
@@ -286,7 +310,7 @@ export async function render(view, page, ctx) {
   function tick() {
     const el = $('#p2-left'); if (!S.code) return;
     const left = Math.ceil((Date.parse(S.code.until) - Date.now()) / 1000);
-    if (left <= 0) { S.code = null; clearInterval(tickTimer); tickTimer = 0; if (S.mode === 'student') drawSide(); say('가입 코드 시간이 끝났습니다. 다시 누르면 새 코드가 나옵니다.'); return; }
+    if (left <= 0) { S.code = null; clearInterval(tickTimer); tickTimer = 0; if (S.mode === 'student') drawSide(); say('비밀번호 코드 시간이 끝났습니다. 다시 누르면 새 코드가 나옵니다.'); return; }
     if (el) el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   }
   function drawAll() { drawSum(); drawReq(); drawTabs(); drawList(); drawSide(); }
@@ -299,9 +323,9 @@ export async function render(view, page, ctx) {
     S.busy = true;
     try {
       const ro = await api('roster'); if (!alive()) return;
-      const reqKey = JSON.stringify(ro.requests || []), stKey = JSON.stringify(ro.students || []);
-      if (reqKey !== JSON.stringify(S.requests)) { S.requests = ro.requests || []; drawReq(); drawSum(); }
-      else if (S.requests.length) drawReq();   // 남은 분만 다시
+      const ap = await rpc('mm_enroll', 'applications').catch(() => S.apps); if (!alive()) return;
+      const stKey = JSON.stringify(ro.students || []);
+      if (JSON.stringify(ap) !== JSON.stringify(S.apps) && !view.querySelector('#p2-clsform input:focus')) { S.apps = ap; S.requests = ap; drawReq(); drawSum(); }
       if (stKey !== S.rosterKey) {
         if ((ro.students || []).some(r => !S.list.some(p => p.id === r.id))) { S.list = await manage('list'); if (!alive()) return; }
         merge(ro.students || []); drawSum(); drawTabs(); drawList();
@@ -327,15 +351,23 @@ export async function render(view, page, ctx) {
     unpick: () => { S.chosen.clear(); if (S.mode === 'bulk') setMode(pc ? 'add' : null); drawList(); drawSide(); },
     edit: what => { S.edit = what || null; S.confirm = null; S.F = {}; drawSide(); view.querySelector('#p2-side [data-f]')?.focus(); },
     ask: what => { S.confirm = what || null; S.edit = null; drawSide(); },
-    approve: async arg => {
-      const [who, code] = arg.split(':'), q = S.requests.find(r => r.person === who && r.id === code);
-      await api('approve', {person: who, code});
-      say((q?.name || '학생') + ' 승인했습니다.'); await poll(true);
+    appcls: arg => {
+      const i = arg.indexOf(':'), id = arg.slice(0, i), name = arg.slice(i + 1), q = S.apps.find(x => x.id === id); if (!q) return;
+      const pick = pickOf(q); pick.has(name) ? pick.delete(name) : pick.add(name); drawReq();
     },
-    'approve-all': async () => {
-      let ok = 0, fail = 0;
-      for (const q of [...S.requests]) { try { await api('approve', {person: q.person, code: q.id}); ok++; } catch { fail++; } }
-      say(ok + '명 승인했습니다.' + (fail ? ' ' + fail + '명은 시간이 지났거나 명단이 바뀌어 승인하지 못했습니다.' : '')); await poll(true);
+    appok: async id => {
+      const q = S.apps.find(x => x.id === id); if (!q) return;
+      const groups = [...pickOf(q)]; if (!groups.length) throw Error(q.name + ' 학생의 반을 골라 주세요.');
+      await rpc('mm_enroll', 'approve', {id, groups}); delete S.pickCls[id];
+      say(q.name + ' 학생을 ' + groups.join(' · ') + ' 반으로 승인했습니다.'); await reload();
+    },
+    appno: async id => {
+      const q = S.apps.find(x => x.id === id); if (!q || !confirm(q.name + ' 학생의 가입 신청을 거절할까요?')) return;
+      await rpc('mm_enroll', 'reject', {id}); delete S.pickCls[id]; say(q.name + ' 학생의 신청을 거절했습니다.'); await reload();
+    },
+    clsdrop: async name => {
+      if (!confirm(name + ' 반을 닫을까요?')) return;
+      await rpc('mm_enroll', 'class-drop', {name}); say(name + ' 반을 닫았습니다.'); await reload();
     },
     code: async () => {
       const r = await rpc('mm_join', 'issue', {person: S.sel});
@@ -346,7 +378,7 @@ export async function render(view, page, ctx) {
       const p = person(S.sel), r = await rpc('mm_join', 'reset', {person: S.sel});
       if (S.code?.person === S.sel) S.code = null;
       S.confirm = null; delete S.devices[S.sel];
-      say(p.name + ' 학생의 기기 ' + (r.devices || 0) + '대를 끊었습니다. 가입 코드로 다시 가입시키세요.');
+      say(p.name + ' 학생을 모든 기기에서 로그아웃시켰습니다.');
       await reload(); devices(S.sel);
     },
     'save-name': async () => {

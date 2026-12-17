@@ -6,7 +6,7 @@ import {kstToday, daysUntil, ddayLabel, dateLabel, yearProgress} from './dday.js
 
 const root = document.getElementById('root');
 const STAFF_DOMAIN = '@epsilon.local';
-let cfg, sb, role = '', me = null, sequence = 0, pollTimer, toastTimer, sms = false, view = null, lastLayout = '';
+let cfg, sb, role = '', me = null, sequence = 0, pollTimer, toastTimer, view = null, lastLayout = '';
 
 /* ───────── 공용 도구 ───────── */
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -79,38 +79,19 @@ function client() {
   return clients.get(m.key);
 }
 
-/* ───────── 패스키 ───────── */
-const bin = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-const b64 = x => btoa(String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-function serialize(c) {
-  if (c.toJSON) return c.toJSON();
-  const r = c.response, p = {clientDataJSON: b64(r.clientDataJSON)};
-  for (const k of ['attestationObject', 'authenticatorData', 'signature', 'userHandle']) if (r[k]) p[k] = b64(r[k]);
-  if (r.getTransports) p.transports = r.getTransports();
-  return {id: c.id, rawId: b64(c.rawId), type: c.type, response: p, clientExtensionResults: c.getClientExtensionResults()};
-}
-function authOptions(o, creation) {
-  if (creation && PublicKeyCredential.parseCreationOptionsFromJSON) return PublicKeyCredential.parseCreationOptionsFromJSON(o);
-  if (!creation && PublicKeyCredential.parseRequestOptionsFromJSON) return PublicKeyCredential.parseRequestOptionsFromJSON(o);
-  o.challenge = bin(o.challenge); if (o.user) o.user.id = bin(o.user.id);
-  for (const g of ['allowCredentials', 'excludeCredentials']) if (o[g]) o[g] = o[g].map(v => ({...v, id: bin(v.id)}));
-  return o;
-}
-const inApp = () => /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
-async function verified(v) {
-  const r = await sb.auth.verifyOtp({token_hash: v.token_hash, type: 'email'});
-  if (r.error) throw Error('로그인 시간이 지났습니다. 다시 시도해 주세요.');
-  sessionStorage.removeItem('mm.pair'); await identify();
-  if (role === 'student' && sessionStorage.getItem('mm.shared') !== 'yes') remember.set({student: {nickname: me.nickname || ''}});
+/* ───────── 학생 로그인: 이름 + 비밀번호 (2026-12-16, 패스키 폐기) ───────── */
+const APPLY = 'mm.apply';   // 가입 신청 티켓(이 기기, 7일): 화면을 닫았다 열어도 승인 기다리기를 이어 간다
+const applyGet = () => { try { const v = JSON.parse(localStorage.getItem(APPLY) || 'null'); return v && v.until > Date.now() ? v : null; } catch { return null; } };
+const applySet = v => v ? localStorage.setItem(APPLY, JSON.stringify(v)) : localStorage.removeItem(APPLY);
+async function signedIn(tokens, keep) {
+  localStorage.setItem('mm.keep', keep ? 'yes' : 'no'); sessionStorage.removeItem('mm.shared'); sb = client();
+  const r = await sb.auth.verifyOtp({token_hash: tokens.token_hash, type: 'email'}); if (r.error) throw Error('로그인하지 못했어요. 다시 시도해 주세요.');
+  await identify();
+  if (role !== 'student') { await sb.auth.signOut({scope: 'local'}); throw Error('학생 계정을 확인해 주세요.'); }
+  if (keep) remember.set({student: {name: me.name || '', nickname: me.nickname || ''}}); else remember.set({student: null});   // 공용 기기(자동 로그인 끔)는 이름을 남기지 않는다
   go('home');
 }
-async function passLogin() {
-  if (!window.PublicKeyCredential || inApp()) throw Error('카카오톡 같은 앱 안의 브라우저에서는 패스키가 열리지 않아요. 크롬·사파리로 열어 주세요.');
-  const {options, id} = await api('login-options');
-  let cred; try { cred = await navigator.credentials.get({publicKey: authOptions(options, false)}); }
-  catch { throw Error('패스키 확인이 취소됐어요. 이 기기에 등록하지 않았다면 처음 가입 · 기기 변경을 눌러 주세요.'); }
-  await verified(await api('login', {id, credential: serialize(cred)}));
-}
+const keepBox = () => '<label class="keep"><input type="checkbox" name="keep" checked> 자동 로그인 (이 기기에서 계속 로그인)</label>';
 
 /* ───────── 누구인지 ───────── */
 async function identify() {
@@ -127,7 +108,6 @@ export async function logout() {
   try { clearPrivate(); } catch {}
   try { await sb.auth.signOut({scope: 'local'}); } catch {}
   for (const k of ['mm.pair', 'mm.sms', 'mm.shared']) sessionStorage.removeItem(k);
-  if (role === 'student') remember.drop('student');
   role = ''; me = null; sb = client(); go('login');
 }
 export async function refreshMe() { await identify(); }
@@ -160,12 +140,13 @@ function entry(body, cls = '') {
   return root.querySelector('.entry');
 }
 async function landing(seq) {
-  const hello = remember.get().student?.nickname;
+  const hello = remember.get().student?.nickname, wait = applyGet();
   const el = entry('<div class="dday" hidden></div><div class="entry-act">'
-    + (hello ? '<p class="entry-hello"><b>' + esc(hello) + '</b> 님, 이 기기에서 계속해요</p>' : '')
-    + button(hello ? '계속하기' : '패스키로 로그인', 'pass', 'btn xl full') + button('처음 가입 · 기기 변경', 'go:join', 'btn ol lg full')
+    + (hello ? '<p class="entry-hello"><b>' + esc(hello) + '</b> 님, 다시 왔네요</p>' : '')
+    + button('로그인', 'go:signin', 'btn xl full')
+    + (wait ? button('가입 신청 이어서 하기', 'go:wait', 'btn ol lg full') : button('처음이에요 · 가입 신청', 'go:join', 'btn ol lg full'))
     + '<a class="link-s entry-staff" href="#staff-login">선생님 로그인</a></div>', 'anim');
-  events(el, {go, pass: passLogin});
+  events(el, {go});
   const rows = (await academyEvents()).filter(e => e.day >= kstToday());
   if (seq !== sequence || !rows.length) return;
   const main = rows.find(e => e.kind === 'suneung') || rows[0], n = daysUntil(main.day), rest = rows.filter(e => e !== main).slice(0, 2), p = Math.round(yearProgress(n) * 1000) / 10;
@@ -179,83 +160,76 @@ async function landing(seq) {
 }
 function splash() { root.className = ''; root.innerHTML = '<section class="entry splash anim"><header class="entry-top"><span class="word">MM</span><span class="lab">민재웅 MATH</span></header><i class="entry-rule"></i><p class="lab entry-auto">자동 로그인 중</p></section>'; }
 
-/* ───────── 가입·기기 변경 ───────── */
+/* ───────── 학생 로그인 ───────── */
+function signin() {
+  const last = remember.get().student?.name || '';
+  const el = entry('<div class="entry-form">' + back('login', '처음으로') + '<h1 class="h1">로그인</h1>'
+    + '<form id="signin" class="form"><label>이름<input name="name" autocomplete="username" maxlength="40" value="' + esc(last) + '" required></label>'
+    + '<label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>' + keepBox()
+    + '<button class="btn xl full" type="submit">로그인</button>'
+    + '<p class="lab">처음이면 <a href="#join">가입 신청</a>을 해 주세요. 비밀번호를 잊었으면 선생님께 코드를 받아 <a href="#join/code">비밀번호 다시 정하기</a>를 눌러요. 학원 공용 기기라면 자동 로그인을 끄세요.</p></form></div>', 'anim');
+  events(el, {go});
+  el.querySelector(last ? '[name=password]' : '[name=name]').focus();
+  form('signin', async b => signedIn(await api('login', {name: b.name.trim(), password: b.password}), !!b.keep));
+}
+
+/* ───────── 가입 신청 → 선생님 승인 → 닉네임·비밀번호 ───────── */
 function join(mode) {
   const code = mode === 'code';
-  const el = entry('<div class="entry-form">' + back('login', '처음으로') + '<h1 class="h1">가입 · 기기 변경</h1>'
-    + '<nav class="tabs entry-tabs"><a href="#join"' + (code ? '' : ' class="on"') + '>이름·전화로</a><a href="#join/code"' + (code ? ' class="on"' : '') + '>가입 코드로</a></nav>'
+  const el = entry('<div class="entry-form">' + back('login', '처음으로') + '<h1 class="h1">' + (code ? '비밀번호 다시 정하기' : '가입 신청') + '</h1>'
     + (code
-      ? '<form id="join-code" class="form"><label>선생님께 받은 가입 코드<input name="code" class="code-in num" maxlength="7" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABC123" required></label>'
-        + '<button class="btn xl full" type="submit">코드 확인</button><p class="lab">선생님이 명단에서 내 이름 옆 ‘가입 코드’를 누르면 6자리가 나와요. 10분 동안 한 번만 쓸 수 있어요. 기기를 잃어버렸거나 번호가 바뀌었을 때도 이 길로 오면 돼요.</p></form>'
-      : '<form id="join" class="form"><label>이름<input name="name" autocomplete="name" maxlength="40" required></label><label>선생님께 알려 드린 휴대전화<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="010-0000-0000" required></label>'
-        + '<button class="btn xl full" type="submit">확인번호 받기</button>' + (sms ? button('문자로 바로 인증', 'sms', 'btn ol lg full') : '')
-        + '<p class="lab">선생님 명단과 이름·번호가 같아야 해요. 잘 안 되면 ‘가입 코드로’를 눌러 선생님께 코드를 받으세요.</p></form>')
+      ? '<form id="join-code" class="form"><label>선생님께 받은 코드 6자리<input name="code" class="code-in num" maxlength="7" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="AB3 K7Q" required></label>'
+        + '<button class="btn xl full" type="submit">코드 확인</button><p class="lab">선생님이 명단에서 내 이름을 눌러 ‘코드’를 주면 10분 동안 한 번만 쓸 수 있어요. 확인하면 새 비밀번호를 정해요.</p></form>'
+      : '<form id="join" class="form"><label>이름<input name="name" autocomplete="name" maxlength="40" required></label><label>휴대전화<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13" required></label>'
+        + '<button class="btn xl full" type="submit">가입 신청</button><p class="lab">선생님이 승인하면 닉네임과 비밀번호를 정하고 바로 시작해요. 이미 가입했다면 <a href="#signin">로그인</a>하세요.</p></form>')
     + '</div>');
-  events(el, {go, sms: async () => {
-    const f = document.getElementById('join'); if (!f.reportValidity()) return;
-    const b = Object.fromEntries(new FormData(f)), number = '+82' + b.phone.replace(/[^0-9]/g, '').replace(/^0/, '');
-    const r = await sb.auth.signInWithOtp({phone: number}); if (r.error) throw Error('문자 발송을 확인해 주세요.');
-    sessionStorage.setItem('mm.sms', JSON.stringify({number, name: b.name.trim()})); go('sms');
-  }});
+  events(el, {go});
   form('join', async b => {
-    const phone = b.phone.replace(/[^0-9]/g, '');
+    const phone = b.phone.replace(/[^0-9]/g, ''), name = b.name.trim();
     if (!/^010\d{8}$/.test(phone)) throw Error('휴대전화는 010으로 시작하는 11자리예요.');
-    const r = await api('request', {name: b.name.trim(), phone});
-    sessionStorage.setItem('mm.pair', JSON.stringify({...r, expires: Date.now() + r.expires * 1000, by: 'request'})); go('pair');
+    const r = await api('apply', {name, phone});
+    applySet({ticket: r.ticket, name, until: Date.now() + 7 * 864e5}); go('wait');
   });
   form('join-code', async b => {
     const r = await api('redeem', {code: b.code}, 'mm-public');   // 로그인 전 → Edge mm-public
-    sessionStorage.setItem('mm.pair', JSON.stringify({ticket: r.ticket, expires: Date.now() + r.expires * 1000, by: 'code', approved: true, existing: r.existing, nickname: r.nickname, name: r.name}));
-    go('pair');
+    applySet({ticket: r.ticket, name: r.name, until: Date.now() + 3600e3, approved: true, existing: r.existing, nickname: r.nickname}); go('finish');
   });
 }
-function smsVerify() {
-  const b = JSON.parse(sessionStorage.getItem('mm.sms') || 'null'); if (!b) return go('join');
-  const el = entry('<div class="entry-form">' + back('join', '가입') + '<h1 class="h1">문자 확인</h1><form id="sms" class="form"><label>인증번호<input name="token" class="num" inputmode="numeric" autocomplete="one-time-code" required></label><button class="btn xl full" type="submit">확인</button></form></div>');
-  events(el, {go});
-  form('sms', async d => {
-    const r = await sb.auth.verifyOtp({phone: b.number, token: d.token, type: 'sms'}); if (r.error) throw Error('번호 또는 유효시간을 확인하세요.');
-    const pair = await api('phone-ticket', {name: b.name}); await sb.auth.signOut({scope: 'local'});
-    sessionStorage.removeItem('mm.sms'); sessionStorage.setItem('mm.pair', JSON.stringify({...pair, expires: Date.now() + 600000, by: 'sms'})); go('pair');
-  });
-}
-async function pair(seq) {
-  const b = JSON.parse(sessionStorage.getItem('mm.pair') || 'null');
-  if (!b || Date.now() > b.expires) { sessionStorage.removeItem('mm.pair'); go('join'); return; }
-  if (b.approved) return finish(b);
-  const t0 = Date.now();
-  const el = entry('<div class="entry-form">' + back('join', '다시 입력') + '<h1 class="h1">선생님 확인</h1><p>이 번호를 선생님께 보여 주세요.</p>'
-    + '<p class="pair-code num">' + esc(b.code.slice(0, 4) + ' ' + b.code.slice(4)) + '</p><p class="lab">10분 동안 쓸 수 있어요. 선생님이 승인하면 바로 다음으로 넘어가요.</p>'
-    + '<p class="pair-hint lab" hidden>선생님 화면에 내 이름이 안 보이면 이름이나 번호가 명단과 다른 거예요. <a href="#join">다시 입력</a>하거나 <a href="#join/code">가입 코드로</a> 해 주세요.</p></div>');
-  events(el, {go});
+async function wait(seq) {
+  const b = applyGet(); if (!b) { go('join'); return; }
+  const el = entry('<div class="entry-form">' + back('login', '처음으로') + '<h1 class="h1">승인 기다리는 중</h1>'
+    + '<p><b>' + esc(b.name) + '</b> 학생의 가입 신청을 보냈어요.</p><p class="lab">선생님이 승인하면 자동으로 다음 화면으로 넘어가요. 이 화면을 닫아도 돼요. 다시 열면 이어서 기다려요.</p>'
+    + '<p class="wait-state lab" aria-live="polite">확인하는 중…</p>' + button('신청 취소하고 다시 쓰기', 'again', 'btn ol lg full') + '</div>');
+  events(el, {go, again: () => { applySet(null); go('join'); }});
   async function poll() {
     if (seq !== sequence) return;
-    if (Date.now() > b.expires) { sessionStorage.removeItem('mm.pair'); go('join'); return; }
-    if (Date.now() - t0 > 25000) el.querySelector('.pair-hint').hidden = false;
-    try { const r = await api('poll', {ticket: b.ticket}); if (seq !== sequence) return; if (r.approved) { sessionStorage.setItem('mm.pair', JSON.stringify({...b, approved: true})); finish(b); return; } }
-    catch { if (seq === sequence) say('연결을 확인하는 중입니다.'); }
-    if (seq === sequence) pollTimer = setTimeout(poll, 3500);
+    try {
+      const a = (await api('status', {ticket: b.ticket})).application; if (seq !== sequence) return;
+      if (!a) { applySet(null); el.querySelector('.wait-state').textContent = '신청을 찾을 수 없어요(거절됐거나 7일이 지났어요). 다시 신청해 주세요.'; return; }
+      if (a.status === 'approved') { applySet({...b, approved: true, existing: a.existing, nickname: a.nickname, groups: a.groups}); go('finish'); return; }
+      el.querySelector('.wait-state').textContent = '아직 승인 전이에요.';
+    } catch { if (seq === sequence) el.querySelector('.wait-state').textContent = '연결을 확인하는 중이에요.'; }
+    if (seq === sequence) pollTimer = setTimeout(poll, 6000);
   }
   await poll();
 }
-function finish(b) {
+function finish() {
+  const b = applyGet(); if (!b?.approved) { go(b ? 'wait' : 'join'); return; }
   const existing = !!b.existing;
-  const el = entry('<div class="entry-form"><h1 class="h1">' + (existing ? '새 기기 등록' : '가입 마무리') + '</h1>'
-    + (b.name ? '<p><b>' + esc(b.name) + '</b> 학생' + (existing ? ' · 닉네임 <b>' + esc(b.nickname || '') + '</b>' : '') + '</p>' : '')
+  const el = entry('<div class="entry-form"><h1 class="h1">' + (existing ? '새 비밀번호 정하기' : '가입 마무리') + '</h1>'
+    + '<p><b>' + esc(b.name) + '</b> 학생' + (b.groups?.length ? ' · ' + b.groups.map(esc).join(' · ') : '') + (existing && b.nickname ? ' · 닉네임 <b>' + esc(b.nickname) + '</b>' : '') + '</p>'
     + '<form id="finish" class="form">'
-    + (existing ? '<input type="hidden" name="nickname" value="' + esc(b.nickname || '') + '">'
-      : '<label>닉네임 (순위에 보여요, 2~12자)<input name="nickname" minlength="2" maxlength="12" pattern="[가-힣A-Za-z0-9_]{2,12}" required autocomplete="off"></label><p class="lab">이미 가입한 학생이 기기만 바꾸는 거라면 지금 닉네임이 그대로 남아요.</p>')
-    + '<button class="btn xl full" type="submit">패스키 등록하고 시작</button>' + button('이 기기에서 한 번만 쓰기', 'once', 'btn ol lg full')
-    + '<p class="lab">패스키를 등록하면 다음부터 이 기기에서 지문·얼굴로 바로 들어와요. 학원 공용 기기라면 ‘한 번만 쓰기’를 고르세요.</p></form></div>');
-  const run = async (nick, once) => {
-    if (once) { sessionStorage.setItem('mm.shared', 'yes'); sb = client(); await verified(await api('shared', {ticket: b.ticket, nickname: nick})); return; }
-    if (!window.PublicKeyCredential || inApp()) throw Error('이 브라우저는 패스키를 쓸 수 없어요. 크롬·사파리로 열거나 한 번만 쓰기를 골라 주세요.');
-    const t = await api('register-options', {ticket: b.ticket});
-    let c; try { c = await navigator.credentials.create({publicKey: authOptions(t.options, true)}); } catch { throw Error('패스키 등록이 취소됐어요. 다시 눌러 주세요.'); }
-    await verified(await api('register', {ticket: b.ticket, id: t.id, nickname: nick, credential: serialize(c)}));
-  };
-  form('finish', v => run(v.nickname, false));
-  events(el, {once: () => { const f = document.getElementById('finish'); if (f.reportValidity()) return run(f.elements.nickname.value, true); }});
+    + (existing ? '' : '<label>닉네임 (순위에 보여요, 2~12자)<input name="nickname" minlength="2" maxlength="12" pattern="[가-힣A-Za-z0-9_]{2,12}" required autocomplete="off"></label>')
+    + '<label>비밀번호 (6자 이상)<input name="password" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label>'
+    + '<label>비밀번호 한 번 더<input name="again" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label>' + keepBox()
+    + '<button class="btn xl full" type="submit">' + (existing ? '바꾸고 시작' : '시작하기') + '</button>'
+    + '<p class="lab">다음부터는 이름과 이 비밀번호로 로그인해요.</p></form></div>');
+  events(el, {go});
+  form('finish', async v => {
+    if (v.password !== v.again) throw Error('두 비밀번호가 달라요.');
+    const t = await api('finish', {ticket: b.ticket, nickname: v.nickname || '', password: v.password});
+    applySet(null); await signedIn(t, !!v.keep);
+  });
 }
 
 /* ───────── 강사 로그인 ───────── */
@@ -282,8 +256,8 @@ function staffLogin() {
 }
 
 /* ───────── 탭·틀 ───────── */
-const STUDENT_MENU = [['city', '도시'], ['exam', '시험'], ['study', '순공'], ['rank', '순위'], ['more', '더보기']];
-const STUDENT_PARENT = {home: 'city', omr: 'exam', result: 'exam', notes: 'exam', recovery: 'exam', book: 'more', requests: 'more', schedule: 'more', nickname: 'more', report: 'more', videos: 'more'};
+const STUDENT_MENU = [['city', '도시'], ['exam', '시험'], ['books', '개념서'], ['study', '순공'], ['more', '더보기']];
+const STUDENT_PARENT = {home: 'city', omr: 'exam', result: 'exam', notes: 'exam', recovery: 'exam', book: 'books', rank: 'more', requests: 'more', schedule: 'more', nickname: 'more', report: 'more', videos: 'more'};
 const STAFF_PC = [['home', '오늘'], ['exam', '시험'], ['students', '학생'], ['counsel', '상담'], ['recovery', '리커버리'], ['report', '보고서'], ['schedule', '일정'], ['team', '계정']];
 const STAFF_PHONE = [['home', '제출'], ['rates', '정답률'], ['students', '학생'], ['study', '순공']];
 const STAFF_PARENT = {publish: 'exam', assets: 'exam', videos: 'exam', today: 'home', requests: 'recovery'};
@@ -321,10 +295,10 @@ async function render() {
   try {
     if (!role) {
       if (page === 'join') join(); else if (page === 'join/code') join('code'); else if (page === 'staff-login') staffLogin();
-      else if (page === 'pair') await pair(seq); else if (page === 'sms') smsVerify(); else await landing(seq);
+      else if (page === 'signin') signin(); else if (page === 'wait') await wait(seq); else if (page === 'finish') finish(); else await landing(seq);
       return;
     }
-    if (['login', 'join', 'join/code', 'staff-login', 'pair', 'sms'].includes(page)) { go('home'); return; }
+    if (['login', 'join', 'join/code', 'staff-login', 'signin', 'wait', 'finish'].includes(page)) { go('home'); return; }
     if (role === 'student' && me?.status && me.status !== 'active') {
       entry('<div class="entry-form"><h1 class="h1">지금은 쉬는 중이에요</h1><p>휴원·퇴원 상태라 학습실을 열 수 없어요. 다시 다니게 되면 선생님이 열어 드려요.</p>' + button('로그아웃', 'out', 'btn ol lg full') + '</div>');
       events(root, {out: logout}); return;
@@ -349,7 +323,6 @@ async function start() {
   sb = client();
   const had = !!(await sb.auth.getSession()).data.session;
   if (had) splash();
-  try { const r = await fetch(cfg.url + '/auth/v1/settings', {headers: {apikey: cfg.publicKey}}); sms = !!(await r.json()).external?.phone; } catch {}
   try { await identify(); } catch (e) { if (had) { stuck(root, '계정 정보를 불러오지 못했어요. 로그아웃한 뒤 다시 로그인해 주세요.'); return; } throw e; }
   if (had && !role) { try { await sb.auth.signOut({scope: 'local'}); } catch {} sb = client(); say('로그인이 끝났어요. 다시 로그인해 주세요.'); }
   await render();

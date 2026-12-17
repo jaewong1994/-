@@ -1,6 +1,6 @@
 // MM 학습실 학생 화면(C안). 셸(school.js)이 studentScreen·leaveScreen·clearPrivate 를 부른다.
-// 탭: 도시(#city·#home) · 시험(#exam) · 순공(#study) · 순위(#rank) · 더보기(#more)
-// 그 밖: omr/result/recovery/notes(시험), books(나만의 개념서)/book/requests/schedule/nickname/report/videos(더보기), study/black(검은 화면)
+// 탭: 도시(#city·#home) · 시험(#exam) · 개념서(#books) · 순공(#study) · 더보기(#more)
+// 그 밖: omr/result/recovery/notes(시험), books(나만의 개념서)/book(길눈 전자책)(개념서), rank/requests/schedule/nickname/report/videos(더보기), study/black(검은 화면)
 import {esc, say, go, button, events, form, who, api, classroom, rpc, academyEvents, logout, refreshMe} from './school.js';
 import {kstToday, ddayLabel, dateLabel, merged, headline, addMyEvent, removeMyEvent} from './dday.js';
 import {hm, N, day, shared, followup, nb, total, head, empty, prog} from './st_util.js';
@@ -48,11 +48,16 @@ export function clearPrivate() {
   for (const f of cleanups.splice(0)) { try { f(); } catch {} }
   import('./st_papers.js').then(m => m.clearPdfs()).catch(() => {});
   import('./st_exam.js').then(m => m.resetNotes()).catch(() => {});
+  import('./st_cache.js').then(m => m.resetPrefetch()).catch(() => {});
 }
 
 export async function studentScreen(view, path, alive) {
   const [page, id] = path.split('/');
   if (page === 'videos') { const m = await import('./st_media.js'); return m.videos(view, path, alive); }
+  import('./st_cache.js').then(m => m.prefetch()).catch(() => {});   // 첫 접속: 개념서 목록·전자책 목차·내 개념 PDF 미리 받기
+  // 개념서·전자책은 학습실 상태(state)를 기다리지 않는다(누를 때마다 RPC 하나 덜 부른다)
+  if (page === 'books') { const m = await import('./st_books.js'); if (!alive()) return; return id === 'new' ? m.books(view, alive, true) : id ? m.book(view, id, alive) : m.books(view, alive); }
+  if (page === 'book') { const m = await import('./st_media.js'); if (!alive()) return; const off = await m.book(view, alive, id); if (off) cleanups.push(off); return; }
   const s = await classroom('state'); if (!alive()) return;
   if (page === 'exam') return examList(view, s);
   if (page === 'omr' || page === 'result') {
@@ -77,8 +82,6 @@ export async function studentScreen(view, path, alive) {
   if (page === 'nickname') return nickname(view, s);
   if (page === 'schedule') return schedule(view, alive);
   if (page === 'report') return report(view, s, alive);
-  if (page === 'books') { const m = await import('./st_books.js'); if (!alive()) return; return id === 'new' ? m.create(view) : id ? m.book(view, id, alive) : m.books(view, alive); }
-  if (page === 'book') { const m = await import('./st_media.js'); if (!alive()) return; const off = await m.book(view, s, alive, id); if (off) cleanups.push(off); return; }
   if (page === 'city' && id === 'name') return cityRename(view, s, alive);
   return city(view, s, alive);
 }
@@ -159,7 +162,7 @@ function examList(view, s) {
 async function rank(view, s, alive, period) {
   const rows = await classroom('study-board', {period}); if (!alive()) return;
   const mine = rows.find(r => r.id === s.id), above = mine && rows.filter(r => r.rank < mine.rank).pop();
-  view.innerHTML = head('순위', (period === 'week' ? '이번 주' : '오늘') + ' · 학원 전체 ' + N(rows.length) + '명')
+  view.innerHTML = head('순위', (period === 'week' ? '이번 주' : '오늘') + ' · 학원 전체 ' + N(rows.length) + '명', 'more', '더보기')
     + '<nav class="tabs st-tabs"><a href="#rank"' + (period === 'week' ? ' class="on"' : '') + '>이번 주 순공</a><a href="#rank/day"' + (period === 'day' ? ' class="on"' : '') + '>오늘 순공</a></nav>'
     + '<section class="sec"><p class="st-mine">' + (mine ? '나 ' + N(mine.rank) + '위' + (above ? ' · ' + N(above.rank) + '위까지 ' + N(hm(above.seconds - mine.seconds)) : ' · 지금 가장 앞이에요') : (period === 'week' ? '이번 주' : '오늘') + ' 기록이 아직 없어요. 순공을 시작하면 순위에 들어가요.') + '</p></section>'
     + '<section class="sec st-flush">' + (rows.map(r => '<div class="li' + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow st-nick">' + esc(r.nickname) + (r.id === s.id ? ' (나)' : '') + '</span><span class="time num">' + hm(r.seconds) + '</span>'
@@ -175,7 +178,7 @@ function more(view, s) {
   view.innerHTML = '<header class="hd"><span class="lab">더보기</span><div class="st-nickname">' + esc(s.nickname) + '</div><div class="lab">' + esc([me.name, (s.groups || []).join(' · ')].filter(Boolean).join(' · ')) + '</div>'
     + '<a class="btn ol h40 st-a st-gap" href="#nickname">닉네임 바꾸기</a></header>'
     + '<section class="sec st-flush">' + item('report', '내 성적 보고서', '응시 ' + N(done.length) + '회') + item('notes', '오답노트') + item('recovery', '리커버리 받은 문제지', N(done.filter(e => e.wrong?.length).length) + '번')
-    + item('requests', '요청한 문제') + item('books', '나만의 개념서') + item('book', '길눈 전자책', '스크랩 ' + N((s.scraps || []).length) + '개') + item('videos', '수업영상') + item('schedule', '일정 · 디데이') + '</section>'
+    + item('requests', '요청한 문제') + item('rank', '순공 순위') + item('videos', '수업영상') + item('schedule', '일정 · 디데이') + '</section>'
     + '<section class="sec"><div class="sec-t">홈 화면에 추가</div><p class="lab st-note">' + (ios ? '사파리 아래쪽 공유 단추 → ‘홈 화면에 추가’를 누르면 앱처럼 열려요.' : '브라우저 메뉴 → ‘홈 화면에 추가’(또는 ‘앱 설치’)를 누르면 앱처럼 열려요. 아이폰은 사파리 공유 단추 → ‘홈 화면에 추가’예요.')
     + ' 사파리는 7일 넘게 안 열면 로그인을 지울 수 있어서, 홈 화면 앱으로 쓰면 로그인이 오래 남아요.</p></section>'
     + '<section class="sec st-flush"><button type="button" class="li h44 st-row last" data-do="out"><span class="grow">로그아웃</span></button></section>';

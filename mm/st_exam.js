@@ -80,14 +80,15 @@ export async function result(view, e, s, alive) {
     + '<div class="items st-items">' + e.items.map((_, i) => '<div class="item' + (wrong.has(i + 1) ? ' bad' : '') + '"><span class="no">' + (i + 1) + '</span><span class="mk">' + (wrong.has(i + 1) ? '×' : '○') + '</span><span class="rt">' + (b.rates?.[i] ?? '') + '</span></div>').join('') + '</div></section>'
     + (wrong.size ? '<section class="sec"><div class="sec-hd"><span class="sec-t">틀린 문항</span><span class="lab">모두 오답노트에 담겨요</span></div>'
       + (b.items || []).map((r, i) => '<div class="st-wrong"><div class="li h44 last"><b class="num st-wn">' + r.n + '번</b><span class="lab grow">정답률 ' + N(b.rates[r.n - 1]) + '%</span>' + (marks ? tg(r.n, 'careless', '계산 실수') : '') + '<button type="button" class="st-tg" data-do="clip:' + r.n + '">개념서에 담기</button></div><canvas class="st-crop" data-i="' + i + '"></canvas></div>').join('')
-      + (marks ? '<p class="lab st-note">계산 실수로 표시하면 오답노트에서 빠져요. 다시 누르면 되돌려요.</p>' : '') + '</section>' : '')
+      + (marks ? '<p class="lab st-note">계산 실수로 표시하면 오답노트에서 빠져요. 다시 누르면 되돌려요.</p>' : '') + '<button type="button" class="btn ol full st-gap" data-do="bulk">틀린 문항 개념 일괄 담기</button></section>' : '')
     + (marks && right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">찍어서 맞힌 문항</span><span class="lab">누르면 오답노트에 담아요</span></div><div class="st-tgs">' + right.map(k => tg(k, 'guess', k + '번')).join('') + '</div></section>' : '')
     + (right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">맞힌 문항도 개념서에 담기</span><span class="lab">다시 볼 문항을 골라요</span></div><div class="st-tgs">' + right.map(k => '<button type="button" class="st-tg" data-do="clip:' + k + '">' + k + '번</button>').join('') + '</div></section>' : '')
     + '<section class="sec"><div class="btn-pair">' + (wrong.size ? '<a class="btn dk st-a" href="#recovery/' + e.id + '">리커버리 ' + wrong.size + '문항</a>' : '') + '<a class="btn ol st-a" href="#notes">오답노트</a></div></section>';
   events(view, {
     all() { showAll = e.id; go('result/' + e.id); },
     async like(target) { await classroom('like', {exam: e.id, target}); go('result/' + e.id); },
-    async clip(k) { const m = await import('./st_books.js'); await m.clipItem(e.id, +k); },
+    async clip(k) { const m = await import('./st_books.js'); await m.clipItem(e.id, +k, e.title + ' ' + k + '번'); },
+    async bulk() { const m = await import('./st_save.js'); await m.bulkSheet(e); },
     async mark(v, btn) {
       const [k, kind] = v.split('-'), on = btn.getAttribute('aria-pressed') !== 'true';
       await nb('mark', {exam: e.id, n: +k, mark: on ? kind : null});
