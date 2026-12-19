@@ -3,6 +3,10 @@
 import {studentScreen, leaveScreen, clearPrivate} from './student.js';
 import {staffScreen, leaveStaff} from './staff.js';
 import {kstToday, daysUntil, ddayLabel, dateLabel, yearProgress} from './dday.js';
+// 페이지 확대·축소 막기(2026-12-19 원장 요청). iOS Safari는 user-scalable=no를 무시하므로 제스처를 직접 막는다. 전자책 쪽 확대는 자체 처리.
+for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, e => e.preventDefault(), {passive: false});
+document.addEventListener('touchmove', e => { if (e.scale != null && e.scale !== 1) e.preventDefault(); }, {passive: false});
+document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, {passive: false});
 
 const root = document.getElementById('root');
 const STAFF_DOMAIN = '@epsilon.local';

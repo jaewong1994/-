@@ -87,7 +87,7 @@ export async function screen(view, s, alive, sub, city) {
     + '<div class="btn-pair st-gap">' + (on ? button('검은 화면으로', 'black', 'btn dk lg') + button('멈춤', 'stop', 'btn ol lg') : button('순공 시작', 'start', 'btn lg') + button('검은 화면으로 시작', 'startBlack', 'btn ol lg')) + '</div>'
     + '<p class="lab st-note">이 화면이 켜져 있을 때만 쌓여요. 다른 앱으로 가거나 다른 메뉴를 열면 멈춰요.</p>'
     + (smallHours() && !s.overnight ? '<p class="lab st-note is-me">지금은 새벽 2–6시라 쌓이지 않아요. 밤샘 공부를 켠 날만 쌓여요.</p>' : '') + '</section>'
-    + '<section class="sec"><div class="sec-hd"><span class="sec-t">' + esc(city.name) + ' · 순공 ' + N(hm(s.seconds)) + '</span>' + (city.left != null ? '<span class="lab">' + city.label + ' ' + N(hm(city.left)) + '</span>' : '') + '</div>'
+    + '<section class="sec"><div class="sec-hd"><span class="sec-t">' + esc(city.name) + ' · 순공 ' + N(hm(s.seconds)) + '</span>' + (city.left != null ? '<span class="lab">' + N(hm(city.left)) + '</span>' : '') + '</div>'
     + (city.ratio != null ? prog(city.ratio) : '') + '</section>'
     + '<section class="sec"><div class="sec-hd"><span class="sec-t">밤샘 공부</span><span class="lab">이번 주 ' + N(s.nightsUsed) + ' / 2번 씀</span></div>'
     + '<p class="lab st-note">새벽 2–6시는 순공에 넣지 않아요. 밤샘 공부를 켠 날 새벽만 쌓이고, 한 주에 두 번까지 켤 수 있어요.' + (s.overnight ? ' 오늘은 켜져 있어요.' : '') + '</p>'

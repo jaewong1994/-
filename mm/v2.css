@@ -54,6 +54,7 @@
 /* ── 기본 요소 ───────────────────────────── */
 *{box-sizing:border-box}
 html,body{margin:0}
+html{touch-action:pan-x pan-y}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-14);-webkit-text-size-adjust:100%}
 a{color:var(--ink)}
 button{font-family:var(--font);cursor:pointer}

@@ -100,7 +100,7 @@ async function city(view, s, alive) {
     + '<div class="city st-city">' + (dio ? '<iframe class="st-diorama" title="' + esc(name) + ' 도시 그림" src="' + esc(src) + '" loading="lazy"></iframe><button type="button" class="st-zoom" data-do="big" aria-label="도시 크게 보기">크게 보기</button>' : '<p class="lab st-city-wait">도시 그림은 곧 열려요.</p>')
     + '<div class="city-hd"><div><div class="h1">' + esc(name) + '</div><div class="lab">건물 ' + N(gifts.length) + '채 · 주민 ' + N(perfect) + '명</div></div><span class="lab">' + esc((s.groups || []).join(' · ')) + '</span></div></div>'
     + '<section class="sec first"><div class="sec-hd"><span class="sec-t">순공 ' + N(Math.floor(s.seconds / 3600)) + '시간' + (c.n > 1 ? ' · ' + N(c.n) + '번째 도시' : '') + '</span>'
-    + (p.left != null ? '<span class="lab">' + (p.last ? '도시 완성까지 ' : '다음 명소까지 ') + N(hm(p.left)) + '</span>' : '') + '</div>' + (p.ratio != null ? prog(p.ratio) : '')
+    + (p.left != null ? '<span class="lab">' + N(hm(p.left)) + '</span>' : '') + '</div>' + (p.ratio != null ? prog(p.ratio) : '')
     + '<a class="link-s st-rename" href="#city/name">도시 이름 바꾸기</a></section>'
     + '<section class="sec"><p class="lab">오늘 순공</p><div class="row sp"><span class="n-30">' + hm(s.daySeconds) + '</span>' + button('순공 시작', 'start', 'btn lg') + '</div>'
     + '<div class="row sp base st-gap"><span class="lab">이번 주 ' + N(hm(mine?.seconds || 0)) + (mine ? ' · ' + N(mine.rank) + '위 / ' + N(week.length) : '') + '</span>' + button('검은 화면으로 시작', 'black', 'link-s st-linkbtn') + '</div></section>'
