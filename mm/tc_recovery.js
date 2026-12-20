@@ -52,9 +52,9 @@ export async function deliverFile(id, file) {
 async function requests(view, ctx) {
   const rows = await D.followup('requests');
   if (!ctx.alive()) return;
-  const pending = rows.filter(r => !r.material).length;
+  const pending = rows.filter(r => !r.material).length, ready = rows.filter(r => !r.material && r.recovery);
   view.innerHTML = '<div class="x"><a class="back" href="#recovery">‹ 리커버리</a><div class="pc-title"><h1>학생 요청자료</h1><span class="sum">전달 전 <b class="' + (pending ? 'is-warn' : '') + '">' + pending + '</b> · 전체 ' + D.num(rows.length) + '</span>'
-    + '<span class="x-acts x-right"><button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
+    + '<span class="x-acts x-right">' + (ready.length > 1 ? '<button class="tb" data-do="sendall">올려 둔 리커버리 ' + ready.length + '건 모두 보내기</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
     + '<div class="x-body">' + (rows.length ? '<div class="wrap"><table class="t roomy"><thead><tr><th scope="col">학생</th><th scope="col">요청</th><th scope="col">학생 답 · 정답</th><th scope="col">이유 · 메모</th><th scope="col">요청한 때</th><th scope="col">상태</th><th scope="col">전달</th></tr></thead><tbody>'
       + rows.map((r, i) => '<tr><th scope="row">' + esc(r.student || '') + (r.group ? ' <span class="lab">' + esc(r.group) + '</span>' : '') + '</th>'
         + '<td>' + (r.exam ? '<a class="x-link" href="#exam/' + esc(r.exam) + '">' + esc(r.title) + '</a>' : esc(r.title) + ' <span class="lab">개념 · ' + esc(r.level) + ' · ' + D.num(r.amount) + '문항</span>') + '</td>'
@@ -70,6 +70,13 @@ async function requests(view, ctx) {
     const b = e.target.closest('[data-do]'); if (!b) return;
     try {
       if (b.dataset.do === 'refresh') await requests(view, ctx);
+      else if (b.dataset.do === 'sendall') {
+        b.disabled = true; const done = [];
+        for (const r of ready) { try { await D.followup('deliver', {id: r.id, path: r.recovery}); done.push(r); } catch {} }
+        navCounts(true);
+        say(done.length + '건을 보냈습니다.' + (done.length < ready.length ? ' ' + (ready.length - done.length) + '건은 보내지 못했습니다.' : ''), {err: done.length < ready.length, undo: async () => { for (const r of done) await D.followup('undeliver', {id: r.id}).catch(() => {}); navCounts(true); if (ctx.alive()) await requests(view, ctx); }});
+        if (ctx.alive()) await requests(view, ctx);
+      }
       else if (b.dataset.do.startsWith('send:')) { const r = rows[Number(b.dataset.do.slice(5))]; b.disabled = true; await D.followup('deliver', {id: r.id, path: r.recovery}); sent(r); }
       else if (b.dataset.do.startsWith('open:')) { const w = window.open('', '_blank'); try { const u = await fileLink(rows[Number(b.dataset.do.slice(5))].material); if (w) w.location = u; else location.href = u; } catch (err) { w?.close(); throw err; } }
     } catch (err) { say(err.message); }
