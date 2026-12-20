@@ -393,7 +393,7 @@
   },
   {
     "name": "mm/city/diorama.html",
-    "sha256": "d4a9c4bc82525302d5ed9b1efc64c571f515e1d3ff8df998f9604f192ed62eb7"
+    "sha256": "5b415c4055e6b3bccc8d233218d538a127ecaab39fa4a6f423c6a32fb822a20e"
   },
   {
     "name": "mm/city/vendor/three.module.js",
@@ -449,7 +449,7 @@
   },
   {
     "name": "mm/st.css",
-    "sha256": "365c242be027c555cd8d0659917e62b8571ccd89a87d2f065687920b8d1e5d38"
+    "sha256": "7e3eff7e9820b1e525b71b2488d3c8b3d2f8805d6777dffd5d1f97373d2a2fa4"
   },
   {
     "name": "mm/st_books.js",
@@ -489,7 +489,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "b55b202ff794f82abfdc1b2101601c70a2b2dc7696140a6036a82ce499a588b5"
+    "sha256": "9feb81f32847c236c6f5278242b6e3eff7288c325a83499361bae08ee268a40e"
   },
   {
     "name": "mm/tc1.css",

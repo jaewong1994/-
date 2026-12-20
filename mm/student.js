@@ -102,11 +102,13 @@ async function city(view, s, alive) {
     soft(followup('podium'), []), academyEvents(), hasDiorama()]);
   if (!alive()) return;
   const c = cityOf(s.seconds), p = cityProgress(c), name = cityName(town, s, c), gifts = town.gifts || [], perfect = gifts.filter(g => g.perfect).length;
-  const main = headline(merged(academy)), mine = week.find(r => r.id === s.id), open = s.exams.filter(e => e.score == null);
+  const all = merged(academy), main = headline(all), next = all.find(e => e.dday >= 0 && e !== main), mine = week.find(r => r.id === s.id), open = s.exams.filter(e => e.score == null);
   const src = DIORAMA + '?h=' + c.h.toFixed(1) + '&city=' + c.n + '&g=' + gifts.length + '&name=' + encodeURIComponent(name);
   const top = week.filter(r => r.rank <= 3).slice(0, 3), showMe = mine && !top.includes(mine);
   const row = (r, last) => '<div class="li h30' + (last ? ' last' : '') + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + '시' + (r.id === s.id ? ' (나)' : '') + '</span><span class="num">' + hm(r.seconds) + '</span></div>';
-  view.innerHTML = '<a class="st-dday" href="#schedule">' + RIDGE + (main ? '<span class="grow st-dd-t">' + esc(main.title) + (main.tentative ? ' 예정' : '') + '<small>' + esc(dateLabel(main.day)) + '</small></span><b class="num">' + esc(ddayLabel(main.dday)) + '</b>' : '<span class="grow st-dd-t">일정 · 디데이</span>') + '</a>'
+  view.innerHTML = '<a class="st-dday" href="#schedule">' + RIDGE + (main ? '<span class="st-dd-main"><span class="grow st-dd-t">' + esc(main.title) + (main.tentative ? ' 예정' : '') + '<small>' + esc(dateLabel(main.day)) + '</small></span><b class="num">' + esc(ddayLabel(main.dday)) + '</b></span>'
+      + (next ? '<span class="st-dd-next"><span class="grow">다음 일정 · ' + esc(next.title) + ' <small>' + esc(dateLabel(next.day)) + '</small></span><i class="num">' + esc(ddayLabel(next.dday)) + '</i></span>' : '')
+      : '<span class="grow st-dd-t">일정 · 디데이</span>') + '</a>'
     + '<div class="city st-city">' + (dio ? '<iframe class="st-diorama" title="' + esc(name) + ' 도시 그림" src="' + esc(src) + '" loading="lazy"></iframe><button type="button" class="st-zoom" data-do="big" aria-label="도시 크게 보기">크게 보기</button>' : '<p class="lab st-city-wait">도시 그림은 곧 열려요.</p>')
     + '<div class="city-hd"><div><div class="h1">' + esc(name) + '</div><div class="lab">건물 ' + N(gifts.length) + '채 · 주민 ' + N(perfect) + '명</div></div><span class="lab">' + esc((s.groups || []).join(' · ')) + '</span></div></div>'
     + '<section class="sec first"><div class="sec-hd"><span class="sec-t">순공 ' + N(Math.floor(s.seconds / 3600)) + '시간' + (c.n > 1 ? ' · ' + N(c.n) + '번째 도시' : '') + '</span>'

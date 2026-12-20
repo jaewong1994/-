@@ -159,6 +159,7 @@ const trailDist = (x, z) => Math.min(...trail.map(p => Math.hypot(p.x - x, p.z -
 
 // ---------- 렌더러 ----------
 const canvas = document.getElementById('c');
+let scene_bg = null;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: PX === 1, preserveDrawingBuffer: true });
 renderer.setPixelRatio(PX === 1 ? Math.min(2, devicePixelRatio) : 1);
 renderer.setSize(Math.round(W / PX), Math.round(HT / PX), false);
@@ -166,9 +167,28 @@ canvas.style.width = W + 'px'; canvas.style.height = HT + 'px';
 if (PX > 1) canvas.style.imageRendering = 'pixelated';
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = PX === 1 ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
 renderer.setClearColor(BG);
+// 하늘(12-20 D안 '새벽 능선'): 단색 바탕 대신 시간대별 하늘 그라데이션 + 먼 능선 두 겹. ?bg=를 주면 예전처럼 단색.
+const SKY = { morning: ['#D7E2EC', '#EDF1F4', '#FBE4D3', '#D3DBE4', '#BFCAD6', '#F6B48C'], day: ['#CFDDEA', '#EAF0F4', '#F6F1EA', '#D8E0E8', '#C6D1DC', '#FFF4DE'],
+  evening: ['#C9C6D6', '#EBD3C6', '#F7C39D', '#D6BDB4', '#C2A9A3', '#EE7A45'], night: ['#10151F', '#1A2030', '#2B3245', '#262D3E', '#1E2434', '#E8E2D6'] }[TOD];
+if (SKY && !Q.has('bg')) {
+  const cv = document.createElement('canvas'); const Wc = 512, Hc = Math.round(512 * Math.min(3, Math.max(0.4, innerHeight / Math.max(1, innerWidth)))); cv.width = Wc; cv.height = Hc; const g = cv.getContext('2d');   // 화면 비율대로 그려 해·달이 늘어나지 않게
+  const gr = g.createLinearGradient(0, 0, 0, Hc); gr.addColorStop(0, SKY[0]); gr.addColorStop(0.45, SKY[1]); gr.addColorStop(0.72, SKY[2]); gr.addColorStop(1, BG);
+  g.fillStyle = gr; g.fillRect(0, 0, Wc, Hc);
+  let rs = SEED * 7 + 3; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+  if (night) for (let i = 0; i < 70; i++) { g.globalAlpha = 0.25 + rnd() * 0.6; g.fillStyle = '#E8E2D6'; const r = rnd() < 0.15 ? 1.6 : 0.9; g.beginPath(); g.arc(rnd() * Wc, rnd() * Hc * 0.55, r, 0, 7); g.fill(); }
+  g.globalAlpha = night ? 0.9 : 0.55; g.fillStyle = SKY[5];   // 해·달
+  g.beginPath(); g.arc(Wc * 0.76, Hc * (night ? 0.16 : eve ? 0.42 : TOD === 'morning' ? 0.4 : 0.2), night ? 9 : 16, 0, 7); g.fill(); g.globalAlpha = 1;
+  const ridge = (base, amp, col, n) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, Hc); let x = 0; g.lineTo(0, base - rnd() * amp);
+    while (x < Wc) { x += Wc / n * (0.6 + rnd() * 0.8); g.lineTo(x, base - amp * (0.2 + rnd() * 0.8)); } g.lineTo(Wc, Hc); g.closePath(); g.fill(); };
+  ridge(Hc * 0.5, Hc * 0.14, SKY[3], 9); ridge(Hc * 0.57, Hc * 0.1, SKY[4], 12);
+  const fog = g.createLinearGradient(0, Hc * 0.5, 0, Hc); fog.addColorStop(0, 'rgba(0,0,0,0)'); fog.addColorStop(0.45, BG + 'AA'); fog.addColorStop(1, BG);   // 아래는 바탕색으로 풀어 준다
+  g.fillStyle = fog; g.fillRect(0, Hc * 0.5, Wc, Hc * 0.5);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; scene_bg = tx;
+}
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = num('ex', 1);
 const scene = new THREE.Scene(), land = new THREE.Group(), lifeG = new THREE.Group(), sky = new THREE.Group();
 scene.add(land, lifeG, sky);
+if (scene_bg) { scene.background = scene_bg; scene.backgroundIntensity = 1; }
 const updaters = [], blinkers = [], movers = [], finds = [], findObjs = [], chims = [];   // 움직임·깜빡임·따라가기·숨은 것 찾기·굴뚝
 const FKEY = 'mmcity-found-' + SEED + '-' + SEASON, found = new Set((() => { try { return JSON.parse(localStorage.getItem(FKEY) || '[]'); } catch (e) { return []; } })());
 let follow = null, followZ = 2.6;
@@ -1378,6 +1398,37 @@ const countFound = () => finds.filter(f => found.has(f.key)).length;
 const josa = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c % 28 ? '을' : '를'; };
 function updFound() { const b = document.getElementById('found'); if (b) b.textContent = `찾기 ${countFound()}/${finds.length}`; }
 function startFollow(m, quiet) { follow = m; fitMode = false; fly = null; followZ = Math.max(Z, 2.6); if (!quiet) say(`${m.name}${josa(m.name) === '을' ? '을' : '를'} 따라가는 중 · 빈 곳을 누르면 멈춤`); }
+// 숨은 것을 처음 찾으면: 그 자리에서 빛 고리·반짝이가 퍼지고, 물건이 통통 튀고, 이름이 떠오른다. 다 찾으면 꽃가루.
+function cheer(px, py, f, all) {
+  if (!document.getElementById('cheer-css')) { const st = document.createElement('style'); st.id = 'cheer-css';
+    st.textContent = '.ch{position:fixed;pointer-events:none;z-index:9}.ch-ring{width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #EE7A45;border-radius:50%;animation:chR .7s ease-out forwards}'
+      + '.ch-dot{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;animation:chD .75s cubic-bezier(.2,.7,.3,1) forwards}'
+      + '.ch-lab{transform:translate(-50%,-50%);font:700 15px "Gothic A1",sans-serif;color:#1D2733;background:rgba(255,255,255,.92);padding:5px 11px;border-radius:999px;white-space:nowrap;animation:chL 1.5s ease-out forwards}'
+      + '.ch-conf{width:7px;height:11px;top:-14px;animation:chC linear forwards}'
+      + '@keyframes chR{from{transform:scale(.4);opacity:1}to{transform:scale(5.2);opacity:0}}'
+      + '@keyframes chD{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}'
+      + '@keyframes chL{0%{opacity:0;margin-top:0}15%{opacity:1;margin-top:-30px}75%{opacity:1;margin-top:-40px}100%{opacity:0;margin-top:-52px}}'
+      + '@keyframes chC{to{transform:translate(var(--x),calc(100vh + 30px)) rotate(var(--r))}}'
+      + '#found.ch-pop{animation:chP .5s ease-out}@keyframes chP{40%{transform:scale(1.25);color:#EE7A45}}';
+    document.head.appendChild(st); }
+  const add = (cls, css) => { const d = document.createElement('div'); d.className = 'ch ' + cls; d.style.cssText = css; document.body.appendChild(d); return d; };
+  const cols = ['#EE7A45', '#F6B48C', '#FFD36E', '#8FB3D9', '#FFFFFF'], out = [];
+  out.push(add('ch-ring', `left:${px}px;top:${py}px`));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = 38 + (i % 3) * 14;
+    out.push(add('ch-dot', `left:${px}px;top:${py}px;background:${cols[i % 5]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px`)); }
+  out.push(add('ch-lab', `left:${px}px;top:${py - 18}px`)); out.at(-1).textContent = `찾았다! ${f.name}`;
+  if (all) { for (let i = 0; i < 46; i++) out.push(add('ch-conf', `left:${Math.random() * 100}vw;background:${cols[i % 5]};--x:${(Math.random() - 0.5) * 120}px;--r:${Math.random() * 720}deg;animation-duration:${1.6 + Math.random() * 1.4}s;animation-delay:${Math.random() * 0.4}s`));
+    setTimeout(() => say(`숨은 것을 전부 찾았다 · ${finds.length}/${finds.length}`), 900); }
+  setTimeout(() => out.forEach(d => d.remove()), all ? 3600 : 1600);
+  const chip = document.getElementById('found'); if (chip) { chip.classList.remove('ch-pop'); void chip.offsetWidth; chip.classList.add('ch-pop'); }
+  try { navigator.vibrate?.(all ? [30, 60, 30] : 25); } catch (e) {}
+  const o = f.o, s0 = o.scale.clone(), y0 = o.position.y, t1 = performance.now();   // 물건 통통 튀기
+  const hop = now => { const u = Math.min(1, (now - t1) / 650), k = 1 + 0.45 * Math.sin(u * Math.PI) * (1 - u);
+    o.scale.set(s0.x * k, s0.y * k, s0.z * k); o.position.y = y0 + 0.12 * Math.sin(u * Math.PI); need = true;
+    if (u < 1) requestAnimationFrame(hop); else { o.scale.copy(s0); o.position.y = y0; } };
+  requestAnimationFrame(hop);
+}
+if (Q.has('cheertest')) window.__cheer = (x, y, all) => cheer(x, y, finds[0], !!all);   // 점검용
 function tap(px, py) {
   const h = hitAt(px, py);
   if (!h) { if (follow) { follow = null; say('따라가기를 멈췄다'); } return; }
@@ -1391,6 +1442,7 @@ function tap(px, py) {
     const f = finds[u.find], isNew = !found.has(f.key); found.add(f.key);
     try { localStorage.setItem(FKEY, JSON.stringify([...found])); } catch (e) {}
     updFound(); say(isNew ? `${f.name}${josa(f.name)} 찾았다 · ${countFound()}/${finds.length}` : f.name); said = true;
+    if (isNew) cheer(px, py, f, countFound() === finds.length);
   }
   if (u.mover !== undefined) { startFollow(movers[u.mover], said); return; }
   follow = null;

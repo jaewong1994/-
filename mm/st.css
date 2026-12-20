@@ -239,3 +239,11 @@
 .st-trail-st .on{color:var(--ink)}.st-trail-st .on i{background:var(--accent);border-color:var(--accent)}
 .st-trail-st .now{font-weight:700}
 .st-root .lab .num,.st-root .sec-t .num,.st-root .st-two .num:not(.big){font-weight:400;font-size:.92em}
+
+/* 12-20 머리: 수능을 크게, 그 아래 가장 가까운 일정을 작게 */
+.st-root .st-dday{flex-direction:column;align-items:stretch;gap:6px;min-height:112px;padding-bottom:52px}
+.st-dd-main{display:flex;align-items:flex-start;gap:10px}
+.st-root .st-dd-main b{font-size:34px}
+.st-dd-next{display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--ink)}
+.st-dd-next small{font-size:11px;color:var(--mute)}
+.st-dd-next i{font:500 14px var(--mono);font-style:normal;color:var(--accent)}
