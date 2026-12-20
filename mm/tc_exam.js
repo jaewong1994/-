@@ -230,7 +230,8 @@ async function upload(view, groups) {
     if (r.error) throw Error('올리지 못한 파일 · ' + n + ' · 연결을 확인하고 다시 눌러 주세요.');
   }
   await classroom('publish', {id, title, group: audience.name, audienceStaff: audience.staff, solutions: !!pack.solutions,
-    items: pack.items.map(q => ({format: q.format, answer: String(q.answer), points: q.points, subject: q.subject, chapter: q.chapter, unit: q.unit, type: q.type, level: q.level, original: q.original, recoverySplit: q.recoverySplit || 1}))});
+    items: pack.items.map(q => ({format: q.format, answer: String(q.answer), points: q.points, subject: q.subject, chapter: q.chapter, unit: q.unit, type: q.type, level: q.level, original: q.original, recoverySplit: q.recoverySplit || 1,
+      ...(Array.isArray(q.gilnun) && q.gilnun.length ? {gilnun: q.gilnun.slice(0, 6).map(String)} : {})}))});   // 길눈 개념 id: 틀린 문항 개념 일괄 담기
   say('시험을 등록했습니다. 학생 시험 목록에 보입니다.'); go('exam/' + id);
 }
 async function publish(view, ctx) {
