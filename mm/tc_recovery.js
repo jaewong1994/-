@@ -1,5 +1,5 @@
 // 강사 PC · 리커버리. #recovery = 출력함(틀린 문항이 있고 아직 출력하지 않은 응시), #requests = 학생 요청자료 전달.
-import {esc, say, classroom, session, fileLink} from './school.js';
+import {esc, say, classroom, session, fileLink, navCounts} from './school.js';
 import * as D from './tc_exam_data.js';
 
 let timer = null;
@@ -37,7 +37,8 @@ async function outputs(view, ctx) {
 }
 
 /* ───────── 학생 요청자료 ───────── */
-async function deliver(id, file) {
+const REASON = {모름: '풀이를 모르겠어요', 찍음: '찍어서 맞혔어요', 다시: '한 번 더 풀고 싶어요'};
+export async function deliverFile(id, file) {
   if (!file || file.size < 5 || file.size > 25 * 1024 * 1024) throw Error('25MB 이하의 PDF를 고르세요.');
   const bytes = await file.arrayBuffer();
   if (new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') throw Error('PDF 파일이 아닙니다. PDF로 저장해 다시 고르세요.');
@@ -54,24 +55,35 @@ async function requests(view, ctx) {
   const pending = rows.filter(r => !r.material).length;
   view.innerHTML = '<div class="x"><a class="back" href="#recovery">‹ 리커버리</a><div class="pc-title"><h1>학생 요청자료</h1><span class="sum">전달 전 <b class="' + (pending ? 'is-warn' : '') + '">' + pending + '</b> · 전체 ' + D.num(rows.length) + '</span>'
     + '<span class="x-acts x-right"><button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
-    + '<div class="x-body">' + (rows.length ? '<div class="wrap"><table class="t roomy"><thead><tr><th scope="col">학생</th><th scope="col">개념</th><th scope="col">난이도</th><th scope="col">문항</th><th scope="col">요청</th><th scope="col">전달</th></tr></thead><tbody>'
-      + rows.map((r, i) => '<tr><th scope="row">' + esc(r.student || '') + '</th><td>' + esc(r.title) + '</td><td>' + esc(r.level) + '</td><td>' + D.num(r.amount) + '</td><td>' + D.num(D.when(r.sent)) + '</td><td>'
+    + '<div class="x-body">' + (rows.length ? '<div class="wrap"><table class="t roomy"><thead><tr><th scope="col">학생</th><th scope="col">요청</th><th scope="col">학생 답 · 정답</th><th scope="col">이유 · 메모</th><th scope="col">요청한 때</th><th scope="col">상태</th><th scope="col">전달</th></tr></thead><tbody>'
+      + rows.map((r, i) => '<tr><th scope="row">' + esc(r.student || '') + (r.group ? ' <span class="lab">' + esc(r.group) + '</span>' : '') + '</th>'
+        + '<td>' + (r.exam ? '<a class="x-link" href="#exam/' + esc(r.exam) + '">' + esc(r.title) + '</a>' : esc(r.title) + ' <span class="lab">개념 · ' + esc(r.level) + ' · ' + D.num(r.amount) + '문항</span>') + '</td>'
+        + '<td>' + (r.exam ? '<span class="num">' + esc(r.answer || '빈칸') + '</span> · <span class="num">' + esc(D.answerText(r.format, r.key)) + '</span>' + (r.wrong ? '' : ' <span class="lab is-ok">맞힘</span>') : '<span class="lab">—</span>') + '</td>'
+        + '<td>' + (r.exam ? esc(REASON[r.reason] || '') + (r.note ? '<div class="lab">' + esc(r.note) + '</div>' : '') : '<span class="lab">—</span>') + '</td>'
+        + '<td>' + D.num(D.when(r.sent)) + '</td><td>' + (r.material ? '<span class="bd sent">전달 끝</span>' : '<span class="bd ask">요청 대기</span>') + '</td><td>'
         + (r.material ? '<button type="button" class="x-link" data-do="open:' + i + '">PDF 열기</button> <span class="lab">' + esc(D.when(r.delivered)) + ' 전달</span>'
-          : '<form class="x-send" data-request="' + i + '"><input aria-label="' + esc(r.student || '') + ' 학생에게 전달할 PDF" type="file" accept="application/pdf,.pdf" required><button class="tb">PDF 전달</button></form>') + '</td></tr>').join('')
-      + '</tbody></table></div><p class="lab">학생이 길눈에서 스크랩한 개념으로 요청한 문제입니다. 한 번 전달한 PDF는 바꿀 수 없습니다. 25MB까지.</p>'
-      : '<p class="lab">학생이 요청한 문제가 없습니다. 학생이 길눈에서 문제를 요청하면 여기에 뜹니다.</p>') + '</div></div>';
+          : (r.recovery ? '<button type="button" class="tb" data-do="send:' + i + '">' + r.n + '번 리커버리 보내기</button> ' : '')
+            + '<form class="x-send" data-request="' + i + '"><input aria-label="' + esc(r.student || '') + ' 학생에게 전달할 PDF" type="file" accept="application/pdf,.pdf" required><button class="tb' + (r.recovery ? ' ghost' : '') + '">PDF 전달</button></form>') + '</td></tr>').join('')
+      + '</tbody></table></div><p class="lab">시험 문항 요청은 학생이 시험 결과에서 문항을 골라 보낸 것이고, 개념 요청은 길눈에서 스크랩한 개념으로 보낸 것입니다. 보낸 뒤 2분 안에는 알림의 ‘되돌리기’로 취소할 수 있습니다. 25MB까지.</p>'
+      : '<p class="lab">학생이 요청한 문제가 없습니다. 학생이 시험 결과에서 문항을 고르거나 길눈에서 문제를 요청하면 여기에 뜹니다.</p>') + '</div></div>';
   view.onclick = async e => {
     const b = e.target.closest('[data-do]'); if (!b) return;
     try {
       if (b.dataset.do === 'refresh') await requests(view, ctx);
+      else if (b.dataset.do.startsWith('send:')) { const r = rows[Number(b.dataset.do.slice(5))]; b.disabled = true; await D.followup('deliver', {id: r.id, path: r.recovery}); sent(r); }
       else if (b.dataset.do.startsWith('open:')) { const w = window.open('', '_blank'); try { const u = await fileLink(rows[Number(b.dataset.do.slice(5))].material); if (w) w.location = u; else location.href = u; } catch (err) { w?.close(); throw err; } }
     } catch (err) { say(err.message); }
+  };
+  const sent = async r => {
+    navCounts(true);
+    say(r.student + ' 학생에게 ' + (r.exam ? r.n + '번 ' : '') + 'PDF를 전달했습니다.', {undo: async () => { await D.followup('undeliver', {id: r.id}); navCounts(true); if (ctx.alive()) await requests(view, ctx); }});
+    if (ctx.alive()) await requests(view, ctx);
   };
   view.onsubmit = async e => {
     const f = e.target.closest('form[data-request]'); if (!f) return;
     e.preventDefault();
     const b = f.querySelector('button'); if (b.disabled) return; b.disabled = true;
-    try { await deliver(rows[Number(f.dataset.request)].id, f.querySelector('input').files[0]); if (ctx.alive()) { say('학생에게 PDF를 전달했습니다.'); await requests(view, ctx); } }
+    try { const r = rows[Number(f.dataset.request)]; await deliverFile(r.id, f.querySelector('input').files[0]); sent(r); }
     catch (err) { say(err.message); } finally { b.disabled = false; }
   };
 }

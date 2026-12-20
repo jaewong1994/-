@@ -14,7 +14,35 @@ let cfg, sb, role = '', me = null, sequence = 0, pollTimer, toastTimer, view = n
 
 /* ───────── 공용 도구 ───────── */
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-export function say(s) { const n = document.getElementById('notice'); n.textContent = s; n.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => { n.textContent = ''; n.classList.remove('on'); }, 5000); }
+// 알림(토스트). opt.err = 오류 색, opt.undo = 되돌리기 함수(누르면 부르고 '되돌렸습니다'), opt.label = 되돌리기 단추 글자. 되돌리기가 있으면 6초 머문다.
+export function say(s, opt = {}) {
+  const n = document.getElementById('notice'); if (!n) return;
+  n.textContent = ''; n.classList.toggle('err', !!opt.err || (opt.err === undefined && /못|없습니다|확인하세요|실패|오류|지났|막혀|안 됩니다|할 수 없/.test(String(s))));
+  const m = document.createElement('span'); m.textContent = s; n.append(m);
+  if (opt.undo) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'nt-undo'; b.textContent = opt.label || '되돌리기';
+    b.onclick = async () => { b.disabled = true; try { await opt.undo(); say(opt.undone || '되돌렸습니다.', {err: false}); } catch (e) { say(e.message, {err: true}); } };
+    n.append(b);
+  }
+  n.classList.toggle('act', !!opt.undo); n.classList.add('on'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { n.textContent = ''; n.classList.remove('on', 'act', 'err'); }, opt.undo ? 6000 : 5000);
+}
+// 앱 안 확인창. ask({title, body, rows: [[이름, 값]], ok: '배정 취소', danger: true}) → true(확인) / false.
+export function ask({title, body = '', rows = [], ok = '확인', cancel = '그대로 두기', danger = false}) {
+  const d = document.createElement('dialog'); d.className = 'ask-dialog'; d.setAttribute('aria-labelledby', 'ask-t');
+  d.innerHTML = '<h2 id="ask-t">' + esc(title) + '</h2>' + (body ? '<p>' + esc(body) + '</p>' : '')
+    + (rows.length ? '<dl class="ask-rows">' + rows.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl>' : '')
+    + '<div class="ask-acts"><button type="button" class="tb ghost" data-no>' + esc(cancel) + '</button><button type="button" class="tb' + (danger ? ' danger' : '') + '" data-yes>' + esc(ok) + '</button></div>';
+  document.body.append(d);
+  return new Promise(done => {
+    let v = false;
+    d.querySelector('[data-no]').onclick = () => d.close();
+    d.querySelector('[data-yes]').onclick = () => { v = true; d.close(); };
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    d.addEventListener('close', () => { d.remove(); done(v); });
+    d.showModal(); d.querySelector('[data-no]').focus();
+  });
+}
 export function go(path) { if (location.hash.slice(1) === path) render(); else location.hash = path; }
 export const button = (label, action, cl = '') => '<button type="button" data-do="' + esc(action) + '" class="' + esc(cl) + '">' + esc(label) + '</button>';
 export function events(el, actions) {
@@ -310,12 +338,30 @@ async function render() {
     view = frame(page);
     view.innerHTML = '<p class="loading lab">불러오는 중…</p>';
     const alive = () => seq === sequence;
-    if (role === 'staff') await staffScreen(view, page, alive, lastLayout);
+    if (role === 'staff') { navCounts(); await staffScreen(view, page, alive, lastLayout); }
     else await studentScreen(view, page, alive);
   } catch (e) {
     if (seq !== sequence) return;
     stuck(view || root, e.message || '화면을 열지 못했습니다.');
   }
+}
+// 강사 PC 메뉴 옆 처리할 일 수: 리커버리 = 학생 요청 대기(주황) · 출력 대기. 30초에 한 번만 묻는다.
+let countAt = 0, counts = null;
+export function navCounts(force = false) {
+  const paint = () => {
+    const a = root.querySelector('.pc-nav a[href="#recovery"]'); if (!a || !counts) return;
+    a.querySelector('.nav-cnt')?.remove();
+    const n = counts.ask || counts.print; if (!n) return;
+    const s = document.createElement('span'); s.className = 'nav-cnt' + (counts.ask ? ' hot' : ''); s.textContent = n;
+    s.title = (counts.ask ? '학생 요청 대기 ' + counts.ask + '건' : '') + (counts.ask && counts.print ? ' · ' : '') + (counts.print ? '출력 대기 ' + counts.print + '명' : '');
+    a.append(s);
+  };
+  paint();
+  if (!root.querySelector('.pc-nav') || (!force && Date.now() - countAt < 30000)) return;
+  countAt = Date.now();
+  Promise.all([sb.rpc('mm_followup', {op: 'requests', data: {}}), sb.rpc('mm_classroom', {op: 'print-jobs', data: {}})]).then(([a, b]) => {
+    counts = {ask: (a.data || []).filter(r => !r.material).length, print: Array.isArray(b.data) ? b.data.length : 0}; paint();
+  }).catch(() => {});
 }
 let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (role === 'staff' && layout() !== lastLayout) render(); }, 250); });

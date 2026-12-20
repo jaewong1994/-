@@ -1,6 +1,7 @@
 // 강사 PC · 시험. #exam = 장부(세션에서 온 시험·등록한 시험·반별 최근 시험), #exam/<시험> = 결과와 문항 자료,
 // #exam/intake/<접수> = 세션에서 온 시험 하나, #publish = 폴더 직접 올리기, #assets/<시험> = 결과 화면의 문항 자료 자리.
-import {esc, say, go, session, classroom, form} from './school.js';
+import {esc, say, go, session, classroom, form, ask, navCounts} from './school.js';
+import {deliverFile} from './tc_recovery.js';
 import * as D from './tc_exam_data.js';
 import * as IN from './tc_exam_intake.js';
 
@@ -133,11 +134,13 @@ function draw(view, ctx) {
 
 /* ───────── 결과: 등수·닉네임 순위·문항 정답률·틀린 학생·안 낸 학생 + 문항별 손풀이·리커버리 ───────── */
 async function result(view, id, ctx, toAssets) {
-  let r, base;
-  const pull = async () => { base = await D.loadBase(); r = await D.loadResult(id, base); };
+  let r, base, asks = [];
+  const v = {st: '', sort: 'rank', dir: 1, q: 0};
+  const pull = async () => { base = await D.loadBase(); [r, asks] = await Promise.all([D.loadResult(id, base), D.followup('requests').catch(() => [])]); asks = asks.filter(x => x.exam === id); };
   try { await pull(); } catch { if (!ctx.alive()) return; view.innerHTML = '<div class="x"><a class="back" href="#exam">‹ 시험</a><p class="x-p">이 시험을 열 수 없습니다. 시험 목록에서 다시 고르세요.</p></div>'; return; }
   if (!ctx.alive()) return;
-  const paint = () => { view.innerHTML = resultHtml(r); };
+  const paint = () => { view.innerHTML = resultHtml(r, asks, v); };
+  const regrid = () => { const g = view.querySelector('#x-grid'); if (g) g.outerHTML = gridHtml(r, asks, v); const h = view.querySelector('#x-heat'); if (h) h.outerHTML = heatHtml(r, v); const s = view.querySelector('#x-st'); if (s) s.value = v.st; };
   paint();
   if (toAssets) view.querySelector('#x-items')?.scrollIntoView({block: 'start'});
   const again = async () => { const y = scrollY; await pull(); if (ctx.alive()) { paint(); scrollTo(0, y); } };
@@ -148,15 +151,32 @@ async function result(view, id, ctx, toAssets) {
     b.disabled = true;
     try {
       if (op === 'open') await D.openFile(rest.join(':'));
-      else if (op === 'detach') {
+      else if (op === 'sort') { const k = rest[0]; v.dir = v.sort === k ? -v.dir : (k === 'score' ? -1 : 1); v.sort = k; regrid(); }
+      else if (op === 'st') { v.st = rest[0]; v.q = 0; regrid(); view.querySelector('#x-grid')?.scrollIntoView({block: 'nearest'}); }
+      else if (op === 'heat') { const q = Number(rest[0]); v.q = v.q === q ? 0 : q; regrid(); }
+      else if (op === 'send') {
+        const q = asks.find(x => x.id === rest[0]); if (!q?.recovery) return;
+        await D.followup('deliver', {id: q.id, path: q.recovery}); navCounts(true);
+        say(q.student + ' 학생에게 ' + q.n + '번 리커버리를 보냈습니다.', {undo: async () => { await D.followup('undeliver', {id: q.id}); navCounts(true); await again(); }});
+        await again();
+      } else if (op === 'detach') {
         const [n, kind] = rest;
-        if (!confirm(n + '번 ' + D.KIND[kind] + ' 파일을 뺄까요? 처음 올린 PDF가 있으면 그 파일로 돌아갑니다.')) return;
+        if (!await ask({title: n + '번 ' + D.KIND[kind] + ' 파일을 뺄까요?', body: '학생 화면에서 이 파일이 사라집니다.', rows: [['처음 올린 PDF', '있으면 그 파일로 돌아감'], ['되돌리기', '다시 올리면 됨']], ok: '빼기', danger: true})) return;
         await D.detachAsset(id, Number(n), kind); say(n + '번 ' + D.KIND[kind] + '를 뺐습니다.'); await again();
       } else if (op === 'paper') await D.openFile(r.owner + '/' + id + '/paper.pdf');
       else if (op === 'refresh') await again();
     } catch (err) { say(err.message); } finally { b.disabled = false; }
   };
+  view.onsubmit = async e => {
+    const f = e.target.closest('form[data-request]'); if (!f) return;
+    e.preventDefault();
+    const b = f.querySelector('button'); if (b.disabled) return; b.disabled = true;
+    try { const q = asks.find(x => x.id === f.dataset.request); await deliverFile(q.id, f.querySelector('input').files[0]); navCounts(true);
+      say(q.student + ' 학생에게 PDF를 보냈습니다.', {undo: async () => { await D.followup('undeliver', {id: q.id}); navCounts(true); await again(); }}); await again(); }
+    catch (err) { say(err.message); } finally { b.disabled = false; }
+  };
   view.onchange = async e => {
+    if (e.target.id === 'x-st') { v.st = e.target.value; v.q = 0; regrid(); return; }
     const f = e.target.closest('input[type=file][data-kind]');
     if (!f || !f.files[0]) return;
     const n = Number(f.dataset.n), kind = f.dataset.kind, label = f.closest('label');
@@ -171,7 +191,47 @@ function assetCell(r, it, kind) {
     + (r.mine ? '<label class="tb ghost x-up">' + (path ? '바꾸기' : '올리기') + '<input type="file" data-n="' + it.n + '" data-kind="' + kind + '" accept="' + (kind === 'hand' ? 'application/pdf,image/png,image/jpeg' : 'application/pdf') + '" hidden></label>' : '')
     + (r.mine && D.detachable(path) ? '<button type="button" class="x-link" data-do="detach:' + it.n + ':' + kind + '">빼기</button>' : '') + '</td>';
 }
-function resultHtml(r) {
+const ST = {done: '제출', miss: '미제출', print: '출력 대기', ask: '요청 대기', sent: '전달 끝', out: '출력함'};
+const REASON = {모름: '풀이를 모르겠어요', 찍음: '찍어서 맞혔어요', 다시: '한 번 더 풀고 싶어요'};
+function rows(r, asks) {   // 낸 학생 + 안 낸 학생을 한 표로. 상태: 요청 대기 > 출력 대기 > 전달 끝 > 출력함 > 제출
+  const mine = s => asks.filter(q => q.student === s.name);
+  return r.students.map(s => {
+    const q = mine(s), st = q.some(x => !x.material) ? 'ask' : s.wrong.length && !s.printed ? 'print' : q.length ? 'sent' : s.wrong.length ? 'out' : 'done';
+    return {...s, st};
+  }).concat(r.known ? r.missing.map(p => ({name: p.name, nickname: p.nickname, rank: null, score: null, wrong: [], st: 'miss', p})) : []);
+}
+const ORDER = {ask: 0, print: 1, sent: 2, out: 3, done: 4, miss: 5};
+function gridHtml(r, asks, v) {
+  let L = rows(r, asks).filter(s => (!v.st || s.st === v.st || (v.st === 'done' && s.score != null)) && (!v.q || s.wrong.includes(v.q)));
+  const key = {rank: s => s.rank ?? 1e9, name: s => s.name, score: s => s.score ?? -1, st: s => ORDER[s.st]}[v.sort];
+  L = L.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * v.dir || (v.sort === 'rank' ? 0 : String(a.name).localeCompare(String(b.name), 'ko')); });   // 같은 등수는 서버 순서(닉네임순) 그대로
+  const th = (k, l) => '<th scope="col"' + (v.sort === k ? ' aria-sort="' + (v.dir > 0 ? 'ascending' : 'descending') + '"' : '') + '><button type="button" data-do="sort:' + k + '">' + l + '<span class="ar">' + (v.sort === k ? (v.dir > 0 ? '↑' : '↓') : '↕') + '</span></button></th>';
+  const N = r.items.length, sub = L.filter(s => s.score != null);
+  return '<div class="x-grid" id="x-grid"><table><thead><tr>' + th('rank', '등수') + '<th scope="col">닉네임</th>' + th('name', '이름') + th('score', '점수') + th('st', '상태')
+    + r.items.map(it => '<th scope="col" class="q">' + it.n + '</th>').join('') + '</tr></thead><tbody>'
+    + (L.length ? L.map(s => '<tr><td class="num">' + (s.rank == null ? '—' : (s.tie ? '공동 ' : '') + s.rank) + '</td><td>' + esc(s.nickname || '—') + '</td><th scope="row"><b>' + esc(s.name) + '</b></th><td class="num">' + (s.score ?? '—') + '</td>'
+      + '<td><span class="bd ' + (s.st === 'out' ? 'sent' : s.st) + '">' + ST[s.st] + '</span>' + (s.p && !s.p.active ? ' <span class="lab">가입 전</span>' : '') + '</td>'
+      + r.items.map(it => s.score == null ? '<td class="q o">·</td>' : s.wrong.includes(it.n) ? '<td class="q x" title="' + it.n + '번 틀림">✕</td>' : '<td class="q o">○</td>').join('') + '</tr>').join('')
+      : '<tr><td colspan="' + (5 + N) + '" class="lab">이 조건에 맞는 학생이 없습니다.</td></tr>')
+    + '</tbody>' + (sub.length ? '<tfoot><tr><td colspan="5">정답률 (보이는 낸 학생 ' + sub.length + '명)</td>' + r.items.map(it => '<td class="q">' + Math.round(100 * sub.filter(s => !s.wrong.includes(it.n)).length / sub.length) + '</td>').join('') + '</tr></tfoot>' : '') + '</table></div>';
+}
+function heatHtml(r, v) {
+  if (!r.takers) return '<div id="x-heat"></div>';
+  return '<div class="x-heat" id="x-heat" style="grid-template-columns:repeat(' + r.items.length + ',minmax(0,1fr))">' + r.items.map(it => {
+    const a = (100 - (it.rate ?? 100)) / 100;
+    return '<button type="button" data-do="heat:' + it.n + '" aria-pressed="' + (v.q === it.n) + '" title="' + it.n + '번 정답률 ' + it.rate + '% · 누르면 틀린 학생만" style="background:rgba(180,81,47,' + (0.08 + a * 0.85).toFixed(2) + ');color:' + (a > 0.5 ? '#FFF' : 'var(--ink)') + '">' + it.n + '<small>' + it.rate + '%</small></button>';
+  }).join('') + '</div>';
+}
+function reqHtml(r, asks) {
+  if (!asks.length) return '<p class="lab">이 시험에 학생이 문항을 골라 보낸 요청이 없습니다. 학생은 시험 결과 화면에서 문항마다 리커버리를 요청합니다.</p>';
+  return '<ul class="x-req">' + asks.map(q => '<li><span><b>' + esc(q.student || '') + '</b><span class="lab">' + esc(D.when(q.sent)) + '</span></span>'
+    + '<span>' + q.n + '번 · 학생 답 <span class="num">' + esc(q.answer || '빈칸') + '</span> · 정답 <span class="num">' + esc(D.answerText(q.format, q.key)) + '</span>' + (q.wrong ? '' : ' <span class="lab is-ok">맞힌 문항</span>')
+      + '<span class="lab">' + esc(REASON[q.reason] || '') + (q.note ? ' — ' + esc(q.note) : '') + '</span></span>'
+    + (q.material ? '<span class="bd sent">전달 끝</span><button type="button" class="x-link" data-do="open:' + esc(q.material) + '">보낸 PDF</button>'
+      : '<span class="bd ask">요청 대기</span><span class="x-acts">' + (q.recovery ? '<button type="button" class="tb" data-do="send:' + q.id + '">' + q.n + '번 리커버리 보내기</button>' : '')
+        + '<form data-request="' + q.id + '"><input type="file" accept="application/pdf,.pdf" required aria-label="' + esc(q.student || '') + ' 학생에게 보낼 PDF"><button class="tb ghost">PDF 보내기</button></form></span>') + '</li>').join('') + '</ul>';
+}
+function resultHtml(r, asks = [], v = {st: '', sort: 'rank', dir: 1, q: 0}) {
   const has = k => r.items.filter(i => i[k]).length, scores = r.students.map(s => s.score);
   const peak = Math.max(1, ...r.bins), jobs = r.students.filter(s => s.wrong.length && !s.printed).length;
   const sum = [esc(r.group), r.teacher && !r.mine ? esc(r.teacher) : '', r.day ? esc(D.dayShort(r.day)) : '',
@@ -188,14 +248,17 @@ function resultHtml(r) {
   return '<div class="x"><a class="back" href="#exam">‹ 시험</a>'
     + '<div class="pc-title"><h1>' + esc(r.title) + '</h1><span class="sum">' + sum + '</span>'
     + '<span class="x-acts x-right">' + (r.owner ? '<button class="tb ghost" data-do="paper">시험지 PDF</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
+    + kpiHtml(r, asks, jobs)
     + '<div class="pc-body"><div class="pc-main">'
+    + '<section><h2 class="h2">학생별 결과</h2><div class="x-tools"><select id="x-st" aria-label="상태로 거르기"><option value="">상태 전체</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (v.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
+      + '<span class="lab">열 제목을 누르면 정렬 · ✕ = 틀린 문항 · 같은 점수는 같은 등수 · 학생 화면에는 닉네임만 보입니다</span></div>' + gridHtml(r, asks, v) + '</section>'
+    + '<section><h2 class="h2">문항별 정답률 <span class="lab">진할수록 많이 틀림 · 누르면 그 문항을 틀린 학생만</span></h2>' + heatHtml(r, v) + '</section>'
+    + '<section id="x-asks"><h2 class="h2">문항 리커버리 요청 ' + asks.filter(q => !q.material).length + '</h2>' + reqHtml(r, asks) + '</section>'
     + '<section id="x-items"><h2 class="h2">문항별 정답률 · 틀린 학생' + (r.hasAssets ? ' · 손풀이 ' + has('hand') + '/' + r.items.length + ' · 리커버리 ' + has('recovery') + '/' + r.items.length : '') + '</h2>'
     + (r.mine || !r.hasAssets ? '' : '<p class="lab is-warn">다른 강사의 시험이라 자료는 보기만 됩니다.</p>')
     + '<div class="wrap"><table class="t x-items"><thead><tr><th scope="col">번호</th><th scope="col">정답</th><th scope="col">유형</th><th scope="col">정답률</th><th scope="col">틀린 학생</th>'
     + (r.hasAssets ? '<th scope="col">손풀이</th><th scope="col">리커버리</th>' : '') + '</tr></thead><tbody>' + items + '</tbody></table></div>'
     + '<p class="lab">' + (r.takers ? '정답률은 낸 학생 ' + r.takers + '명 기준입니다. ' : '아직 낸 학생이 없습니다. ') + (r.hasAssets ? '손풀이는 낸 학생 모두, 리커버리는 그 문항을 틀렸거나 찍어서 맞힌 학생만 봅니다. 손풀이는 PDF·사진, 리커버리는 PDF, 20MB까지.' : '손풀이·리커버리 올리기는 서버 준비 뒤 열립니다.') + '</p></section>'
-    + '<section><h2 class="h2">순위 · 닉네임</h2>' + (r.takers ? '<div class="wrap"><table class="t"><thead><tr><th scope="col">등수</th><th scope="col">닉네임</th><th scope="col">이름</th><th scope="col">점수</th><th scope="col">틀린 문항</th><th scope="col">리커버리</th></tr></thead><tbody>'
-      + ranks + '</tbody></table></div><p class="lab">같은 점수는 같은 등수 · 학생 화면에는 닉네임만 보입니다 · 늦게 낸 학생도 순위에 들어갑니다.</p>' : '<p class="lab">아직 낸 학생이 없습니다. 학생이 답을 내면 바로 채점돼 여기에 뜹니다.</p>') + '</section>'
     + '</div><div class="pc-side">'
     + '<section><h2 class="h2">점수 분포</h2>' + (r.takers ? '<div class="dist x-dist">' + r.bins.map(b => '<div style="height:' + (b ? Math.round(8 + 52 * b / peak) : 2) + 'px" title="' + b + '명"></div>').join('') + '</div>'
       + '<div class="dist-x"><span>0</span><span>' + r.top / 2 + '</span><span>' + r.top + '</span></div><p class="lab">평균 ' + r.average + ' · 최고 ' + Math.max(...scores) + ' · 최저 ' + Math.min(...scores) + '</p>' : '<p class="lab">낸 학생이 생기면 그려집니다.</p>') + '</section>'
@@ -203,6 +266,15 @@ function resultHtml(r) {
       : r.missing.length ? r.missing.map(p => '<div class="li h34"><span class="grow is-bad">' + D.person(p) + '</span>' + (p.active ? '' : '<span class="lab">가입 전</span>') + '</div>').join('') : '<p class="lab">모두 냈습니다.</p>') + '</section>'
     + '<section><h2 class="h2">리커버리 출력</h2><p class="x-p">출력 대기 ' + D.num(jobs) + '명</p><p><a class="tb ghost" href="#recovery">리커버리 출력함</a></p></section>'
     + '</div></div></div>';
+}
+
+function kpiHtml(r, asks, jobs) {
+  const low = r.takers ? r.items.reduce((m, it) => (it.rate ?? 101) < (m?.rate ?? 101) ? it : m, null) : null, wait = asks.filter(q => !q.material).length;
+  return '<dl class="kpi-line"><div><dt>낸 학생</dt><dd>' + r.takers + (r.known ? '<small>/ ' + (r.takers + r.missing.length) + '</small>' : '') + '</dd>' + (r.missing.length ? '<button type="button" data-do="st:miss">안 낸 ' + r.missing.length + '명 보기</button>' : '') + '</div>'
+    + '<div><dt>평균</dt><dd>' + (r.average ?? '–') + (r.average != null ? '<small>점</small>' : '') + '</dd></div>'
+    + '<div><dt>출력 대기</dt><dd class="' + (jobs ? 'warn' : '') + '">' + jobs + '<small>명</small></dd>' + (jobs ? '<button type="button" data-do="st:print">출력 대기 보기</button>' : '') + '</div>'
+    + '<div><dt>요청 대기</dt><dd class="' + (wait ? 'warn' : '') + '">' + wait + '<small>건</small></dd>' + (wait ? '<a href="#x-asks">요청 보기</a>' : '') + '</div>'
+    + '<div><dt>최저 정답률</dt><dd>' + (low ? low.rate + '<small>% · ' + low.n + '번</small>' : '–') + '</dd>' + (low ? '<button type="button" data-do="heat:' + low.n + '">틀린 학생 보기</button>' : '') + '</div></dl>';
 }
 
 /* ───────── 폴더 직접 올리기 ───────── */

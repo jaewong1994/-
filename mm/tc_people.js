@@ -1,7 +1,7 @@
 // 강사 A안 · 학생(#students): 명단·여러 명 추가·수정·휴원/퇴원/복귀·가입 신청 승인(반 지정)·반 개설·비밀번호 코드·로그인 끊기·전화 고치기·안내 쪽지.
 // 명단은 Edge roster(전화·닉네임·가입 여부, 재원만)와 mm_manage_accounts list(상태·revision, 전원)를 id로 합친다.
 // PC = 두 단(왼쪽 명단, 오른쪽 자세히), 휴대폰·태블릿 = 한 단(줄을 누르면 자세히 화면으로 바뀐다).
-import {esc, say, events, api, rpc, session} from './school.js';
+import {esc, say, events, api, rpc, session, ask} from './school.js';
 
 const STATUS = {active: '재원', paused: '휴원', withdrawn: '퇴원'};
 const NEW = '__new';
@@ -362,11 +362,11 @@ export async function render(view, page, ctx) {
       say(q.name + ' 학생을 ' + groups.join(' · ') + ' 반으로 승인했습니다.'); await reload();
     },
     appno: async id => {
-      const q = S.apps.find(x => x.id === id); if (!q || !confirm(q.name + ' 학생의 가입 신청을 거절할까요?')) return;
+      const q = S.apps.find(x => x.id === id); if (!q || !await ask({title: q.name + ' 학생의 가입 신청을 거절할까요?', body: '신청이 지워집니다.', rows: [['되돌리기', '안 됨 · 학생이 다시 신청해야 함']], ok: '거절', danger: true})) return;
       await rpc('mm_enroll', 'reject', {id}); delete S.pickCls[id]; say(q.name + ' 학생의 신청을 거절했습니다.'); await reload();
     },
     clsdrop: async name => {
-      if (!confirm(name + ' 반을 닫을까요?')) return;
+      if (!await ask({title: name + ' 반을 닫을까요?', body: '반 목록에서 지워집니다. 학생이 남아 있는 반은 닫히지 않습니다.', rows: [['되돌리기', '같은 이름으로 다시 만들면 됨']], ok: '반 닫기', danger: true})) return;
       await rpc('mm_enroll', 'class-drop', {name}); say(name + ' 반을 닫았습니다.'); await reload();
     },
     code: async () => {

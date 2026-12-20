@@ -40,9 +40,13 @@ async function show(view, ctx) {
       + '<div class="vbars-x" style="grid-template-columns:repeat(' + pick.items.length + ',minmax(0,1fr))">' + pick.items.map(it => '<span>' + it.n + (pick.items.length > 12 ? '' : '번') + '</span>').join('') + '</div>' : '';
   const next = events.filter(e => e.day >= kstToday()).slice(0, 3);
 
-  view.innerHTML = '<div class="x"><div class="pc-title"><h1>' + esc(D.todayLabel()) + '</h1><span class="sum">'
-    + (todays.length ? '오늘 시험 ' + D.num(todays.length) + ' · ' : '') + '아직 안 낸 학생 <b class="' + (missing ? 'is-bad' : '') + '">' + missing + '</b>'
-    + ' · 가입 요청 <b class="' + (waiting.length ? 'is-warn' : '') + '">' + waiting.length + '</b> · 리커버리 출력 대기 ' + D.num(jobs.length) + '</span></div>'
+  const took = todays.reduce((n, r) => n + r.takers, 0), all = todays.reduce((n, r) => n + r.takers + r.missing.length, 0);
+  view.innerHTML = '<div class="x"><div class="pc-title"><h1>' + esc(D.todayLabel()) + '</h1></div>'
+    + '<dl class="kpi-line"><div><dt>오늘 시험 제출</dt><dd>' + (todays.length ? took + '<small>/ ' + all + '</small>' : '–') + '</dd>' + (todays.length ? '' : '<a href="#exam">시험 보기</a>') + '</div>'
+    + '<div><dt>아직 안 낸 학생</dt><dd class="' + (missing ? 'warn' : '') + '">' + missing + '<small>명</small></dd></div>'
+    + '<div><dt>리커버리 출력 대기</dt><dd class="' + (jobs.length ? 'warn' : '') + '">' + jobs.length + '<small>명</small></dd>' + (jobs.length ? '<a href="#recovery">출력함</a>' : '') + '</div>'
+    + '<div><dt>학생 요청 대기</dt><dd class="' + (pendingAsk ? 'warn' : '') + '">' + pendingAsk + '<small>건</small></dd>' + (pendingAsk ? '<a href="#requests">요청 보기</a>' : '') + '</div>'
+    + '<div><dt>가입 요청</dt><dd class="' + (waiting.length ? 'warn' : '') + '">' + waiting.length + '<small>건</small></dd>' + (waiting.length ? '<a href="#students">학생 화면</a>' : '') + '</div></dl>'
     + '<div class="pc-body"><div class="pc-main">'
     + (L.length ? '<section><h2 class="h2">세션에서 온 시험 — 정답·배점 대조 뒤 반 배정</h2><div class="wrap"><table class="t roomy"><thead><tr><th scope="col">시험</th><th scope="col">문항</th><th scope="col">정답 대조</th><th scope="col">들어옴</th><th scope="col">상태</th></tr></thead><tbody>'
       + L.map(j => '<tr><th scope="row"><a class="x-link" href="#exam/intake/' + esc(j.id) + '">' + esc(j.title) + '</a><div class="lab">' + esc(j.kind) + '</div></th><td>' + D.num(j.items.length) + '</td><td>' + IN.answerCell(j)

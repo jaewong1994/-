@@ -62,7 +62,8 @@ export function omr(view, e, s) {
 /* ───────── 결과 ───────── */
 let showAll = '';
 export async function result(view, e, s, alive) {
-  const [b, marks] = await Promise.all([classroom('board', {exam: e.id}), nb('marks', {exam: e.id}).catch(() => null)]);
+  const [b, marks, reqs] = await Promise.all([classroom('board', {exam: e.id}), nb('marks', {exam: e.id}).catch(() => null), followup('requests').catch(() => [])]);
+  const asked = new Map(reqs.filter(q => q.exam === e.id).map(q => [q.n, q]));
   if (!alive()) return;
   const wrong = new Set(e.wrong || []), n = e.items.length, mine = b.ranks.find(r => r.id === s.id);
   const tie = r => b.ranks.filter(x => x.rank === r.rank).length > 1 ? '공동 ' : '';
@@ -83,12 +84,25 @@ export async function result(view, e, s, alive) {
       + (marks ? '<p class="lab st-note">계산 실수로 표시하면 오답노트에서 빠져요. 다시 누르면 되돌려요.</p>' : '') + '<button type="button" class="btn ol full st-gap" data-do="bulk">틀린 문항 개념 일괄 담기</button></section>' : '')
     + (marks && right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">찍어서 맞힌 문항</span><span class="lab">누르면 오답노트에 담아요</span></div><div class="st-tgs">' + right.map(k => tg(k, 'guess', k + '번')).join('') + '</div></section>' : '')
     + (right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">맞힌 문항도 개념서에 담기</span><span class="lab">다시 볼 문항을 골라요</span></div><div class="st-tgs">' + right.map(k => '<button type="button" class="st-tg" data-do="clip:' + k + '">' + k + '번</button>').join('') + '</div></section>' : '')
+    + '<section class="sec"><div class="sec-hd"><span class="sec-t">문항별 리커버리 요청</span><span class="lab">비슷한 문제를 선생님께 받아요</span></div><div class="st-req">'
+      + e.items.map((_, i) => { const k = i + 1, q = asked.get(k);
+        return q ? (q.material ? '<button type="button" class="st-tg on" data-do="got:' + k + '">' + k + '번 받음</button>' : '<button type="button" class="st-tg on" data-do="undo:' + k + '" aria-label="' + k + '번 요청 취소">' + k + '번 요청함 ✕</button>')
+          : '<button type="button" class="st-tg" data-do="req:' + k + '">' + k + '번</button>'; }).join('')
+      + '</div><p class="lab st-note">맞힌 문항도 요청할 수 있어요. 요청함을 누르면 취소돼요.</p></section>'
     + '<section class="sec"><div class="btn-pair">' + (wrong.size ? '<a class="btn dk st-a" href="#recovery/' + e.id + '">리커버리 ' + wrong.size + '문항</a>' : '') + '<a class="btn ol st-a" href="#notes">오답노트</a></div></section>';
   events(view, {
     all() { showAll = e.id; go('result/' + e.id); },
     async like(target) { await classroom('like', {exam: e.id, target}); go('result/' + e.id); },
     async clip(k) { const m = await import('./st_books.js'); await m.clipItem(e.id, +k, e.title + ' ' + k + '번'); },
     async bulk() { const m = await import('./st_save.js'); await m.bulkSheet(e); },
+    async req(k) {
+      const sent = await requestSheet(e, +k, wrong.has(+k)); if (!sent || !alive()) return;
+      go('result/' + e.id);
+      say(k + '번 요청을 보냈어요. 선생님이 보내면 \'요청한 문제\'에서 열 수 있어요.', {err: false, label: '취소', undone: k + '번 요청을 취소했어요.', undo: async () => {
+        const q = (await followup('requests')).find(x => x.exam === e.id && x.n === +k && !x.material); if (q) await followup('cancel-item', {id: q.id}); if (alive()) go('result/' + e.id); }});
+    },
+    async undo(k) { const q = asked.get(+k); await followup('cancel-item', {id: q.id}); say(k + '번 요청을 취소했어요.', {err: false}); go('result/' + e.id); },
+    async got(k) { await openFile(asked.get(+k).material, alive); },
     async mark(v, btn) {
       const [k, kind] = v.split('-'), on = btn.getAttribute('aria-pressed') !== 'true';
       await nb('mark', {exam: e.id, n: +k, mark: on ? kind : null});
@@ -100,6 +114,30 @@ export async function result(view, e, s, alive) {
     if (!alive()) return;
     try { await original(c, {...b.items[+c.dataset.i], owner: e.owner, exam: e.id}); } catch { c.remove(); }
   }
+}
+
+/* 문항 리커버리 요청 창(아래에서 올라옴): 이유 하나 + 한 줄 메모. 보내면 true. */
+function requestSheet(e, k, isWrong) {
+  const d = document.createElement('dialog'); d.className = 'st-sheet'; d.setAttribute('aria-labelledby', 'rq-t');
+  const opts = [['모름', '풀이를 모르겠어요'], ['찍음', '찍어서 맞혔어요'], ['다시', '한 번 더 풀고 싶어요']];
+  const first = isWrong ? '모름' : '찍음';
+  d.innerHTML = '<form method="dialog"><h2 id="rq-t">' + k + '번 리커버리 요청</h2><p>선생님이 비슷한 문제를 골라 보내 줘요.</p>'
+    + '<fieldset class="why"><legend class="lab" style="position:absolute;left:-9999px">요청 이유</legend>' + opts.map(([v, l]) => '<label><input type="radio" name="reason" value="' + v + '"' + (v === first ? ' checked' : '') + '>' + l + '</label>').join('') + '</fieldset>'
+    + '<textarea name="note" maxlength="120" placeholder="막힌 곳을 한 줄로 적어도 돼요 (선택)"></textarea>'
+    + '<div class="btn-pair"><button type="button" class="btn ol" data-close>닫기</button><button class="btn dk">요청 보내기</button></div></form>';
+  document.body.append(d);
+  return new Promise(done => {
+    let ok = false;
+    d.querySelector('[data-close]').onclick = () => d.close();
+    d.addEventListener('click', ev => { if (ev.target === d) d.close(); });
+    d.querySelector('form').onsubmit = async ev => {
+      ev.preventDefault(); const f = ev.target, b = f.querySelector('.btn.dk'); if (b.disabled) return; b.disabled = true;
+      try { await followup('request-item', {exam: e.id, n: k, reason: f.elements.reason.value, note: f.elements.note.value}); ok = true; d.close(); }
+      catch (err) { say(err.message); b.disabled = false; }
+    };
+    d.addEventListener('close', () => { d.remove(); done(ok); });
+    d.showModal();
+  });
 }
 
 /* ───────── 리커버리 ───────── */
@@ -195,8 +233,8 @@ export async function requests(view, alive) {
   leaveRequests();
   const rows = await followup('requests'); if (!alive()) return;
   view.innerHTML = head('요청한 문제', button('새로고침', 'refresh', 'link-s st-linkbtn'), 'more', '더보기')
-    + '<p class="lab st-sub">길눈 전자책에서 스크랩한 개념으로 문제를 요청하면 선생님이 PDF로 보내 줘요.</p>'
-    + '<section class="sec first st-flush">' + (rows.map((r, i) => '<div class="li h52"><span class="grow st-two"><b>' + esc(r.title) + '</b><span class="lab">' + esc(r.level) + ' · ' + N(r.amount) + '문항 · ' + (r.material ? '받음' : '요청 중') + '</span></span>'
+    + '<p class="lab st-sub">시험 결과에서 문항을 고르거나 길눈 전자책에서 스크랩한 개념으로 문제를 요청하면 선생님이 PDF로 보내 줘요.</p>'
+    + '<section class="sec first st-flush">' + (rows.map((r, i) => '<div class="li h52"><span class="grow st-two"><b>' + esc(r.title) + '</b><span class="lab">' + (r.exam ? '시험 문항 리커버리' : esc(r.level) + ' · ' + N(r.amount) + '문항') + ' · ' + (r.material ? '받음' : '요청 중') + '</span></span>'
       + (r.material ? button('PDF 열기', 'open:' + i, 'st-tg') : '') + '</div>').join('') || empty('요청한 문제가 없어요. 길눈 전자책에서 개념을 스크랩한 뒤 요청할 수 있어요.')) + '</section>'
     + '<section class="sec"><a class="btn ol md st-a" href="#book">길눈 전자책 열기</a></section>';
   events(view, {refresh: () => go('requests'), async open(i) { await openFile(rows[i].material, alive); }});
