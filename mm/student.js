@@ -87,6 +87,16 @@ export async function studentScreen(view, path, alive) {
 }
 
 /* ───────── 도시(홈) ───────── */
+// 이번 주 산행(2026-12-20 D안): 교재 이름 길눈·오름·능선·정상을 이번 주 순공 단계로 쓴다. 기준 시간은 여기서만 바꾼다.
+const TRAIL = [['길눈', 0], ['오름', 10], ['능선', 20], ['정상', 30]];
+const RIDGE = '<svg class="st-ridge" viewBox="0 0 390 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="300" cy="24" r="10"/><path class="r1" d="M0 42 L40 24 L80 36 L130 14 L180 32 L230 18 L290 34 L340 20 L390 32 L390 60 L0 60Z"/><path class="r2" d="M0 52 L60 36 L110 48 L170 30 L220 46 L280 32 L330 48 L390 40 L390 60 L0 60Z"/></svg>';
+function trail(sec) {
+  const h = sec / 3600, last = TRAIL[TRAIL.length - 1][1], k = TRAIL.filter(t => h >= t[1]).length - 1, next = TRAIL[k + 1];
+  const ratio = Math.min(1, h / last);
+  return '<div class="st-trail" role="img" aria-label="이번 주 산행 ' + TRAIL[k][0] + ' 구간"><div class="st-trail-hd"><span>이번 주 산행</span><span>' + (next ? next[0] + '까지 <b class="num">' + hm(Math.ceil((next[1] - h) * 3600)) + '</b>' : '정상 도착') + '</span></div>'
+    + '<div class="st-trail-line"><i style="width:' + (ratio * 100).toFixed(1) + '%"></i></div><div class="st-trail-st">'
+    + TRAIL.map((t, i) => '<span class="' + (i <= k ? 'on' : '') + (i === k ? ' now' : '') + '"><i></i>' + t[0] + '</span>').join('') + '</div></div>';
+}
 async function city(view, s, alive) {
   const [town, week, podium, academy, dio] = await Promise.all([soft(rpc('mm_city', 'get'), {towns: [], gifts: []}), soft(classroom('study-board', {period: 'week'}), []),
     soft(followup('podium'), []), academyEvents(), hasDiorama()]);
@@ -96,14 +106,15 @@ async function city(view, s, alive) {
   const src = DIORAMA + '?h=' + c.h.toFixed(1) + '&city=' + c.n + '&g=' + gifts.length + '&name=' + encodeURIComponent(name);
   const top = week.filter(r => r.rank <= 3).slice(0, 3), showMe = mine && !top.includes(mine);
   const row = (r, last) => '<div class="li h30' + (last ? ' last' : '') + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + '시' + (r.id === s.id ? ' (나)' : '') + '</span><span class="num">' + hm(r.seconds) + '</span></div>';
-  view.innerHTML = (main ? '<a class="st-dday" href="#schedule"><span class="grow">' + esc(main.title) + (main.tentative ? ' <small class="lab">예정</small>' : '') + ' <small class="lab">' + esc(dateLabel(main.day)) + '</small></span><b class="num">' + esc(ddayLabel(main.dday)) + '</b><span class="chev">›</span></a>' : '')
+  view.innerHTML = '<a class="st-dday" href="#schedule">' + RIDGE + (main ? '<span class="grow st-dd-t">' + esc(main.title) + (main.tentative ? ' 예정' : '') + '<small>' + esc(dateLabel(main.day)) + '</small></span><b class="num">' + esc(ddayLabel(main.dday)) + '</b>' : '<span class="grow st-dd-t">일정 · 디데이</span>') + '</a>'
     + '<div class="city st-city">' + (dio ? '<iframe class="st-diorama" title="' + esc(name) + ' 도시 그림" src="' + esc(src) + '" loading="lazy"></iframe><button type="button" class="st-zoom" data-do="big" aria-label="도시 크게 보기">크게 보기</button>' : '<p class="lab st-city-wait">도시 그림은 곧 열려요.</p>')
     + '<div class="city-hd"><div><div class="h1">' + esc(name) + '</div><div class="lab">건물 ' + N(gifts.length) + '채 · 주민 ' + N(perfect) + '명</div></div><span class="lab">' + esc((s.groups || []).join(' · ')) + '</span></div></div>'
     + '<section class="sec first"><div class="sec-hd"><span class="sec-t">순공 ' + N(Math.floor(s.seconds / 3600)) + '시간' + (c.n > 1 ? ' · ' + N(c.n) + '번째 도시' : '') + '</span>'
     + (p.left != null ? '<span class="lab">' + N(hm(p.left)) + '</span>' : '') + '</div>' + (p.ratio != null ? prog(p.ratio) : '')
     + '<a class="link-s st-rename" href="#city/name">도시 이름 바꾸기</a></section>'
-    + '<section class="sec"><p class="lab">오늘 순공</p><div class="row sp"><span class="n-30">' + hm(s.daySeconds) + '</span>' + button('순공 시작', 'start', 'btn lg') + '</div>'
-    + '<div class="row sp base st-gap"><span class="lab">이번 주 ' + N(hm(mine?.seconds || 0)) + (mine ? ' · ' + N(mine.rank) + '위 / ' + N(week.length) : '') + '</span>' + button('검은 화면으로 시작', 'black', 'link-s st-linkbtn') + '</div></section>'
+    + '<section class="sec st-today">' + trail(mine?.seconds || 0) + '<p class="st-today-l">오늘 순공</p><div class="st-today-n num">' + hm(s.daySeconds) + '</div>'
+    + '<p class="lab st-today-w">이번 주 ' + N(hm(mine?.seconds || 0)) + (mine ? ' · ' + N(mine.rank) + '위 / ' + N(week.length) : '') + '</p>'
+    + '<div class="row st-today-b">' + button('순공 시작', 'start', 'btn lg') + button('검은 화면으로', 'black', 'link-s st-linkbtn') + '</div></section>'
     + '<section class="sec">' + (open.length ? '<p class="lab">낼 시험 · 내면 건물 1채, 만점이면 주민도 1명</p><div class="row sp st-gap"><div class="st-min"><div class="title-17">' + esc(open[0].title) + '</div><div class="lab">' + N(open[0].items.length) + '문항 · ' + esc(day(open[0].stamp))
       + (open.length > 1 ? ' · <a class="link-s" href="#exam">외 ' + (open.length - 1) + '개</a>' : '') + '</div></div><a class="btn ol md st-a" href="#omr/' + open[0].id + '">답 입력</a></div>'
       : '<div class="row sp"><span class="lab">지금 낼 시험이 없어요.</span><a class="link-s" href="#exam">지난 시험 보기</a></div>') + '</section>'

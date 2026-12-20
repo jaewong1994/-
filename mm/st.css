@@ -197,3 +197,45 @@
 .st-more{min-height:40px;min-width:44px;padding:0 6px;border:0;background:none;color:var(--ink);font:600 13px var(--font);text-decoration:underline;text-underline-offset:3px;flex:none}
 .st-dl{gap:10px}
 .st-toast a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;color:var(--bg);font:700 13px var(--font);text-underline-offset:3px;flex:none}
+
+/* ───────── D안 '새벽 능선' (2026-12-20 원장 선택) ─────────
+   학생 화면(.st-root)만 색·글꼴을 바꾼다. 강사 화면은 v2.css 값 그대로.
+   제목 Do Hyeon · 본문 Gothic A1 · 숫자 Unbounded. 길눈·오름·능선·정상 = 이번 주 산행 단계(student.js TRAIL). */
+.st-root{--bg:#F1F3F5;--ink:#1D2733;--mute:#6B7785;--mute-2:#8C97A4;--line:#DCE2E8;--line-soft:#E6EBF0;--frame:#C9D2DB;--field:#A7B3BF;--dash:#9AA6B3;
+  --accent:#EE7A45;--wash:#E6EBF0;--sky:#E4EAF0;--dot-off:#B3C1CF;--mono:'Unbounded',sans-serif;--head:'Do Hyeon',sans-serif}
+.st-root .h1,.st-root .sec-t,.st-root .title-17,.st-root .hd h1,.st-root .st-nickname{font-family:var(--head);font-weight:400;letter-spacing:0}
+.st-root .sec-t{font-size:16px}
+.st-root .num,.st-root .n-30{font-family:var(--mono);font-weight:500;letter-spacing:-.01em}
+.st-root .app>.nav:not(.t){background:#fff;border-top-color:var(--line)}
+.st-root .nav a.on{color:var(--accent);font-family:var(--head);font-weight:400;font-size:16px}
+.st-root .btn.lg{font-family:var(--head);font-weight:400;font-size:19px}
+/* 머리: 새벽 하늘 + 산줄기 */
+.st-root .st-dday{position:relative;overflow:hidden;min-height:92px;align-items:flex-start;padding-top:16px;border-bottom:0;background:linear-gradient(#FBE9DC,#EEF1F4)}
+.st-dday>*:not(.st-ridge){position:relative;z-index:1}
+.st-dd-t{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink)}
+.st-dd-t small{font-size:11px;color:var(--mute)}
+.st-root .st-dday b{font:800 26px var(--mono);color:var(--accent);line-height:1.1}
+.st-ridge{position:absolute;left:0;right:0;bottom:0;width:100%;height:46px}
+.st-ridge circle{fill:var(--accent);opacity:.85}
+.st-ridge .r1{fill:#D3DBE4}.st-ridge .r2{fill:#B3C1CF}
+/* 오늘 순공: 가운데 큰 숫자 */
+.st-today{display:flex;flex-direction:column;align-items:center;text-align:center}
+.st-today-l{margin:14px 0 2px;font:400 15px var(--head);color:var(--mute)}
+.st-today-n{font:600 56px/1 var(--mono);letter-spacing:-.02em;color:var(--ink)}
+.st-today-w{margin:8px 0 0}
+.st-today-b{width:100%;gap:12px;margin-top:14px;align-items:center}
+.st-today-b .btn.lg{flex:1}
+.st-today-b .st-linkbtn{flex:none;font-size:12px}
+/* 이번 주 산행 */
+.st-trail{width:100%;text-align:left}
+.st-trail-hd{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-bottom:8px}
+.st-trail-hd b{font:500 11px var(--mono);color:var(--ink)}
+.st-trail-line{position:relative;height:2px;margin:5px 6px 0;background:var(--line)}
+.st-trail-line i{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+.st-trail-st{display:flex;justify-content:space-between;margin-top:-7px;font-size:11px;color:var(--mute-2)}
+.st-trail-st span{display:flex;flex-direction:column;align-items:center;gap:5px}
+.st-trail-st span:first-child{align-items:flex-start}.st-trail-st span:last-child{align-items:flex-end}
+.st-trail-st i{width:12px;height:12px;border-radius:6px;box-sizing:border-box;background:#fff;border:2px solid var(--dot-off)}
+.st-trail-st .on{color:var(--ink)}.st-trail-st .on i{background:var(--accent);border-color:var(--accent)}
+.st-trail-st .now{font-weight:700}
+.st-root .lab .num,.st-root .sec-t .num,.st-root .st-two .num:not(.big){font-weight:400;font-size:.92em}

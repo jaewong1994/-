@@ -37,11 +37,11 @@
   },
   {
     "name": "index.html",
-    "sha256": "ea47196434122ba36c76b9dd5298e6900af5f9fbf109f908b769828e0cccaeaf"
+    "sha256": "c84dc0b22377e34554b5aa4817d6ec3bc1f97f178f7f1a2aa4fb49df33269237"
   },
   {
     "name": "latest.html",
-    "sha256": "ea47196434122ba36c76b9dd5298e6900af5f9fbf109f908b769828e0cccaeaf"
+    "sha256": "c84dc0b22377e34554b5aa4817d6ec3bc1f97f178f7f1a2aa4fb49df33269237"
   },
   {
     "name": "learning/assets/AccessGate-iZ7F1I7U.js",
@@ -413,7 +413,7 @@
   },
   {
     "name": "mm/index.html",
-    "sha256": "ea47196434122ba36c76b9dd5298e6900af5f9fbf109f908b769828e0cccaeaf"
+    "sha256": "c84dc0b22377e34554b5aa4817d6ec3bc1f97f178f7f1a2aa4fb49df33269237"
   },
   {
     "name": "mm/join-card.html",
@@ -445,11 +445,11 @@
   },
   {
     "name": "mm/school.js",
-    "sha256": "d395be48b24d3a182388bf17f1c508c3c548208f857d847aea75cdb7eb3d27fe"
+    "sha256": "c22c0e168ebc42a165cf10b6afc3f1e9a7fed81c63d53c609f4f069eef06bdf2"
   },
   {
     "name": "mm/st.css",
-    "sha256": "66597047de435041582cd3aa224719a8f89f328e7f38f8f0768f6cd7edc70e53"
+    "sha256": "365c242be027c555cd8d0659917e62b8571ccd89a87d2f065687920b8d1e5d38"
   },
   {
     "name": "mm/st_books.js",
@@ -489,7 +489,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "a1498825af5e67736848590377e42c31c780752f551e9c9dc71c560ee6112ed2"
+    "sha256": "b55b202ff794f82abfdc1b2101601c70a2b2dc7696140a6036a82ce499a588b5"
   },
   {
     "name": "mm/tc1.css",

@@ -270,7 +270,7 @@ function frame(page) {
   const lay = role === 'staff' ? layout() : 'phone', sec = page.split('/')[0];
   if (role === 'student') {
     const on = STUDENT_PARENT[sec] || sec, dark = page === 'study/black';
-    root.className = 'app-root' + (dark ? ' is-black' : '');
+    root.className = 'app-root st-root' + (dark ? ' is-black' : '');
     root.innerHTML = '<div class="app"><main id="view"></main>' + (dark ? '' : '<nav class="nav">' + STUDENT_MENU.map(([p, l]) => '<a href="#' + p + '"' + (p === on ? ' class="on" aria-current="page"' : '') + '>' + l + '</a>').join('') + '</nav>') + '</div>';
   } else if (lay === 'pc') {
     const on = STAFF_PARENT[sec] || sec;
