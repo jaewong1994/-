@@ -183,7 +183,7 @@ function bigCity(src, name) {
   if (document.querySelector('.st-bigcity')) return;
   const box = document.createElement('div'); box.className = 'st-bigcity'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', name + ' 크게 보기');
   box.innerHTML = '<iframe title="' + esc(name) + ' 도시 그림 크게" src="' + esc(src) + '"></iframe><button type="button" class="st-bigclose">닫기</button><p class="st-bighint">끌어서 움직이고, 휠·두 손가락으로 확대해요.</p>';
-  const close = () => { removeEventListener('keydown', key); removeEventListener('hashchange', close); box.remove(); document.body.style.overflow = ''; };
+  const close = () => { removeEventListener('keydown', key); removeEventListener('hashchange', close); box.remove(); document.body.style.overflow = ''; const f = document.querySelector('.st-diorama'); if (f) f.src = f.src; };   // 크게 보기에서 바꾼 계절·시간대를 작은 그림에도
   const key = e => { if (e.key === 'Escape') close(); };
   box.querySelector('.st-bigclose').onclick = close;
   addEventListener('keydown', key); addEventListener('hashchange', close);

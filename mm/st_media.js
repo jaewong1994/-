@@ -22,7 +22,7 @@ export async function book(view, alive, where) {
   view.innerHTML = head('길눈 전자책', '<span class="num" id="folio"></span>', 'books', '개념서', true)
     + '<nav class="st-tools">' + button('목차', 'toc') + button('스크랩', 'clips') + button('담기', 'here') + '<a href="#requests">요청한 문제</a><span class="grow"></span>'
     + '<button type="button" class="st-zm" data-do="out" aria-label="축소">−</button><button type="button" class="st-zm st-fit" data-do="fit" aria-label="화면에 맞춤">맞춤</button><button type="button" class="st-zm" data-do="in" aria-label="확대">＋</button></nav>'
-    + '<div id="shelf" class="st-shelf" hidden></div><div id="bed" class="st-bed"><div id="leaf" style="position:relative"><canvas style="width:100%;display:block"></canvas><div id="hits"></div></div></div>'
+    + '<div class="st-stage"><div id="shelf" class="st-shelf" hidden></div><div id="bed" class="st-bed"><div id="leaf" style="position:relative"><canvas style="width:100%;display:block"></canvas><div id="hits"></div></div></div></div>'
     + '<p class="lab st-sub">좌우로 밀면 쪽이 넘어가요. 개념 제목을 누르면 이번 달 개념서에 담기고, 꾹 누르면(PC는 오른쪽 클릭) 담을 개념서를 고를 수 있어요.</p>';
   const bed = view.querySelector('#bed'), leaf = view.querySelector('#leaf'), shelfEl = view.querySelector('#shelf');
   function size() {   // 맞춤 너비 = 화면 너비와 남은 높이 중 좁은 쪽
@@ -51,7 +51,7 @@ export async function book(view, alive, where) {
   }
   // 확대는 먼저 CSS로 바로 키우고, 손을 뗀 뒤 한 번만 선명하게 다시 그린다
   function setZoom(z, now) { zoom = clampZ(Math.round(z * 100) / 100); size(); clearTimeout(repaintAt); repaintAt = setTimeout(() => paint().catch(() => {}), now ? 0 : 220); }
-  function turn(n) { if (zoom > 1) return; page = Math.max(1, Math.min(index.pages, n)); shelfEl.hidden = true; paint().catch(e => say(e.message)); }
+  function turn(n) { if (zoom > 1) return; page = Math.max(1, Math.min(index.pages, n)); hide(); paint().catch(e => say(e.message)); }
   let down, swipeAt = 0, pinch = null;
   bed.onpointerdown = e => { down = e.isPrimary ? [e.clientX, e.clientY] : null; };
   bed.onpointerup = e => { if (!down || pinch) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = null; if (zoom <= 1 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.25) { swipeAt = Date.now(); turn(page + (dx < 0 ? 1 : -1)); } };
@@ -60,21 +60,27 @@ export async function book(view, alive, where) {
   bed.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2) { e.preventDefault(); setZoom(pinch.z * dist(e.touches) / pinch.d); } }, {passive: false});
   bed.addEventListener('touchend', e => { if (pinch && e.touches.length < 2) { pinch = null; swipeAt = Date.now(); } });
   bed.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY / 300)); }, {passive: false});
-  function show(html) { shelfEl.innerHTML = html; shelfEl.hidden = false; }
+  function pressed(k) { for (const b of view.querySelectorAll('.st-tools [data-do]')) if (['toc', 'clips', 'here'].includes(b.dataset.do)) b.setAttribute('aria-pressed', String(b.dataset.do === k)); }
+  function hide() { shelfEl.hidden = true; shelfEl.dataset.k = ''; pressed(''); }
+  function show(html, k = '') {   // 12-20 반투명 층으로 뜨고, 같은 단추를 다시 누르면 닫힌다
+    if (k && !shelfEl.hidden && shelfEl.dataset.k === k) return hide();
+    shelfEl.innerHTML = html; shelfEl.dataset.k = k; shelfEl.hidden = false; pressed(k);
+  }
+  bed.addEventListener('pointerdown', () => { if (!shelfEl.hidden) hide(); });
   async function sheet(id) {
-    shelfEl.hidden = true; const m = await import('./st_save.js');
+    hide(); const m = await import('./st_save.js');
     await m.saveSheet({unit: id}, units.units[id].title); marks();
   }
   const sv = await import('./st_save.js'); sv.longPress(view.querySelector('#hits'), '.st-hit', b => sheet(b.dataset.do.slice(6)));
   events(view, {
-    toc: () => show(index.sections.map(s => '<button type="button" class="li h44 st-row" data-do="page:' + s.start + '"><span class="grow">' + esc(s.title) + '</span>' + N(s.start) + '</button>').join('')),
+    toc: () => show(index.sections.map(s => '<button type="button" class="li h44 st-row" data-do="page:' + s.start + '"><span class="grow">' + esc(s.title) + '</span>' + N(s.start) + '</button>').join(''), 'toc'),
     clips() {
       const ids = Object.keys(shelfNow()?.units || {});
-      show(ids.map(id => { const u = units.units[id]; if (!u) return ''; return '<div class="li h52"><button type="button" class="grow st-row st-bare" data-do="page:' + u.pages[0].page + '">' + esc(u.code + ' ' + u.title) + '</button>' + button('담기', 'pick:' + id, 'st-tg') + button('문제 요청', 'request:' + id, 'st-tg') + '</div>'; }).join('') || empty('스크랩한 개념이 없어요. 쪽에서 개념 제목을 누르면 담겨요.')) + '<p class="lab st-note">빼려면 <a href="#books/inbox">개념서 › 스크랩함</a>에서 지워요.</p>';
+      show((ids.map(id => { const u = units.units[id]; if (!u) return ''; return '<div class="li h52"><button type="button" class="grow st-row st-bare" data-do="page:' + u.pages[0].page + '">' + esc(u.code + ' ' + u.title) + '</button>' + button('담기', 'pick:' + id, 'st-tg') + button('문제 요청', 'request:' + id, 'st-tg') + '</div>'; }).join('') || empty('스크랩한 개념이 없어요. 쪽에서 개념 제목을 누르면 담겨요.')) + '<p class="lab st-note">빼려면 <a href="#books/inbox">개념서 › 스크랩함</a>에서 지워요.</p>', 'clips');
     },
     here() {   // PC·휴대폰 공통: 이 쪽의 개념을 골라 저장 창 열기
       const here = all.filter(u => u.pages.some(x => x.page === page));
-      show(here.map(u => '<button type="button" class="li h44 st-row" data-do="pick:' + u.id + '"><span class="grow">' + esc(u.code + ' ' + u.title) + '</span><span class="lab">' + (saved(u.id) ? '담김' : '') + '</span><span class="chev">›</span></button>').join('') || empty('이 쪽에는 담을 개념 제목이 없어요.'));
+      show(here.map(u => '<button type="button" class="li h44 st-row" data-do="pick:' + u.id + '"><span class="grow">' + esc(u.code + ' ' + u.title) + '</span><span class="lab">' + (saved(u.id) ? '담김' : '') + '</span><span class="chev">›</span></button>').join('') || empty('이 쪽에는 담을 개념 제목이 없어요.'), 'here');
     },
     pick: id => sheet(id),
     page: n => { zoom = 1; turn(+n); },
@@ -82,7 +88,7 @@ export async function book(view, alive, where) {
     async scrap(id) {
       if (Date.now() - swipeAt < 450) return;
       if (saved(id)) return sheet(id);
-      shelfEl.hidden = true;
+      hide();
       const m = await import('./st_books.js'); await m.clipUnit(id); marks();
     },
     request(id) {

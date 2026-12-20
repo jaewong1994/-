@@ -35,11 +35,13 @@ const DROP = num('drop', 0), SINCE = num('since', -1), GIFTS = num('g', -1), SEE
 let YAW = num('yaw', 45), PITCH = num('pitch', 32);
 const FOCUS = ({ '1': 'new' })[Q.get('focus')] || Q.get('focus') || '';
 const MARGIN = num('m', 0.04), PLATE = Q.get('name') ?? (TH.name + (CITY > THEMES.length ? ' ' + Math.ceil(CITY / THEMES.length) : ''));
+const VKEY = 'mmcity-view', VIEW = (() => { try { return JSON.parse(localStorage.getItem(VKEY) || '{}'); } catch (e) { return {}; } })();   // 12-20 크게 보기에서 고른 계절·시간대
+const BIG = Q.has('big');
 const hr = new Date().getHours();
-const TOD = Q.get('t') || (Q.has('time') ? 'day' : hr < 5 ? 'night' : hr < 9 ? 'morning' : hr < 17 ? 'day' : hr < 20 ? 'evening' : 'night');
+const TOD = Q.get('t') || VIEW.t || (Q.has('time') ? 'day' : hr < 5 ? 'night' : hr < 9 ? 'morning' : hr < 17 ? 'day' : hr < 20 ? 'evening' : 'night');
 const night = TOD === 'night', eve = TOD === 'evening', lit = night || eve;   // lit: 가로등·창문 불이 켜지는 때
 const mon = new Date().getMonth() + 1;
-const SEASON = Q.get('s') || (mon >= 3 && mon <= 5 ? 'spring' : mon >= 6 && mon <= 8 ? 'summer' : mon >= 9 && mon <= 11 ? 'autumn' : 'winter');
+const SEASON = Q.get('s') || VIEW.s || (mon >= 3 && mon <= 5 ? 'spring' : mon >= 6 && mon <= 8 ? 'summer' : mon >= 9 && mon <= 11 ? 'autumn' : 'winter');
 const WINTER = SEASON === 'winter';
 const TFIX = Q.has('time') ? num('time', 0) : null;
 const UI = num('ui', 1) && TFIX === null;
@@ -1525,14 +1527,15 @@ canvas.addEventListener('wheel', e => { lastInput = performance.now(); zoomAt(e.
 canvas.addEventListener('dblclick', e => zoomAt(e.clientX, e.clientY, 2));
 
 // ---------- 화면 아래 구경 단추 ----------
-if (UI) {
+if (UI && BIG) {
   const bar = document.createElement('div'); bar.id = 'ui'; if (night) bar.className = 'dark';
   const btn = (label, on, fn) => { const b = document.createElement('button'); b.textContent = label; if (on) b.className = 'on'; b.onclick = () => { fn(); if (b.dataset.g === 'v') bar.querySelectorAll('button[data-g="v"]').forEach(x => x.classList.toggle('on', x === b)); }; return b; };
   const sep = () => bar.appendChild(document.createElement('i'));
-  const reload = (k, v) => { Q.set(k, v); location.search = Q.toString(); };
-  for (const [k, l] of [['all', '전경'], ['lm', `명소 ${LMgot}/${TH.lm.length}`], ['peak', '산'], ['river', COAST ? '바다' : '강'], ['street', '거리'], ['train', '기차'], ['new', '새 칸'], ['ace', '만점']].filter(([k]) => k === 'all' || SPOTS[k])) { const b = btn(l, k === (FOCUS || 'all'), () => { go(k); if (k === 'lm') say(lmSay()); }); b.dataset.g = 'v'; bar.appendChild(b); }
-  sep(); for (const [k, l] of [['spring', '봄'], ['summer', '여름'], ['autumn', '가을'], ['winter', '겨울']]) bar.appendChild(btn(l, k === SEASON, () => reload('s', k)));
-  sep(); for (const [k, l] of [['morning', '아침'], ['day', '낮'], ['evening', '저녁'], ['night', '밤']]) bar.appendChild(btn(l, k === TOD, () => reload('t', k)));
+  const reload = (k, v) => { if (v) VIEW[k] = v; else { delete VIEW.s; delete VIEW.t; } try { localStorage.setItem(VKEY, JSON.stringify(VIEW)); } catch (e) {} Q.delete('s'); Q.delete('t'); location.search = Q.toString(); };
+  for (const [k, l] of [['all', '전경'], ['lm', `★ ${LMgot}/${TH.lm.length}`], ['peak', '산'], ['river', COAST ? '바다' : '강'], ['street', '거리'], ['train', '기차'], ['new', '새 칸'], ['ace', '만점']].filter(([k]) => k === 'all' || SPOTS[k])) { const b = btn(l, k === (FOCUS || 'all'), () => { go(k); if (k === 'lm') say(lmSay()); }); b.dataset.g = 'v'; bar.appendChild(b); }
+  sep(); for (const [k, l] of [['spring', '봄'], ['summer', '여름'], ['autumn', '가을'], ['winter', '겨울']]) bar.appendChild(btn(l, k === SEASON && !!VIEW.s, () => reload('s', k)));
+  sep(); for (const [k, l] of [['morning', '아침'], ['day', '낮'], ['evening', '저녁'], ['night', '밤']]) bar.appendChild(btn(l, k === TOD && !!VIEW.t, () => reload('t', k)));
+  if (VIEW.s || VIEW.t) bar.appendChild(btn('자동', false, () => reload('', '')));
   sep(); const fb = btn('', false, () => { const got = finds.filter(f => found.has(f.key)).map(f => f.name); say(got.length ? `찾은 것: ${got.join(', ')} · 남은 것 ${finds.length - got.length}` : `숨은 것 ${finds.length}개 · 눌러서 찾아보기`); }); fb.id = 'found'; bar.appendChild(fb);
   document.body.appendChild(bar); updFound();
 }

@@ -393,7 +393,7 @@
   },
   {
     "name": "mm/city/diorama.html",
-    "sha256": "6dc82e376bec80427050bd84d43222a71bd5d8501e8bca9bcf46bedc65bbf6c2"
+    "sha256": "65f98a338ef8cbb5ceefef4622441e21ef89741271f7b03440cd49cd5ddcb91e"
   },
   {
     "name": "mm/city/vendor/three.module.js",
@@ -449,7 +449,7 @@
   },
   {
     "name": "mm/st.css",
-    "sha256": "3c43876bcaca70b74787ff5f9457ac9b31babef8a1a46a72a5dfd9d385eaff59"
+    "sha256": "cf5ddac99231376cf2d900526726d7df826df2b7dfe9e9c9cf2ac98671d97db4"
   },
   {
     "name": "mm/st_books.js",
@@ -465,7 +465,7 @@
   },
   {
     "name": "mm/st_media.js",
-    "sha256": "ce893c1f3e70988121023458a9ba7f817ec7719c9eedbd63753f47f8e28de1e9"
+    "sha256": "bd3b154d0432a7abc19bbd5b7a2e7f454ba7fe7ed8979111c0499c08734d594c"
   },
   {
     "name": "mm/st_papers.js",
@@ -489,7 +489,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "1ef99a7ce5dff081af0b21b24c176accde258f3ac9a543754bb324a9aa293bd4"
+    "sha256": "336ee6236965b10628a498da79447debf5cebf3a66284afc9dbbdc95323def01"
   },
   {
     "name": "mm/tc1.css",
