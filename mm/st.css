@@ -247,3 +247,40 @@
 .st-dd-next{display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--ink)}
 .st-dd-next small{font-size:11px;color:var(--mute)}
 .st-dd-next i{font:500 14px var(--mono);font-style:normal;color:var(--accent)}
+
+/* 12-20 열품타식 기능: 지금 공부 중 점 · 학원 평균 · 미션 · 공부 기록 · 기차 */
+.st-live{display:inline-block;width:7px;height:7px;margin:0 5px 1px 6px;border-radius:50%;background:#3DBE7A;box-shadow:0 0 0 3px rgba(61,190,122,.18);vertical-align:middle;animation:stLive 1.8s ease-in-out infinite}
+@keyframes stLive{50%{box-shadow:0 0 0 6px rgba(61,190,122,0)}}
+.st-avg{margin:6px 0 0;text-align:center}.st-avg b{font-weight:600}.st-avg .up{color:var(--accent)}.st-avg .down{color:var(--mute)}
+.st-stats-a{display:block;margin-top:10px;text-align:center}
+.st-mis-r{position:relative;display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;margin-top:6px;border-radius:8px;background:var(--wash);overflow:hidden;font-size:13px}
+.st-mis-r>*:not(i){position:relative;z-index:1}
+.st-mis-r i{position:absolute;left:0;top:0;bottom:0;background:#F8DCCB;border-radius:8px 0 0 8px}
+.st-mis-r.done i{background:#F6C29F}.st-mis-r.done .num{color:var(--accent);font-weight:600}
+.st-mis .st-note{margin-top:8px}
+.st-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.st-stat{display:flex;flex-direction:column;gap:3px}.st-stat b{font:500 17px var(--mono)}
+.st-cal{display:flex;gap:3px;overflow-x:auto;padding:4px 0}
+.st-cal-d{display:flex;flex-direction:column;gap:3px;margin-right:2px}.st-cal-d span{height:14px;font-size:9px;line-height:14px;color:var(--mute)}
+.st-cal-w{display:flex;flex-direction:column;gap:3px}
+.st-cal i,.st-cal-key i{display:block;width:14px;height:14px;border-radius:3px;background:var(--line-soft)}
+.st-cal-key{display:flex;align-items:center;gap:3px}.st-cal-key i{width:10px;height:10px;display:inline-block}
+.st-cal .l1,.st-cal-key .l1{background:#F9DCC9}.st-cal .l2,.st-cal-key .l2{background:#F4B48E}.st-cal .l3,.st-cal-key .l3{background:#EE8A5A}.st-cal .l4,.st-cal-key .l4{background:#D2602C}
+.st-cal .lx{background:transparent;border:1px dashed var(--line)}.st-cal .now{outline:2px solid var(--ink);outline-offset:1px}
+.st-bars{display:flex;gap:6px;height:150px;align-items:stretch;margin-top:8px}
+.st-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.st-bar i{width:100%;max-width:28px;min-height:2px;border-radius:5px 5px 2px 2px;background:var(--accent)}
+.st-bar .num{font-size:9px;color:var(--mute)}
+.st-train{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(29,39,51,.55);animation:stFade 4.2s ease forwards;cursor:pointer}
+.st-train-sky{position:absolute;left:0;right:0;top:38%;height:120px;background:linear-gradient(#FBE9DC,#EEF1F4)}
+.st-train-rail{position:absolute;left:0;right:0;top:calc(38% + 112px);height:4px;background:repeating-linear-gradient(90deg,#6B7785 0 10px,transparent 10px 16px)}
+.st-train-car{position:absolute;top:calc(38% + 58px);left:-220px;display:flex;gap:5px;animation:stGo 3.6s cubic-bezier(.45,0,.3,1) .2s forwards}
+.st-train-car b{width:64px;height:50px;border-radius:14px 22px 6px 6px;background:var(--accent)}
+.st-train-car i{width:52px;height:42px;margin-top:8px;border-radius:6px;background:#1D2733;box-shadow:inset 8px 8px 0 -4px #FFD36E}
+.st-train-t{position:absolute;top:calc(38% - 74px);left:0;right:0;text-align:center;font:24px var(--head);color:#fff}
+.st-train-t small{display:block;margin-top:6px;font:500 14px 'Gothic A1',sans-serif;opacity:.9}
+@keyframes stGo{to{left:110%}}
+@keyframes stFade{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
+.st-checkin{position:fixed;left:16px;right:16px;bottom:96px;z-index:40;padding:16px;border-radius:14px;background:#fff;color:#1D2733;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center}
+.st-checkin p{margin:0 0 10px;font-size:14px}
+.st-mis-r .grow{flex:1;min-width:0}

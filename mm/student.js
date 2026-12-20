@@ -78,6 +78,7 @@ export async function studentScreen(view, path, alive) {
     return study.screen(view, s, alive, id, {name: cityName(town, s, c), ratio: p.ratio, left: p.left, label: p.last ? '도시 완성까지' : '다음 명소까지'});
   }
   if (page === 'rank') return rank(view, s, alive, id === 'day' ? 'day' : 'week');
+  if (page === 'stats') return stats(view, s, alive);
   if (page === 'more') return more(view, s);
   if (page === 'nickname') return nickname(view, s);
   if (page === 'schedule') return schedule(view, alive);
@@ -98,14 +99,17 @@ function trail(sec) {
     + TRAIL.map((t, i) => '<span class="' + (i <= k ? 'on' : '') + (i === k ? ' now' : '') + '"><i></i>' + t[0] + '</span>').join('') + '</div></div>';
 }
 async function city(view, s, alive) {
-  const [town, week, podium, academy, dio] = await Promise.all([soft(rpc('mm_city', 'get'), {towns: [], gifts: []}), soft(classroom('study-board', {period: 'week'}), []),
-    soft(followup('podium'), []), academyEvents(), hasDiorama()]);
+  const [town, week, podium, academy, dio, live, mis] = await Promise.all([soft(rpc('mm_city', 'get'), {towns: [], gifts: []}), soft(classroom('study-board', {period: 'week'}), []),
+    soft(followup('podium'), []), academyEvents(), hasDiorama(), soft(rpc('mm_study', 'live'), []), soft(rpc('mm_study', 'missions'), null)]);
   if (!alive()) return;
   const c = cityOf(s.seconds), p = cityProgress(c), name = cityName(town, s, c), gifts = town.gifts || [], perfect = gifts.filter(g => g.perfect).length;
   const all = merged(academy), main = headline(all), next = all.find(e => e.dday >= 0 && e !== main), mine = week.find(r => r.id === s.id), open = s.exams.filter(e => e.score == null);
-  const src = DIORAMA + '?h=' + c.h.toFixed(1) + '&city=' + c.n + '&g=' + gifts.length + '&name=' + encodeURIComponent(name);
+  const sun = all.find(e => e.kind === 'suneung' && e.dday >= 0), on = new Set((live || []).map(r => r.id));
+  const src = DIORAMA + '?h=' + c.h.toFixed(1) + '&city=' + c.n + '&g=' + gifts.length + '&name=' + encodeURIComponent(name)
+    + '&stars=' + (mis?.stars || 0) + '&bloom=' + (mis?.bloom || 0) + '&ace=' + perfect + (sun ? '&dd=' + sun.dday : '');
+  const avg = week.length ? week.reduce((a, r) => a + r.seconds, 0) / week.length : 0, gap = (mine?.seconds || 0) - avg;
   const top = week.filter(r => r.rank <= 3).slice(0, 3), showMe = mine && !top.includes(mine);
-  const row = (r, last) => '<div class="li h30' + (last ? ' last' : '') + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + '시' + (r.id === s.id ? ' (나)' : '') + '</span><span class="num">' + hm(r.seconds) + '</span></div>';
+  const row = (r, last) => '<div class="li h30' + (last ? ' last' : '') + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + '시' + (r.id === s.id ? ' (나)' : '') + (on.has(r.id) ? liveDot : '') + '</span><span class="num">' + hm(r.seconds) + '</span></div>';
   view.innerHTML = '<a class="st-dday" href="#schedule">' + RIDGE + (main ? '<span class="st-dd-main"><span class="grow st-dd-t">' + esc(main.title) + (main.tentative ? ' 예정' : '') + '<small>' + esc(dateLabel(main.day)) + '</small></span><b class="num">' + esc(ddayLabel(main.dday)) + '</b></span>'
       + (next ? '<span class="st-dd-next"><span class="grow">다음 일정 · ' + esc(next.title) + ' <small>' + esc(dateLabel(next.day)) + '</small></span><i class="num">' + esc(ddayLabel(next.dday)) + '</i></span>' : '')
       : '<span class="grow st-dd-t">일정 · 디데이</span>') + '</a>'
@@ -116,15 +120,63 @@ async function city(view, s, alive) {
     + '<a class="link-s st-rename" href="#city/name">도시 이름 바꾸기</a></section>'
     + '<section class="sec st-today">' + trail(mine?.seconds || 0) + '<p class="st-today-l">오늘 순공</p><div class="st-today-n num">' + hm(s.daySeconds) + '</div>'
     + '<p class="lab st-today-w">이번 주 ' + N(hm(mine?.seconds || 0)) + (mine ? ' · ' + N(mine.rank) + '위 / ' + N(week.length) : '') + '</p>'
-    + '<div class="row st-today-b">' + button('순공 시작', 'start', 'btn lg') + button('검은 화면으로', 'black', 'link-s st-linkbtn') + '</div></section>'
+    + (week.length > 1 ? '<p class="lab st-avg">학원 평균 ' + N(hm(Math.round(avg))) + ' · 나 <b class="' + (gap >= 0 ? 'up' : 'down') + '">' + (gap >= 0 ? '+' : '−') + N(hm(Math.round(Math.abs(gap)))) + '</b></p>' : '')
+    + '<div class="row st-today-b">' + button('순공 시작', 'start', 'btn lg') + button('검은 화면으로', 'black', 'link-s st-linkbtn') + '</div><a class="link-s st-stats-a" href="#stats">공부 기록 · 달력 보기</a></section>'
+    + (mis ? missions(mis) : '')
     + '<section class="sec">' + (open.length ? '<p class="lab">낼 시험 · 내면 건물 1채, 만점이면 주민도 1명</p><div class="row sp st-gap"><div class="st-min"><div class="title-17">' + esc(open[0].title) + '</div><div class="lab">' + N(open[0].items.length) + '문항 · ' + esc(day(open[0].stamp))
       + (open.length > 1 ? ' · <a class="link-s" href="#exam">외 ' + (open.length - 1) + '개</a>' : '') + '</div></div><a class="btn ol md st-a" href="#omr/' + open[0].id + '">답 입력</a></div>'
       : '<div class="row sp"><span class="lab">지금 낼 시험이 없어요.</span><a class="link-s" href="#exam">지난 시험 보기</a></div>') + '</section>'
-    + '<section class="sec"><div class="sec-hd"><span class="sec-t">이번 주 이웃 도시</span><span class="lab">월요일 0시부터 · 순공 기준</span></div>'
+    + '<section class="sec"><div class="sec-hd"><span class="sec-t">이번 주 이웃 도시</span><span class="lab">' + ((live || []).length ? liveDot + '지금 ' + N(live.length) + '명 공부 중' : '월요일 0시부터 · 순공 기준') + '</span></div>'
     + (week.length ? '<a class="st-plain" href="#rank">' + top.map((r, i) => row(r, !showMe && i === top.length - 1)).join('') + (showMe ? row(mine, true) : '') + '</a>' : '<p class="lab st-note">이번 주 기록이 아직 없어요. 순공을 시작하면 순위에 들어가요.</p>') + '</section>'
     + (podium.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">가장 최근 시험</span><span class="lab">닉네임 순위</span></div>'
       + podium.map((r, i) => '<div class="li h30' + (i === podium.length - 1 ? ' last' : '') + (r.nickname === s.nickname ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + (r.nickname === s.nickname ? ' (나)' : '') + '</span></div>').join('') + '</section>' : '');
   events(view, {start() { study.wantStart(); go('study'); }, black() { study.wantStart(); go('study/black'); }, big() { bigCity(src + '&big=1', name); }});
+  departTrain(s.id, c.n, name);
+}
+const liveDot = '<i class="st-live" title="지금 공부 중" aria-label="지금 공부 중"></i>';
+// 이번 주 미션(서버가 월요일마다 새로 센다). 달성한 미션은 도시 하늘의 별로 남는다.
+function missions(m) {
+  const done = m.list.filter(x => x.done).length;
+  return '<section class="sec st-mis"><div class="sec-hd"><span class="sec-t">이번 주 미션</span><span class="lab">' + N(done) + '/' + N(m.list.length) + ' · 모은 별 ' + N(m.stars) + '개</span></div>'
+    + m.list.map(x => '<div class="st-mis-r' + (x.done ? ' done' : '') + '"><span class="grow">' + esc(x.title) + '</span><span class="num">' + (x.done ? '별 획득' : N(x.have) + '/' + N(x.need)) + '</span>'
+      + '<i style="width:' + Math.round(100 * x.have / x.need) + '%"></i></div>').join('')
+    + '<p class="lab st-note">미션을 이루면 내 도시 하늘에 별이 하나씩 떠요.</p></section>';
+}
+// 도시를 다 지어 다음 도시로 넘어가면, 그 도시를 처음 열 때 한 번 기차가 출발한다.
+function departTrain(id, n, name) {
+  const key = 'mm.cityN.' + id; let seen = 0;
+  try { seen = +localStorage.getItem(key) || 0; localStorage.setItem(key, String(n)); } catch { return; }
+  if (!seen || n <= seen || document.querySelector('.st-train')) return;
+  const box = document.createElement('div'); box.className = 'st-train'; box.setAttribute('role', 'status');
+  box.innerHTML = '<div class="st-train-sky"></div><div class="st-train-rail"></div><div class="st-train-car" aria-hidden="true"><b></b><i></i><i></i><i></i></div>'
+    + '<p class="st-train-t">' + N(n - 1) + '번째 도시 완성!<small>다음 도시 ' + esc(name) + ' 출발</small></p>';
+  box.onclick = () => box.remove(); document.body.append(box); setTimeout(() => box.remove(), 4200);
+}
+/* ───────── 공부 기록(달력·일·주·월) ───────── */
+async function stats(view, s, alive) {
+  const cal = await soft(rpc('mm_study', 'calendar'), {days: [], avgWeek: 0, today: kstToday()}); if (!alive()) return;
+  const map = new Map(cal.days.map(r => [r.d, r.s])), today = cal.today || kstToday();
+  const add = (d, k) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
+  const dow = d => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;   // 월=0
+  const monday = add(today, -dow(today)), W = 17, start = add(monday, -7 * (W - 1));
+  const sum = (from, to) => { let t = 0; for (const [d, v] of map) if (d >= from && d <= to) t += v; return t; };
+  const lv = v => !v ? 0 : v < 3600 ? 1 : v < 3 * 3600 ? 2 : v < 6 * 3600 ? 3 : 4;
+  let grid = '';
+  for (let w = 0; w < W; w++) { grid += '<div class="st-cal-w">';
+    for (let k = 0; k < 7; k++) { const d = add(start, w * 7 + k), v = map.get(d) || 0, fut = d > today;
+      grid += '<i class="l' + (fut ? 'x' : lv(v)) + (d === today ? ' now' : '') + '" title="' + d + ' ' + hm(v) + '"></i>'; }
+    grid += '</div>'; }
+  const month = today.slice(0, 8) + '01', days7 = [...Array(7)].map((_, i) => add(today, i - 6)), max7 = Math.max(3600, ...days7.map(d => map.get(d) || 0));
+  const streak = (() => { let n = 0, d = map.get(today) ? today : add(today, -1); while (map.get(d)) { n++; d = add(d, -1); } return n; })();
+  const stat = (k, v) => '<div class="st-stat"><span class="lab">' + k + '</span><b class="num">' + v + '</b></div>';
+  view.innerHTML = head('공부 기록', '날마다 순공한 시간', 'city', '도시')
+    + '<section class="sec"><div class="st-stats">' + stat('오늘', hm(map.get(today) || 0)) + stat('이번 주', hm(sum(monday, today))) + stat('이번 달', hm(sum(month, today))) + stat('연속', N(streak) + '일') + '</div>'
+    + '<p class="lab st-note">학원 이번 주 평균 ' + N(hm(cal.avgWeek || 0)) + '</p></section>'
+    + '<section class="sec"><div class="sec-hd"><span class="sec-t">최근 17주</span><span class="lab st-cal-key">적음 <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> 많음</span></div>'
+    + '<div class="st-cal"><div class="st-cal-d"><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span><span>일</span></div>' + grid + '</div></section>'
+    + '<section class="sec"><div class="sec-t">최근 7일</div><div class="st-bars">' + days7.map(d => { const v = map.get(d) || 0;
+      return '<div class="st-bar"><span class="num">' + (v ? hm(v) : '') + '</span><i style="height:' + Math.round(100 * v / max7) + '%"></i><span class="lab">' + '월화수목금토일'[dow(d)] + '</span></div>'; }).join('') + '</div></section>'
+    + '<p class="lab st-sub">새벽 2–6시는 밤샘을 켠 날만 들어가요 · 순위는 하루 16시간까지만 세요</p>';
 }
 /* 디오라마 크게 보기: 화면 전체에 띄우고, 닫기·Esc·뒤로 가기로 닫는다 */
 function bigCity(src, name) {
@@ -173,14 +225,15 @@ function examList(view, s) {
 
 /* ───────── 순위(순공) ───────── */
 async function rank(view, s, alive, period) {
-  const rows = await classroom('study-board', {period}); if (!alive()) return;
+  const [rows, live] = await Promise.all([classroom('study-board', {period}), soft(rpc('mm_study', 'live'), [])]); if (!alive()) return;
+  const on = new Set(live.map(r => r.id));
   const mine = rows.find(r => r.id === s.id), above = mine && rows.filter(r => r.rank < mine.rank).pop();
   view.innerHTML = head('순위', (period === 'week' ? '이번 주' : '오늘') + ' · 학원 전체 ' + N(rows.length) + '명', 'more', '더보기')
     + '<nav class="tabs st-tabs"><a href="#rank"' + (period === 'week' ? ' class="on"' : '') + '>이번 주 순공</a><a href="#rank/day"' + (period === 'day' ? ' class="on"' : '') + '>오늘 순공</a></nav>'
     + '<section class="sec"><p class="st-mine">' + (mine ? '나 ' + N(mine.rank) + '위' + (above ? ' · ' + N(above.rank) + '위까지 ' + N(hm(above.seconds - mine.seconds)) : ' · 지금 가장 앞이에요') : (period === 'week' ? '이번 주' : '오늘') + ' 기록이 아직 없어요. 순공을 시작하면 순위에 들어가요.') + '</p></section>'
-    + '<section class="sec st-flush">' + (rows.map(r => '<div class="li' + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow st-nick">' + esc(r.nickname) + (r.id === s.id ? ' (나)' : '') + '</span><span class="time num">' + hm(r.seconds) + '</span>'
+    + '<section class="sec st-flush">' + (rows.map(r => '<div class="li' + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow st-nick">' + esc(r.nickname) + (r.id === s.id ? ' (나)' : '') + (on.has(r.id) ? liveDot : '') + '</span><span class="time num">' + hm(r.seconds) + '</span>'
       + (r.id === s.id ? '<span class="lab st-like">따봉 ' + N(r.likes) + '</span>' : '<button type="button" class="chip" data-do="like:' + r.id + '" aria-label="' + esc(r.nickname) + ' 따봉">따봉 ' + N(r.likes) + '</button>') + '</div>').join('') || empty('아직 기록이 없어요.')) + '</section>'
-    + '<p class="lab st-sub">같은 시간이면 같은 등수 · ' + (period === 'week' ? '월요일 0시에 새로 시작' : '자정에 새로 시작') + ' · 새벽 2–6시 제외</p>';
+    + '<p class="lab st-sub">같은 시간이면 같은 등수 · ' + (period === 'week' ? '월요일 0시에 새로 시작' : '자정에 새로 시작') + ' · 새벽 2–6시 제외 · 하루 16시간까지</p>';
   events(view, {async like(target) { await classroom('like', {period, target}); go(period === 'week' ? 'rank' : 'rank/day'); }});
 }
 
@@ -191,7 +244,7 @@ function more(view, s) {
   view.innerHTML = '<header class="hd"><span class="lab">더보기</span><div class="st-nickname">' + esc(s.nickname) + '</div><div class="lab">' + esc([me.name, (s.groups || []).join(' · ')].filter(Boolean).join(' · ')) + '</div>'
     + '<a class="btn ol h40 st-a st-gap" href="#nickname">닉네임 바꾸기</a></header>'
     + '<section class="sec st-flush">' + item('report', '내 성적 보고서', '응시 ' + N(done.length) + '회') + item('notes', '오답노트') + item('recovery', '리커버리 받은 문제지', N(done.filter(e => e.wrong?.length).length) + '번')
-    + item('requests', '요청한 문제') + item('rank', '순공 순위') + item('videos', '수업영상') + item('schedule', '일정 · 디데이') + '</section>'
+    + item('requests', '요청한 문제') + item('stats', '공부 기록 · 달력') + item('rank', '순공 순위') + item('videos', '수업영상') + item('schedule', '일정 · 디데이') + '</section>'
     + '<section class="sec"><div class="sec-t">홈 화면에 추가</div><p class="lab st-note">' + (ios ? '사파리 아래쪽 공유 단추 → ‘홈 화면에 추가’를 누르면 앱처럼 열려요.' : '브라우저 메뉴 → ‘홈 화면에 추가’(또는 ‘앱 설치’)를 누르면 앱처럼 열려요. 아이폰은 사파리 공유 단추 → ‘홈 화면에 추가’예요.')
     + ' 사파리는 7일 넘게 안 열면 로그인을 지울 수 있어서, 홈 화면 앱으로 쓰면 로그인이 오래 남아요.</p></section>'
     + '<section class="sec st-flush"><button type="button" class="li h44 st-row last" data-do="out"><span class="grow">로그아웃</span></button></section>';

@@ -393,7 +393,7 @@
   },
   {
     "name": "mm/city/diorama.html",
-    "sha256": "5b415c4055e6b3bccc8d233218d538a127ecaab39fa4a6f423c6a32fb822a20e"
+    "sha256": "6dc82e376bec80427050bd84d43222a71bd5d8501e8bca9bcf46bedc65bbf6c2"
   },
   {
     "name": "mm/city/vendor/three.module.js",
@@ -449,7 +449,7 @@
   },
   {
     "name": "mm/st.css",
-    "sha256": "7e3eff7e9820b1e525b71b2488d3c8b3d2f8805d6777dffd5d1f97373d2a2fa4"
+    "sha256": "3c43876bcaca70b74787ff5f9457ac9b31babef8a1a46a72a5dfd9d385eaff59"
   },
   {
     "name": "mm/st_books.js",
@@ -477,7 +477,7 @@
   },
   {
     "name": "mm/st_study.js",
-    "sha256": "989e0b178a46e752a509d57228144ba87a75743e68e9f6f61ef62ff22211d436"
+    "sha256": "622fb41c0129bc67656b9b099541ddb6b7aa8dd0eec684d790bd23b51c87e75c"
   },
   {
     "name": "mm/st_util.js",
@@ -489,7 +489,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "9feb81f32847c236c6f5278242b6e3eff7288c325a83499361bae08ee268a40e"
+    "sha256": "1ef99a7ce5dff081af0b21b24c176accde258f3ac9a543754bb324a9aa293bd4"
   },
   {
     "name": "mm/tc1.css",

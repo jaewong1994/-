@@ -26,10 +26,26 @@ function paint() {
 }
 const store = () => shared() ? sessionStorage : localStorage;
 function logs() { try { return JSON.parse(store().getItem(LOG) || '[]').filter(r => r.day === kday(Date.now())); } catch { return []; } }
-function drop() { clearInterval(timer); timer = null; clock = null; try { wake?.release(); } catch {} wake = null; }
+function drop() { document.querySelectorAll('.st-checkin').forEach(b => b.remove()); clearInterval(timer); timer = null; clock = null; try { wake?.release(); } catch {} wake = null; }
+// 켜 두고 자는 기록 막기(12-20): 90분마다 '계속 공부 중'을 눌러야 이어진다. 3분 안에 안 누르면 멈춘다.
+const CHECK = 90 * 60000, GRACE = 3 * 60000;
+function checkin(c) {
+  const now = Date.now();
+  if (!c.ask && now - c.confirmed > CHECK) {
+    c.ask = now;
+    const box = document.createElement('div'); box.className = 'st-checkin'; box.setAttribute('role', 'alertdialog');
+    box.innerHTML = '<p>90분째 순공 중이에요. 계속 공부하고 있나요?<br><small>3분 안에 누르지 않으면 순공이 멈춰요.</small></p><button type="button" class="btn md">계속 공부 중</button>';
+    box.querySelector('button').onclick = () => { c.confirmed = Date.now(); c.ask = 0; box.remove(); };
+    document.body.append(box);
+  } else if (c.ask && now - c.ask > GRACE) {
+    stop(); say('확인이 없어서 순공을 멈췄어요. 공부 중이면 다시 시작해 주세요.');
+    if (location.hash.startsWith('#study')) go('study');
+    return true;
+  }
+}
 async function tick() {
   const c = clock; if (!c) return;
-  paint();
+  paint(); if (checkin(c)) return;
   if (c.pending || Date.now() - c.sent < 24000) return;
   c.pending = true;
   try {
@@ -47,7 +63,7 @@ async function start(s, alive) {
   const token = await classroom('study-start');
   if (!alive()) { await classroom('study-stop', {token}); return; }
   const t = Date.now();
-  clock = {token, opened: t, started: t, sent: t, base: s.daySeconds, day: s.today, overnight: !!s.overnight, pending: false, acc: 0};
+  clock = {token, opened: t, started: t, sent: t, base: s.daySeconds, day: s.today, overnight: !!s.overnight, pending: false, acc: 0, confirmed: t, ask: 0};
   timer = setInterval(tick, 1000);
   try { wake = await navigator.wakeLock?.request('screen'); } catch {}   // 화면이 저절로 꺼지지 않게(되는 기기에서만)
 }

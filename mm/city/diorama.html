@@ -30,6 +30,7 @@ const THEMES = [
   { key: 'paris', name: '파리', terr: 'mid', lm: [['arc', '개선문'], ['louvre', '루브르 피라미드'], ['sacre', '사크레쾨르 성당'], ['eiffel', '에펠탑']] },
 ];
 const TH = THEMES[(CITY - 1) % THEMES.length], TERR = Q.get('terr') || TH.terr, COAST = TERR === 'coast', MID = TERR === 'mid';
+const STARS = Math.min(40, Math.max(0, num('stars', 0))), BLOOM = Math.min(60, Math.max(0, num('bloom', 0))), ACE = num('ace', 0), DD = Q.has('dd') ? num('dd', -1) : -1;   // 12-20 학습실이 넘겨 준다
 const DROP = num('drop', 0), SINCE = num('since', -1), GIFTS = num('g', -1), SEED = num('seed', 7) + (CITY - 1) * 1013, ZM = num('z', 1);
 let YAW = num('yaw', 45), PITCH = num('pitch', 32);
 const FOCUS = ({ '1': 'new' })[Q.get('focus')] || Q.get('focus') || '';
@@ -176,6 +177,12 @@ if (SKY && !Q.has('bg')) {
   g.fillStyle = gr; g.fillRect(0, 0, Wc, Hc);
   let rs = SEED * 7 + 3; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
   if (night) for (let i = 0; i < 70; i++) { g.globalAlpha = 0.25 + rnd() * 0.6; g.fillStyle = '#E8E2D6'; const r = rnd() < 0.15 ? 1.6 : 0.9; g.beginPath(); g.arc(rnd() * Wc, rnd() * Hc * 0.55, r, 0, 7); g.fill(); }
+  for (let i = 0; i < STARS; i++) {   // 미션 별: 금색 네 갈래 별
+    const x = Wc * (0.06 + rnd() * 0.88), y = Hc * (0.04 + rnd() * 0.3), r = 4 + rnd() * 3;
+    g.globalAlpha = 0.95; g.fillStyle = '#F2B544'; g.beginPath();
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? r * 0.32 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * Hc / Hc); }
+    g.closePath(); g.fill();
+  }
   g.globalAlpha = night ? 0.9 : 0.55; g.fillStyle = SKY[5];   // 해·달
   g.beginPath(); g.arc(Wc * 0.76, Hc * (night ? 0.16 : eve ? 0.42 : TOD === 'morning' ? 0.4 : 0.2), night ? 9 : 16, 0, 7); g.fill(); g.globalAlpha = 1;
   const ridge = (base, amp, col, n) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, Hc); let x = 0; g.lineTo(0, base - rnd() * amp);
@@ -1398,6 +1405,49 @@ const countFound = () => finds.filter(f => found.has(f.key)).length;
 const josa = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c % 28 ? '을' : '를'; };
 function updFound() { const b = document.getElementById('found'); if (b) b.textContent = `찾기 ${countFound()}/${finds.length}`; }
 function startFollow(m, quiet) { follow = m; fitMode = false; fly = null; followZ = Math.max(Z, 2.6); if (!quiet) say(`${m.name}${josa(m.name) === '을' ? '을' : '를'} 따라가는 중 · 빈 곳을 누르면 멈춤`); }
+// 공부 꽃(12-20): 하루 3시간 넘긴 날마다 공원 칸에 꽃 무더기가 하나씩 핀다.
+if (BLOOM > 0) {
+  const spots = [];
+  for (const c of built.filter(c => c.park)) for (const [ox, oz] of [[-0.32, -0.32], [0.32, -0.32], [-0.32, 0.32], [0.32, 0.32], [0, -0.38], [0, 0.38]]) spots.push([c.x + ox, c.z + oz]);
+  for (const c of built.filter(c => !c.park && c.level === 0)) spots.push([c.x + 0.36, c.z + 0.36]);
+  spots.sort((a, b) => hash(a[0] * 10, a[1] * 10, 201) - hash(b[0] * 10, b[1] * 10, 201));
+  const use = spots.slice(0, BLOOM), FC = ['#F2628F', '#FFC233', '#9E7BEA', '#EE7A45', '#E8435A'];
+  if (use.length) {
+    const fm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.036, 0), new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), use.length * 4), o3 = new THREE.Object3D(), C2 = new THREE.Color();
+    use.forEach(([x, z], i) => { for (let k = 0; k < 4; k++) { const a = hash(i, k, 202) * 6.28, r = 0.03 + hash(i, k, 203) * 0.06;
+      o3.position.set(x + Math.cos(a) * r, Math.max(0, hgt(x, z)) + 0.03, z + Math.sin(a) * r); o3.scale.setScalar(0.8 + hash(i, k, 204) * 0.5); o3.updateMatrix();
+      fm.setMatrixAt(i * 4 + k, o3.matrix); fm.setColorAt(i * 4 + k, C2.set(FC[(i + k) % FC.length])); } });
+    land.add(fm);
+  }
+  window.__bloom = use.length;
+}
+// 행사 한정 숨은 것(12-20): 수능 100일 전 주에는 현수막, 수능 주에는 합격 엿이 공원에 나타난다.
+{
+  const ev = DD >= 93 && DD <= 100 ? ['d100', '수능 D-100 현수막'] : DD >= 0 && DD <= 7 ? ['yeot', '합격 엿'] : null, pc = built.filter(c => c.park)[0] || built[0];
+  if (ev && pc) {
+    const g = new THREE.Group();
+    if (ev[0] === 'd100') {
+      for (const sx of [-0.16, 0.16]) g.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 5), lam('#6B7785'), sx, 0.15, 0));
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 48; const c2 = cv.getContext('2d');
+      c2.fillStyle = '#EE7A45'; c2.fillRect(0, 0, 128, 48); c2.fillStyle = '#fff'; c2.font = 'bold 26px sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText('D-100', 64, 25);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      const ban = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.12), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide })); ban.position.set(0, 0.24, 0); g.add(ban);
+    } else {
+      g.add(mesh(box(0.16, 0.05, 0.1), lam('#C9302C'), 0, 0.025, 0));
+      for (let i = 0; i < 3; i++) { const st = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 6), lam('#D9A441'), -0.05 + i * 0.05, 0.11, 0); st.rotation.z = (i - 1) * 0.25; g.add(st); }
+    }
+    g.rotation.y = Math.PI / 4; placeAt(g, pc.x + 0.28, pc.z - 0.28); findable(g, ev[0], ev[1]);
+  }
+}
+// 주민 말: 걷는 사람을 누르면 한마디 한다.
+function chat() {
+  const L = ['오늘도 순공 화이팅!', `이 도시는 순공 ${Math.floor(H)}시간으로 지었대`];
+  if (DD >= 0) L.push(`수능까지 D-${DD}, 같이 힘내자!`);
+  if (ACE > 0) L.push(`만점 ${ACE}번이라니, 우리 시장님 대단해!`);
+  if (STARS > 0) L.push(`하늘에 별이 ${STARS}개나 떴네!`);
+  if (BLOOM > 0) L.push(`공원에 꽃이 ${BLOOM}송이 피었어`);
+  return '주민: ' + L[Math.floor(Math.random() * L.length)];
+}
 // 숨은 것을 처음 찾으면: 그 자리에서 빛 고리·반짝이가 퍼지고, 물건이 통통 튀고, 이름이 떠오른다. 다 찾으면 꽃가루.
 function cheer(px, py, f, all) {
   if (!document.getElementById('cheer-css')) { const st = document.createElement('style'); st.id = 'cheer-css';
@@ -1432,7 +1482,7 @@ if (Q.has('cheertest')) window.__cheer = (x, y, all) => cheer(x, y, finds[0], !!
 function tap(px, py) {
   const h = hitAt(px, py);
   if (!h) { if (follow) { follow = null; say('따라가기를 멈췄다'); } return; }
-  if (h.object === pBody) { const i = h.instanceId, m4 = new THREE.Matrix4(); startFollow({ name: '걷는 사람', pos: () => { pBody.getMatrixAt(i, m4); return new V3().setFromMatrixPosition(m4); } }); return; }
+  if (h.object === pBody) { const i = h.instanceId, m4 = new THREE.Matrix4(); startFollow({ name: '걷는 사람', pos: () => { pBody.getMatrixAt(i, m4); return new V3().setFromMatrixPosition(m4); } }, true); say(chat()); return; }
   let o = h.object;
   while (o && !['find', 'mover', 'cell', 'next', 'ace', 'lm'].some(k => o.userData[k] !== undefined)) o = o.parent;
   if (!o) return;
