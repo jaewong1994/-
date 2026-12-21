@@ -449,7 +449,7 @@
   },
   {
     "name": "mm/st.css",
-    "sha256": "cf5ddac99231376cf2d900526726d7df826df2b7dfe9e9c9cf2ac98671d97db4"
+    "sha256": "67b17aa155d06f9d42f7b6ae12bf8fec62d02d404a3f6fcf5db57eb7b7e0c1d0"
   },
   {
     "name": "mm/st_books.js",
@@ -465,7 +465,7 @@
   },
   {
     "name": "mm/st_media.js",
-    "sha256": "bd3b154d0432a7abc19bbd5b7a2e7f454ba7fe7ed8979111c0499c08734d594c"
+    "sha256": "0452ba1e036a835bf1641a12158d3635fb4e0bad8180c7815bcfb25d5dafac98"
   },
   {
     "name": "mm/st_papers.js",

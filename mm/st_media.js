@@ -73,7 +73,23 @@ export async function book(view, alive, where) {
   }
   const sv = await import('./st_save.js'); sv.longPress(view.querySelector('#hits'), '.st-hit', b => sheet(b.dataset.do.slice(6)));
   events(view, {
-    toc: () => show(index.sections.map(s => '<button type="button" class="li h44 st-row" data-do="page:' + s.start + '"><span class="grow">' + esc(s.title) + '</span>' + N(s.start) + '</button>').join(''), 'toc'),
+    toc() {   // 12-21 계층 목차: PART(머리) > 단원(굵게) > 주제(들여씀) > 개념 43-1(접혀 있다가 ▸로 펼침, 누르면 그 쪽)
+      if (!shelfEl.hidden && shelfEl.dataset.k === 'toc') return hide();
+      const kids = new Map(); for (const u of all) (kids.get(u.section) || kids.set(u.section, []).get(u.section)).push(u);
+      const row = (s, cls) => '<button type="button" class="li st-row ' + cls + (page >= s.start && page <= s.end ? ' here' : '') + '" data-do="page:' + s.start + '"><span class="grow">' + esc(s.title) + '</span><span class="num">' + N(s.start) + '</span></button>';
+      let html = '';
+      for (const s of index.sections) {
+        if (s.level === 1) { html += s.title.startsWith('PART') ? '<div class="toc-part">' + esc(s.title) + '</div>' : row(s, 'toc-l1'); continue; }
+        if (s.level === 2) { html += row(s, 'toc-l2'); continue; }
+        const us = (kids.get(s.start) || []).sort((a, b) => a.pages[0].page - b.pages[0].page || String(a.code).localeCompare(String(b.code), 'en', {numeric: true}));
+        if (!us.length) { html += row(s, 'toc-l3'); continue; }
+        const inside = page >= s.start && page <= s.end;
+        html += '<div class="toc-d"><button type="button" class="toc-tg" data-do="fold" aria-expanded="' + inside + '" aria-label="' + esc(s.title) + ' 개념 ' + us.length + '개 펼치기"></button>' + row(s, 'toc-l3')
+          + '<div class="toc-units"' + (inside ? '' : ' hidden') + '>' + us.map(u => '<button type="button" class="li st-row toc-l4' + (u.pages.some(x => x.page === page) ? ' here' : '') + '" data-do="page:' + u.pages[0].page + '"><span class="toc-code num">' + esc(u.code) + '</span><span class="grow">' + esc(u.title) + '</span><span class="num">' + N(u.pages[0].page) + '</span></button>').join('') + '</div></div>';
+      }
+      show(html, 'toc');
+      [...shelfEl.querySelectorAll('.here')].pop()?.scrollIntoView({block: 'center'});
+    },
     clips() {
       const ids = Object.keys(shelfNow()?.units || {});
       show((ids.map(id => { const u = units.units[id]; if (!u) return ''; return '<div class="li h52"><button type="button" class="grow st-row st-bare" data-do="page:' + u.pages[0].page + '">' + esc(u.code + ' ' + u.title) + '</button>' + button('담기', 'pick:' + id, 'st-tg') + button('문제 요청', 'request:' + id, 'st-tg') + '</div>'; }).join('') || empty('스크랩한 개념이 없어요. 쪽에서 개념 제목을 누르면 담겨요.')) + '<p class="lab st-note">빼려면 <a href="#books/inbox">개념서 › 스크랩함</a>에서 지워요.</p>', 'clips');
@@ -82,6 +98,7 @@ export async function book(view, alive, where) {
       const here = all.filter(u => u.pages.some(x => x.page === page));
       show(here.map(u => '<button type="button" class="li h44 st-row" data-do="pick:' + u.id + '"><span class="grow">' + esc(u.code + ' ' + u.title) + '</span><span class="lab">' + (saved(u.id) ? '담김' : '') + '</span><span class="chev">›</span></button>').join('') || empty('이 쪽에는 담을 개념 제목이 없어요.'), 'here');
     },
+    fold(_, b) { const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open)); b.parentElement.querySelector('.toc-units').hidden = !open; },
     pick: id => sheet(id),
     page: n => { zoom = 1; turn(+n); },
     in: () => setZoom(ZOOMS.find(z => z > zoom + .01) || 3, true), out: () => setZoom([...ZOOMS].reverse().find(z => z < zoom - .01) || .5, true), fit: () => setZoom(1, true),

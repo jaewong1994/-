@@ -287,3 +287,19 @@
 .st-checkin{position:fixed;left:16px;right:16px;bottom:96px;z-index:40;padding:16px;border-radius:14px;background:#fff;color:#1D2733;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center}
 .st-checkin p{margin:0 0 10px;font-size:14px}
 .st-mis-r .grow{flex:1;min-width:0}
+
+/* 12-21 전자책 계층 목차 */
+.st-shelf .toc-part{padding:16px 0 4px;font:800 var(--fs-12,12px) var(--font);letter-spacing:.06em;color:var(--accent);border-bottom:1px solid var(--line)}
+.st-shelf .st-row{min-height:40px;padding:6px 0}
+.st-shelf .toc-l1{color:var(--mute,#666)}
+.st-shelf .toc-l2{font-weight:800;min-height:46px;padding-top:10px}
+.st-shelf .toc-l3{padding-left:16px}
+.st-shelf .st-row.here>.grow{color:var(--accent);font-weight:700}
+.st-shelf .toc-d{position:relative}
+.st-shelf .toc-tg{position:absolute;left:-6px;top:2px;width:30px;height:36px;border:0;background:none;padding:0;cursor:pointer;z-index:1;color:var(--mute,#666)}
+.st-shelf .toc-tg::before{content:"\25B8";display:inline-block;font-size:12px;transition:transform .15s}
+.st-shelf .toc-tg[aria-expanded=true]::before{transform:rotate(90deg)}
+.st-shelf .toc-d>.toc-l3{padding-left:24px}
+.st-shelf .toc-units{padding-left:24px}
+.st-shelf .toc-l4{min-height:36px;font-size:var(--fs-13,13px);color:var(--ink-2,var(--ink))}
+.st-shelf .toc-code{min-width:44px;color:var(--mute,#666)}
