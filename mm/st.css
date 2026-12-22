@@ -309,8 +309,11 @@
 .st-bk .st-link{display:flex;align-items:center;min-height:52px}
 .st-bk .st-chev{display:flex;align-items:center;min-height:52px;padding-left:10px;text-decoration:none}
 /* 학습실 사용법: 홈 오른쪽 위 ? 단추와 여는 창 */
-.st-top{position:relative}
-.st-top .st-dd-main{padding-right:46px}
-.st-help-b{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;font:400 19px/30px var(--head)}
-.st-help-b::before{content:'';position:absolute;inset:6px;border:1.5px solid currentColor;border-radius:50%;background:rgba(255,255,255,.75);z-index:-1}
+.st-top{position:relative;--t:env(safe-area-inset-top,0px);padding-top:var(--t);background:#FBE9DC}
+.st-top .st-dd-main{padding-right:62px}
+/* 보이는 동그라미는 40px, 누르는 곳은 모서리까지 84×76. 동그라미 옆을 눌러도 일정으로 가지 않는다 */
+.st-help-b{position:absolute;top:0;right:0;z-index:2;width:84px;height:calc(76px + var(--t));padding:calc(12px + var(--t)) 12px 24px 32px;border:0;background:none;color:var(--ink);cursor:pointer;font:400 23px/40px var(--head);text-align:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.st-help-b:active{color:var(--accent)}.st-help-b:focus-visible{outline-offset:-4px}
+.st-help-b::before{content:'';position:absolute;inset:calc(12px + var(--t)) 12px 24px 32px;border:1.5px solid currentColor;border-radius:50%;background:rgba(255,255,255,.75);z-index:-1}
 .st-help{position:fixed;inset:0;z-index:1000;max-width:430px;margin:0 auto;background:#F1F3F5}
+.st-help>p{margin:0;padding-top:40vh;text-align:center;color:#566270;font-size:15px}

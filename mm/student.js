@@ -131,7 +131,7 @@ async function city(view, s, alive) {
     + (podium.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">가장 최근 시험</span><span class="lab">닉네임 순위</span></div>'
       + podium.map((r, i) => '<div class="li h30' + (i === podium.length - 1 ? ' last' : '') + (r.nickname === s.nickname ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + (r.nickname === s.nickname ? ' (나)' : '') + '</span></div>').join('') + '</section>' : '');
   events(view, {start() { study.wantStart(); go('study'); }, black() { study.wantStart(); go('study/black'); }, big() { bigCity(src + '&big=1', name); }, help: openHelp});
-  departTrain(s.id, c.n, name);
+  departTrain(s.id, c.n, name); helpReady();
 }
 const liveDot = '<i class="st-live" title="지금 공부 중" aria-label="지금 공부 중"></i>';
 // 이번 주 미션(서버가 월요일마다 새로 센다). 달성한 미션은 도시 하늘의 별로 남는다.
@@ -178,17 +178,21 @@ async function stats(view, s, alive) {
       return '<div class="st-bar"><span class="num">' + (v ? hm(v) : '') + '</span><i style="height:' + Math.round(100 * v / max7) + '%"></i><span class="lab">' + '월화수목금토일'[dow(d)] + '</span></div>'; }).join('') + '</div></section>'
     + '<p class="lab st-sub">새벽 2–6시는 밤샘을 켠 날만 들어가요 · 순위는 하루 16시간까지만 세요</p>';
 }
-/* 학습실 사용법: 홈 오른쪽 위 ? 단추로 연다. 닫기·Esc·뒤로 가기로 닫는다. 새 요청 화면을 배포하면 edition을 'new'로 바꾼다. */
+/* 학습실 사용법: 홈 오른쪽 위 ? 단추로 연다. 닫기·Esc·뒤로 가기로 닫는다. 누르면 창부터 바로 열고, 내용은 홈을 연 뒤 한가할 때 미리 받아 둔다. */
 // 사용법 연습 화면에 넣을 내 도시 그림. 아직 안 그려졌으면 견본을 쓴다
 function cityPic() { try { const u = document.querySelector('.st-diorama').contentDocument.querySelector('#c').toDataURL('image/webp', .85); return u.length > 8000 ? u : ''; } catch { return ''; } }
+const helpReady = () => { if (!navigator.connection?.saveData) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => import('./mm_help.js').catch(() => {})); };
 async function openHelp() {
   if (document.querySelector('.st-help')) return;
-  const m = await import('./mm_help.js'); if (document.querySelector('.st-help') || !document.querySelector('.st-help-b')) return;
   const box = document.createElement('div'); box.className = 'st-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '학습실 사용법');
+  box.innerHTML = '<p>여는 중</p><button type="button" class="st-bigclose">닫기</button>';   // 내용이 붙으면 가려진다
   document.body.append(box); document.body.style.overflow = 'hidden'; let off;
-  const shut = () => { if (!box.isConnected) return; off?.(); box.remove(); document.body.style.overflow = ''; removeEventListener('hashchange', shut); document.querySelector('.st-help-b')?.focus({preventScroll: true}); };
-  off = m.mountHelp(box, {city: cityPic(), close: shut, go: hash => { shut(); go(hash); }});
-  addEventListener('hashchange', shut);
+  const town = document.querySelector('.st-diorama');   // 뒤에서 도시를 계속 그리면 누르는 반응이 늦어져서 멈춰 둔다
+  const shut = () => { if (!box.isConnected) return; off?.(); box.remove(); if (town) town.style.display = ''; document.body.style.overflow = ''; removeEventListener('hashchange', shut); document.querySelector('.st-help-b')?.focus({preventScroll: true}); };
+  box.querySelector('button').onclick = shut; addEventListener('hashchange', shut);
+  let m; try { m = await import('./mm_help.js'); } catch { shut(); throw Error('사용법을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); }
+  if (!box.isConnected) return;
+  off = m.mountHelp(box, {city: cityPic, close: shut, go: hash => { shut(); go(hash); }}); if (town) town.style.display = 'none';
 }
 /* 디오라마 크게 보기: 화면 전체에 띄우고, 닫기·Esc·뒤로 가기로 닫는다 */
 function bigCity(src, name) {

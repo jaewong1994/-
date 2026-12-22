@@ -445,7 +445,7 @@
   },
   {
     "name": "mm/mm_help.js",
-    "sha256": "4d38125e3db030a9b8208b6e6e35443420d3636bf3996c45e740c4a0f0167e34"
+    "sha256": "49521bbe5d8ac009316775c341cbdc050b742ab632995bd40b8ef0255fd49f82"
   },
   {
     "name": "mm/school.js",
@@ -453,7 +453,7 @@
   },
   {
     "name": "mm/st.css",
-    "sha256": "ece1a7ae2bb28d8957f8fab239a90fe09736260ae9308befc73dc556746db307"
+    "sha256": "d264887c0d11fcaee59256151ead9dcdf35034731c5027645e134daa3bace2d8"
   },
   {
     "name": "mm/st_books.js",
@@ -493,7 +493,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "83c5cea299f25c0b95a102586a1fbe639e63f63e0725276fc4138e1ca213fd89"
+    "sha256": "1d1e6723da36a728933ae7b4bd868649b8b1cb67c43b39ed458caae4a550ff13"
   },
   {
     "name": "mm/tc1.css",
