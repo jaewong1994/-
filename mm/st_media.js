@@ -3,6 +3,14 @@ import {session, classroom, esc, events, button, go, say} from './school.js';
 import {head, empty, N} from './st_util.js';
 import {loadPdf, drawCrop} from './st_papers.js';
 import {shelf, shelfNow, libFile, bookSaved, BOOK_MB} from './st_cache.js';
+// 개념 제목의 누르는 범위를 위아래로 넓힌다: 높이가 least가 될 때까지, 옆 제목과는 사이의 절반까지만, 쪽 밖으로는 나가지 않게
+export function tapReach(rects, crop, least) {
+  return rects.map(([x, y, X, Y], i) => {
+    let up = y - crop[1], dn = crop[3] - Y;
+    rects.forEach(([a, b, A, B], j) => { if (j === i || a >= X || A <= x) return; if (b + B < y + Y) up = Math.min(up, (y - B) / 2); else dn = Math.min(dn, (b - Y) / 2); });
+    up = Math.max(0, up); dn = Math.max(0, dn); const need = Math.max(0, least - (Y - y)), d = Math.min(dn, Math.max(need / 2, need - up)); return [Math.min(up, need - d), d];
+  });
+}
 
 /* ───────── 길눈 전자책 ─────────
    목차·쪽 정보·책 PDF는 Cache Storage(판 열쇠)에서 먼저 읽는다: 두 번째부터는 서재 요청 0.
@@ -42,10 +50,11 @@ export async function book(view, alive, where) {
     await drawCrop(canvas, pdf, page, box, Math.min(2000, Math.max(680, want))); if (destroyed || rev !== cancel) return;
     canvas.style.cssText = 'width:100%;display:block'; leaf.querySelector('canvas').replaceWith(canvas); size();
     view.querySelector('#folio').textContent = page + ' / ' + index.pages; const hits = view.querySelector('#hits'); hits.replaceChildren();
-    for (const u of all) {
-      const r = u.pages.find(x => x.page === page); if (!r) continue;
-      const [x, y, X, Y] = r.rect, b = document.createElement('button'); b.type = 'button'; b.className = 'st-hit'; b.dataset.do = 'scrap:' + u.id;
-      Object.assign(b.style, {left: 100 * (x - crop[0]) / (crop[2] - crop[0]) + '%', top: 100 * (y - crop[1]) / (crop[3] - crop[1]) + '%', width: 100 * (X - x) / (crop[2] - crop[0]) + '%', height: 100 * (Y - y) / (crop[3] - crop[1]) + '%'}); hits.append(b);
+    const here = all.flatMap(u => { const r = u.pages.find(x => x.page === page); return r ? [[u, r.rect]] : []; }), more = tapReach(here.map(h => h[1]), crop, 44 * (crop[2] - crop[0]) / (leaf.clientWidth || 390));
+    for (const [k, [u, rect]] of here.entries()) {
+      const [x, y, X, Y] = rect, b = document.createElement('button'); b.type = 'button'; b.className = 'st-hit'; b.dataset.do = 'scrap:' + u.id;
+      Object.assign(b.style, {left: 100 * (x - crop[0]) / (crop[2] - crop[0]) + '%', top: 100 * (y - crop[1]) / (crop[3] - crop[1]) + '%', width: 100 * (X - x) / (crop[2] - crop[0]) + '%', height: 100 * (Y - y) / (crop[3] - crop[1]) + '%'});
+      b.style.setProperty('--up', -100 * more[k][0] / (Y - y) + '%'); b.style.setProperty('--dn', -100 * more[k][1] / (Y - y) + '%'); hits.append(b);
     }
     marks();
   }
