@@ -93,10 +93,12 @@ export async function bulkSheet(exam) {
     d.showModal();
   });
 }
-function bulkToast(r) {
+async function bulkToast(r) {
+  const {PDF_BTN, toastPdf} = await import('./st_books.js');
   let t = document.querySelector('.st-toast');
   if (!t) { t = document.createElement('div'); t.className = 'st-toast'; t.setAttribute('role', 'status'); document.body.append(t); }
-  t.innerHTML = '<span class="grow">‘' + esc(r.title) + '’' + (r.added ? '에 개념 ' + N(r.added) + '개를 담았어요' + (r.units - r.added - r.full > 0 ? ' · 이미 있던 ' + N(r.units - r.added - r.full) + '개' : '') : '에 이미 다 들어 있어요') + (r.full ? ' · 꽉 차서 못 담은 ' + N(r.full) + '개' : '') + (r.unlinked ? ' · 개념 연결 없는 문항 ' + N(r.unlinked) + '개' : '') + '</span><a href="#books/' + r.book + '">열기</a>';
+  t.innerHTML = '<span class="grow">‘' + esc(r.title) + '’' + (r.added ? '에 개념 ' + N(r.added) + '개를 담았어요' + (r.units - r.added - r.full > 0 ? ' · 이미 있던 ' + N(r.units - r.added - r.full) + '개' : '') : '에 이미 다 들어 있어요') + (r.full ? ' · 꽉 차서 못 담은 ' + N(r.full) + '개' : '') + (r.unlinked ? ' · 개념 연결 없는 문항 ' + N(r.unlinked) + '개' : '') + '</span><a href="#books/' + r.book + '">열기</a>' + PDF_BTN;
   t.classList.add('on'); clearTimeout(t.hideAt); t.hideAt = setTimeout(() => t.classList.remove('on'), 7000);
   t.querySelector('a').onclick = () => t.classList.remove('on');
+  toastPdf(t, r.book);
 }

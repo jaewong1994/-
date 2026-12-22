@@ -179,13 +179,15 @@ async function stats(view, s, alive) {
     + '<p class="lab st-sub">새벽 2–6시는 밤샘을 켠 날만 들어가요 · 순위는 하루 16시간까지만 세요</p>';
 }
 /* 학습실 사용법: 홈 오른쪽 위 ? 단추로 연다. 닫기·Esc·뒤로 가기로 닫는다. 새 요청 화면을 배포하면 edition을 'new'로 바꾼다. */
+// 사용법 연습 화면에 넣을 내 도시 그림. 아직 안 그려졌으면 견본을 쓴다
+function cityPic() { try { const u = document.querySelector('.st-diorama').contentDocument.querySelector('#c').toDataURL('image/webp', .85); return u.length > 8000 ? u : ''; } catch { return ''; } }
 async function openHelp() {
   if (document.querySelector('.st-help')) return;
   const m = await import('./mm_help.js'); if (document.querySelector('.st-help') || !document.querySelector('.st-help-b')) return;
   const box = document.createElement('div'); box.className = 'st-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '학습실 사용법');
   document.body.append(box); document.body.style.overflow = 'hidden'; let off;
   const shut = () => { if (!box.isConnected) return; off?.(); box.remove(); document.body.style.overflow = ''; removeEventListener('hashchange', shut); document.querySelector('.st-help-b')?.focus({preventScroll: true}); };
-  off = m.mountHelp(box, {edition: 'now', close: shut, go: hash => { shut(); go(hash); }});
+  off = m.mountHelp(box, {city: cityPic(), close: shut, go: hash => { shut(); go(hash); }});
   addEventListener('hashchange', shut);
 }
 /* 디오라마 크게 보기: 화면 전체에 띄우고, 닫기·Esc·뒤로 가기로 닫는다 */

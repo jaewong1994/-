@@ -34,16 +34,26 @@ function newBook(clips = []) {
   });
 }
 
-/* 전자책·시험 결과·오답노트에서 담은 뒤 띄우는 안내 줄 ‘{개념서}에 담았어요 · 바꾸기’ → 저장 창 */
+// 안내 줄의 ‘PDF 받기’: 개념서를 열지 않고 그 자리에서 합본 PDF를 만든다(전자책·시험 결과에서 함께 쓴다)
+export const PDF_BTN = '<button type="button" data-pdf>PDF 받기</button>';
+export function toastPdf(t, id) {
+  const b = t.querySelector('[data-pdf]'); if (!b) return;
+  b.onclick = async () => {
+    if (b.disabled) return; b.disabled = true; clearTimeout(t.hideAt);
+    try { await bookPdf(id, n => { b.textContent = '만드는 중 ' + n; }); } catch (e) { say(e.message); } finally { if (b.isConnected) t.classList.remove('on'); }
+  };
+}
+/* 전자책·시험 결과·오답노트에서 담은 뒤 띄우는 안내 줄 ‘{개념서}에 담았어요 · 바꾸기 · PDF 받기’ → 저장 창 */
 export function clipped(r, target, label) {
   let t = document.querySelector('.st-toast');
   if (!t) { t = document.createElement('div'); t.className = 'st-toast'; t.setAttribute('role', 'status'); document.body.append(t); }
-  t.innerHTML = '<span class="grow">' + (r.book ? esc(r.title) + '에 담았어요' : '스크랩함에 담았어요' + (r.full ? ' · 개념서가 꽉 찼어요' : '')) + '</span><button type="button">' + (r.book ? '바꾸기' : '개념서 고르기') + '</button>';
+  t.innerHTML = '<span class="grow">' + (r.book ? esc(r.title) + '에 담았어요' : '스크랩함에 담았어요' + (r.full ? ' · 개념서가 꽉 찼어요' : '')) + '</span><button type="button">' + (r.book ? '바꾸기' : '개념서 고르기') + '</button>' + (r.book ? PDF_BTN : '');
   t.classList.add('on'); clearTimeout(t.hideAt); t.hideAt = setTimeout(() => t.classList.remove('on'), 6000);
   t.querySelector('button').onclick = async () => {
     t.classList.remove('on');
     try { const m = await import('./st_save.js'); await m.saveSheet(target, label); } catch (e) { say(e.message); }
   };
+  toastPdf(t, r.book);
 }
 export async function clipItem(exam, n, label) { const r = await cb('clip', {exam, n}); forgetShelf(); clipped(r, {exam, n}, label); return r; }
 export async function clipUnit(unit, label) {
@@ -54,8 +64,8 @@ export async function clipUnit(unit, label) {
 /* ───────── 목록(메인 탭) ───────── */
 export async function books(view, alive, create = false) {
   const [L, ebook] = await Promise.all([cb('list'), shelf().then(s => bookSaved(s.edition)).catch(() => false)]); if (!alive()) return;
-  const row = (b, last) => '<a class="li h54 st-link' + (last ? ' last' : '') + '" href="#books/' + b.id + '"><span class="grow st-two"><b>' + esc(b.title) + '</b><span class="lab">'
-    + (b.auto ? '이번 달 오답이 저절로 담겨요 · ' : '') + '개념 ' + N(b.units) + ' · 문항 ' + N(b.items) + '</span></span><span class="chev">›</span></a>';
+  const row = (b, last) => '<div class="li h54 st-bk' + (last ? ' last' : '') + '"><a class="grow st-link" href="#books/' + b.id + '"><span class="st-two"><b>' + esc(b.title) + '</b><span class="lab">'
+    + (b.auto ? '이번 달 오답이 저절로 담겨요 · ' : '') + '개념 ' + N(b.units) + ' · 문항 ' + N(b.items) + '</span></span></a>' + (b.units + b.items ? '<button type="button" class="st-tg" data-do="pdf:' + b.id + '" aria-label="' + esc(b.title) + ' PDF 받기">PDF</button>' : '') + '<a class="st-chev" href="#books/' + b.id + '" tabindex="-1" aria-hidden="true"><span class="chev">›</span></a></div>';
   view.innerHTML = head('개념서', '개념서 ' + N(L.books.length) + '권')
     + '<section class="sec st-flush"><a class="li h54 st-link" href="#book"><span class="grow st-two"><b>길눈 전자책</b><span class="lab">개념 제목을 누르면 담기고, 꾹 누르면 담을 개념서를 골라요</span></span><span class="chev">›</span></a>'
     + '<a class="li h54 st-link last" href="#books/inbox"><span class="grow st-two"><b>스크랩함</b><span class="lab">개념 ' + N(L.inbox.units) + ' · 문항 ' + N(L.inbox.items)
@@ -67,6 +77,7 @@ export async function books(view, alive, create = false) {
   const make = async () => { const r = await newBook(); if (r) go('books/' + r.id); else if (create) go('books'); };
   events(view, {
     create: make,
+    async pdf(id, btn) { try { await bookPdf(id, n => { btn.textContent = n; }); } finally { btn.textContent = 'PDF'; } },
     async download(_, btn) {
       const note = view.querySelector('#dlnote'); btn.disabled = true;
       try {
