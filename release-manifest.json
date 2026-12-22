@@ -37,11 +37,11 @@
   },
   {
     "name": "index.html",
-    "sha256": "c84dc0b22377e34554b5aa4817d6ec3bc1f97f178f7f1a2aa4fb49df33269237"
+    "sha256": "46e7b380ef71a4ed440a62e88fb2443bd63f276e0958f9f3270d6d4060fdc74f"
   },
   {
     "name": "latest.html",
-    "sha256": "c84dc0b22377e34554b5aa4817d6ec3bc1f97f178f7f1a2aa4fb49df33269237"
+    "sha256": "46e7b380ef71a4ed440a62e88fb2443bd63f276e0958f9f3270d6d4060fdc74f"
   },
   {
     "name": "learning/assets/AccessGate-iZ7F1I7U.js",
@@ -385,7 +385,7 @@
   },
   {
     "name": "manifest.webmanifest",
-    "sha256": "6a95cfc4ca8dcc6cce94fc896c86d0f2a08bd495f62ab7e81bee184457fb9c3a"
+    "sha256": "1acf91f0c0aedb4e4e98f858802e0ff38692f7f54dcdfcaa78d1b729ec432618"
   },
   {
     "name": "mm/app.css",
@@ -412,8 +412,20 @@
     "sha256": "842b0ab357d6dce744561a3d7b514980a10717006d75c53598937fbd04c34a4f"
   },
   {
+    "name": "mm/icon-stairs-512.png",
+    "sha256": "119391bb7466e6e751944fc31e8f6d7fdd9edbc49ecae0104c6f12e8abe27125"
+  },
+  {
+    "name": "mm/icon-stairs-192.png",
+    "sha256": "4f05e863c87131f0cebb7787b7a267ff5a08e1a5d8192e812e914e30123051e4"
+  },
+  {
+    "name": "mm/icon-stairs-180.png",
+    "sha256": "ca9f004456f2b5dc8b4fa60f5f559c387faa9df08c1ca5836819b08f510e8e8c"
+  },
+  {
     "name": "mm/index.html",
-    "sha256": "c84dc0b22377e34554b5aa4817d6ec3bc1f97f178f7f1a2aa4fb49df33269237"
+    "sha256": "46e7b380ef71a4ed440a62e88fb2443bd63f276e0958f9f3270d6d4060fdc74f"
   },
   {
     "name": "mm/join-card.html",
