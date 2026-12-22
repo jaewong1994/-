@@ -110,9 +110,9 @@ async function city(view, s, alive) {
   const avg = week.length ? week.reduce((a, r) => a + r.seconds, 0) / week.length : 0, gap = (mine?.seconds || 0) - avg;
   const top = week.filter(r => r.rank <= 3).slice(0, 3), showMe = mine && !top.includes(mine);
   const row = (r, last) => '<div class="li h30' + (last ? ' last' : '') + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + '시' + (r.id === s.id ? ' (나)' : '') + (on.has(r.id) ? liveDot : '') + '</span><span class="num">' + hm(r.seconds) + '</span></div>';
-  view.innerHTML = '<a class="st-dday" href="#schedule">' + RIDGE + (main ? '<span class="st-dd-main"><span class="grow st-dd-t">' + esc(main.title) + (main.tentative ? ' 예정' : '') + '<small>' + esc(dateLabel(main.day)) + '</small></span><b class="num">' + esc(ddayLabel(main.dday)) + '</b></span>'
+  view.innerHTML = '<div class="st-top"><a class="st-dday" href="#schedule">' + RIDGE + (main ? '<span class="st-dd-main"><span class="grow st-dd-t">' + esc(main.title) + (main.tentative ? ' 예정' : '') + '<small>' + esc(dateLabel(main.day)) + '</small></span><b class="num">' + esc(ddayLabel(main.dday)) + '</b></span>'
       + (next ? '<span class="st-dd-next"><span class="grow">다음 일정 · ' + esc(next.title) + ' <small>' + esc(dateLabel(next.day)) + '</small></span><i class="num">' + esc(ddayLabel(next.dday)) + '</i></span>' : '')
-      : '<span class="grow st-dd-t">일정 · 디데이</span>') + '</a>'
+      : '<span class="grow st-dd-t">일정 · 디데이</span>') + '</a><button type="button" class="st-help-b" data-do="help" aria-label="학습실 사용법">?</button></div>'
     + '<div class="city st-city">' + (dio ? '<iframe class="st-diorama" title="' + esc(name) + ' 도시 그림" src="' + esc(src) + '" loading="lazy"></iframe><button type="button" class="st-zoom" data-do="big" aria-label="도시 크게 보기">크게 보기</button>' : '<p class="lab st-city-wait">도시 그림은 곧 열려요.</p>')
     + '<div class="city-hd"><div><div class="h1">' + esc(name) + '</div><div class="lab">건물 ' + N(gifts.length) + '채 · 주민 ' + N(perfect) + '명</div></div><span class="lab">' + esc((s.groups || []).join(' · ')) + '</span></div></div>'
     + '<section class="sec first"><div class="sec-hd"><span class="sec-t">순공 ' + N(Math.floor(s.seconds / 3600)) + '시간' + (c.n > 1 ? ' · ' + N(c.n) + '번째 도시' : '') + '</span>'
@@ -130,7 +130,7 @@ async function city(view, s, alive) {
     + (week.length ? '<a class="st-plain" href="#rank">' + top.map((r, i) => row(r, !showMe && i === top.length - 1)).join('') + (showMe ? row(mine, true) : '') + '</a>' : '<p class="lab st-note">이번 주 기록이 아직 없어요. 순공을 시작하면 순위에 들어가요.</p>') + '</section>'
     + (podium.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">가장 최근 시험</span><span class="lab">닉네임 순위</span></div>'
       + podium.map((r, i) => '<div class="li h30' + (i === podium.length - 1 ? ' last' : '') + (r.nickname === s.nickname ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + (r.nickname === s.nickname ? ' (나)' : '') + '</span></div>').join('') + '</section>' : '');
-  events(view, {start() { study.wantStart(); go('study'); }, black() { study.wantStart(); go('study/black'); }, big() { bigCity(src + '&big=1', name); }});
+  events(view, {start() { study.wantStart(); go('study'); }, black() { study.wantStart(); go('study/black'); }, big() { bigCity(src + '&big=1', name); }, help: openHelp});
   departTrain(s.id, c.n, name);
 }
 const liveDot = '<i class="st-live" title="지금 공부 중" aria-label="지금 공부 중"></i>';
@@ -177,6 +177,16 @@ async function stats(view, s, alive) {
     + '<section class="sec"><div class="sec-t">최근 7일</div><div class="st-bars">' + days7.map(d => { const v = map.get(d) || 0;
       return '<div class="st-bar"><span class="num">' + (v ? hm(v) : '') + '</span><i style="height:' + Math.round(100 * v / max7) + '%"></i><span class="lab">' + '월화수목금토일'[dow(d)] + '</span></div>'; }).join('') + '</div></section>'
     + '<p class="lab st-sub">새벽 2–6시는 밤샘을 켠 날만 들어가요 · 순위는 하루 16시간까지만 세요</p>';
+}
+/* 학습실 사용법: 홈 오른쪽 위 ? 단추로 연다. 닫기·Esc·뒤로 가기로 닫는다. 새 요청 화면을 배포하면 edition을 'new'로 바꾼다. */
+async function openHelp() {
+  if (document.querySelector('.st-help')) return;
+  const m = await import('./mm_help.js'); if (document.querySelector('.st-help') || !document.querySelector('.st-help-b')) return;
+  const box = document.createElement('div'); box.className = 'st-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '학습실 사용법');
+  document.body.append(box); document.body.style.overflow = 'hidden'; let off;
+  const shut = () => { if (!box.isConnected) return; off?.(); box.remove(); document.body.style.overflow = ''; removeEventListener('hashchange', shut); document.querySelector('.st-help-b')?.focus({preventScroll: true}); };
+  off = m.mountHelp(box, {edition: 'now', close: shut, go: hash => { shut(); go(hash); }});
+  addEventListener('hashchange', shut);
 }
 /* 디오라마 크게 보기: 화면 전체에 띄우고, 닫기·Esc·뒤로 가기로 닫는다 */
 function bigCity(src, name) {
