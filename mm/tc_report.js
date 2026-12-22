@@ -22,7 +22,7 @@ export async function render(view, page, ctx) {
     try {
       if (op === 'class') { st.key = st.classes[Number(arg)].key; st.at = 0; await load(view, ctx); }
       else if (op === 'range') { st.range = Number(arg); await load(view, ctx); }
-      else if (op === 'pick') { st.at = Number(arg); draw(view); }
+      else if (op === 'pick') { st.at = Number(arg); draw(view); D.reveal(view.querySelector('.pc-detail')); }
       else if (op === 'step') { st.at = (st.at + Number(arg) + st.data.people.length) % st.data.people.length; draw(view); }
       else if (op === 'print') print(view, arg === 'all');
     } catch (err) { say(err.message); }

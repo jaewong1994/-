@@ -144,3 +144,5 @@ export async function uploadAsset(examId, item, kind, file) {
 }
 export const detachable = path => !!path && !/\/[hr]\d+\.pdf$/.test(path);
 export const detachAsset = (examId, n, kind) => notebook('detach', {exam: examId, n, kind});
+// 태블릿을 세워 두 단이 위아래로 놓였을 때: 고른 것이 화면 밖이면 그 자리로 옮긴다
+export function reveal(el) { if (el && el.getBoundingClientRect().top > innerHeight - 160) el.scrollIntoView({block: 'start'}); }

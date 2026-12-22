@@ -389,7 +389,7 @@
   },
   {
     "name": "mm/app.css",
-    "sha256": "e7cd872d7f75c48ab27edfd1890060960e99ddb48d90fc80e56490a08ff7a10b"
+    "sha256": "cde91babba6eb35c63a6d4b2045cff387101ac7169ffd0c5b7318eb0e997343a"
   },
   {
     "name": "mm/city/diorama.html",
@@ -449,7 +449,7 @@
   },
   {
     "name": "mm/school.js",
-    "sha256": "0c3b606974b2ad1ee2a86037798b5e366f8e601edc2daa7766f79594f3123b3d"
+    "sha256": "e1f07a4922cf398513e4631b745785207ea57124b6f19248429767dd5ca946b3"
   },
   {
     "name": "mm/st.css",
@@ -489,7 +489,7 @@
   },
   {
     "name": "mm/staff.js",
-    "sha256": "9fcad8ab70c63c30b7f38e09bd5ed74b3f73f74918620a04e9f8af06278a90e2"
+    "sha256": "c94782f73ed75d7560101c09c03c6735c73ccac493ed20e48e3772ec43fe3fc1"
   },
   {
     "name": "mm/student.js",
@@ -497,23 +497,23 @@
   },
   {
     "name": "mm/tc1.css",
-    "sha256": "5b4cdc3d51ddc59d31767f9e0ffd629c9ac9c828c158b5b8301068494cdb03d5"
+    "sha256": "0171b8dbfdc4ff1fc5a16543676b68fde312a26dd7509c8933be4320069223ae"
   },
   {
     "name": "mm/tc2.css",
-    "sha256": "fc63ce4a8961d499e786bf0b4bb8c8738d47db83a81497a25f0cbef51760e769"
+    "sha256": "0a6569acc6f186389fdf04c63925fa4ae8334429afd41400cf1b85f9997df6ec"
   },
   {
     "name": "mm/tc_counsel.js",
-    "sha256": "7ffe592fadb88b503c2c09ff1617f90bb389afd9eef10438e1ca4f4e1d98aa91"
+    "sha256": "ee43a1229e789109bc20e43fba154ea45314e6a18ef8a37fe8290da27627cc42"
   },
   {
     "name": "mm/tc_exam.js",
-    "sha256": "dc35c5929a95140998dcbfff779fd7e563dcf549af8ce455157feadf1d8126ff"
+    "sha256": "7cbd375ffb52eba6b7bf459c6c98708faea5f6b81b540e11b83e583596985522"
   },
   {
     "name": "mm/tc_exam_data.js",
-    "sha256": "a35e1fa61f14128c18788580b4268a73594f372704877053857ec61c6db2536f"
+    "sha256": "57acd52bfdc622e880855a3a13304a92cd2ac71734a3aadd00a288304f373b58"
   },
   {
     "name": "mm/tc_exam_intake.js",
@@ -521,19 +521,19 @@
   },
   {
     "name": "mm/tc_people.js",
-    "sha256": "d55b8d7dff93cb2afae4b2aaeedb222ed860f20e2d95c30450ddcfda5ffb694e"
+    "sha256": "b7ebcbb2c736b7c12588014bd5c9f0410835c21b614d25d6f46ceda1eb24d65e"
   },
   {
     "name": "mm/tc_phone.js",
-    "sha256": "f8bfe43317c4e183bb4a5c34048a1c6d02ca84d4fc733b0ea461a30bd841f9bd"
+    "sha256": "edd4d6e5f4b96d3f7910c2ceb62cb4ff151f12b743a42e8af2b264171631cfb1"
   },
   {
     "name": "mm/tc_recovery.js",
-    "sha256": "deb922b5c0071de19765bda834a777dd0fa050d86896b86b9e665979fb92f1c7"
+    "sha256": "72bb08dd9b9f413b25ef1e3306f5be6ed6908c062da0b465f07a7a221ebafb07"
   },
   {
     "name": "mm/tc_report.js",
-    "sha256": "e6b4ef6363c152336892a39ea29678b6716c8490a6b12916fde1f7a91ff72384"
+    "sha256": "54725d606dfbd18d6601bdfe654e59a3234a210092ef7b00cf733039f64bbea4"
   },
   {
     "name": "mm/tc_schedule.js",
@@ -545,7 +545,7 @@
   },
   {
     "name": "mm/tc_today.js",
-    "sha256": "438e49ca55d74175192d2aea79fe7c08ef2415d990c6a28e6a4ca5579bd219db"
+    "sha256": "8de525ebf7f80febe5d30bd9619c23ff3db6fd2a8c70bbb3f22e8bfffdebdaaf"
   },
   {
     "name": "mm/tc_videos.js",
@@ -553,7 +553,7 @@
   },
   {
     "name": "mm/v2.css",
-    "sha256": "5b53fc253cb3bcc6cd33d5690494bdcba9a39adfbb75b1b2934c4319eb441285"
+    "sha256": "cab644332b474d20d425276b9036ee906bb6ef733ba2fc9fc18001e910b6a0ed"
   },
   {
     "name": "mobile-ui.css",

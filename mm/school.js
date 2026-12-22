@@ -1,7 +1,7 @@
 // MM 학습실 개정판 셸 (2026-12-15): 설정·로그인·자동 로그인·가입·라우터·탭. 화면 내용은 student.js / staff.js.
 // 예전 모듈(book.js·papers.js·followup.js·accounts.js)이 쓰는 export 이름(esc·say·go·button·events·form·back·session·api·classroom·fileLink)은 그대로 둔다.
 import {studentScreen, leaveScreen, clearPrivate} from './student.js';
-import {staffScreen, leaveStaff} from './staff.js';
+import {staffScreen, leaveStaff, forgetStaff} from './staff.js';
 import {kstToday, daysUntil, ddayLabel, dateLabel, yearProgress} from './dday.js';
 // 페이지 확대·축소 막기(2026-12-19 원장 요청). iOS Safari는 user-scalable=no를 무시하므로 제스처를 직접 막는다. 전자책 쪽 확대는 자체 처리.
 for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, e => e.preventDefault(), {passive: false});
@@ -63,11 +63,11 @@ export function form(id, fn) {
 export const back = (to = 'home', label = '뒤로') => '<a class="back" href="#' + esc(to) + '">‹ ' + esc(label) + '</a>';
 export const session = () => sb;
 export const who = () => ({role, me});
+// 강사 화면은 둘: 휴대폰과 PC. 태블릿은 PC와 같은 화면을 쓴다(2026-12-22 원장 요청).
+// 손가락으로 쓰는 기기는 기기 자체의 짧은 변으로 가른다: 휴대폰을 눕혀도 휴대폰, 태블릿에서 자판이 올라와도 그대로.
 export function layout() {
-  const w = innerWidth, coarse = matchMedia('(pointer: coarse)').matches;
-  if (w < 700) return 'phone';
-  if (coarse && w < 1400) return 'tablet';
-  return 'pc';
+  const touch = matchMedia('(pointer: coarse)').matches;
+  return innerWidth < 600 || (touch && Math.min(screen.width, screen.height) < 600) ? 'phone' : 'pc';
 }
 export async function api(op, body = {}, fn = 'mm-school') {
   const {data} = await sb.auth.getSession();
@@ -137,7 +137,7 @@ async function identify() {
   try { me = await rpc('mm_staff_accounts', 'me'); } catch { me = {id: data.session.user.id, name: r.data.name || '', role: r.data.role, login: '', fresh: false}; }
 }
 export async function logout() {
-  try { clearPrivate(); } catch {}
+  try { clearPrivate(); forgetStaff(); } catch {}
   try { await sb.auth.signOut({scope: 'local'}); } catch {}
   for (const k of ['mm.pair', 'mm.sms', 'mm.shared']) sessionStorage.removeItem(k);
   role = ''; me = null; sb = client(); go('login');
@@ -291,8 +291,9 @@ function staffLogin() {
 const STUDENT_MENU = [['city', '도시'], ['exam', '시험'], ['books', '개념서'], ['study', '순공'], ['more', '더보기']];
 const STUDENT_PARENT = {home: 'city', omr: 'exam', result: 'exam', notes: 'exam', recovery: 'exam', book: 'books', rank: 'more', requests: 'more', schedule: 'more', nickname: 'more', report: 'more', videos: 'more'};
 const STAFF_PC = [['home', '오늘'], ['exam', '시험'], ['students', '학생'], ['counsel', '상담'], ['recovery', '리커버리'], ['report', '보고서'], ['schedule', '일정'], ['team', '계정']];
-const STAFF_PHONE = [['home', '제출'], ['rates', '정답률'], ['students', '학생'], ['study', '순공']];
+const STAFF_PHONE = [['home', '오늘'], ['rates', '시험'], ['students', '학생'], ['counsel', '상담'], ['more', '더보기']];
 const STAFF_PARENT = {publish: 'exam', assets: 'exam', videos: 'exam', today: 'home', requests: 'recovery'};
+const PHONE_PARENT = {requests: 'more', schedule: 'more', study: 'more', team: 'more'};
 
 function frame(page) {
   const lay = role === 'staff' ? layout() : 'phone', sec = page.split('/')[0];
@@ -307,11 +308,9 @@ function frame(page) {
       + STAFF_PC.map(([p, l]) => '<a href="#' + p + '"' + (p === on ? ' class="on" aria-current="page"' : '') + '>' + (p === 'team' && me?.role !== 'director' ? '내 계정' : l) + '</a>').join('')
       + '</nav><span class="pc-user">' + esc(me?.name || '') + ' · ' + (me?.role === 'director' ? '원장' : '강사') + ' <button type="button" class="link-s" id="out">로그아웃</button></span></header><main id="view"></main></div>';
   } else {
-    const on = STAFF_PARENT[sec] || sec, tablet = lay === 'tablet';
-    root.className = tablet ? 'tablet-root' : 'app-root';
-    root.innerHTML = tablet
-      ? '<div class="tablet fit"><header class="tablet-top"><span class="brand">MM 강사</span>' + STAFF_PHONE.map(([p, l]) => '<a href="#' + p + '"' + (p === on || (p === 'home' && on === 'rates') ? ' class="on"' : '') + '>' + (p === 'home' ? '제출 · 정답률' : l) + '</a>').filter((_, i) => i !== 1).join('') + '<span class="lab tablet-pc">출제·관리는 PC에서 <a class="link-s" href="#team">내 계정</a> <button type="button" class="link-s" id="out">로그아웃</button></span></header><main id="view"></main></div>'
-      : '<div class="app"><main id="view"></main><nav class="nav t">' + STAFF_PHONE.map(([p, l]) => '<a href="#' + p + '"' + (p === on ? ' class="on" aria-current="page"' : '') + '>' + l + '</a>').join('') + '<button type="button" class="nav-out" id="out">로그아웃</button></nav></div>';
+    const on = PHONE_PARENT[sec] || sec;
+    root.className = 'app-root';
+    root.innerHTML = '<div class="app"><main id="view"></main><nav class="nav t">' + STAFF_PHONE.map(([p, l]) => '<a href="#' + p + '"' + (p === on ? ' class="on" aria-current="page"' : '') + '>' + l + '</a>').join('') + '</nav></div>';
   }
   root.querySelector('#out')?.addEventListener('click', logout);
   lastLayout = lay;

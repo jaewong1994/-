@@ -49,11 +49,23 @@ export async function deliverFile(id, file) {
   if (up.error && !(String(up.error.statusCode) === '409' || up.error.error === 'Duplicate' || /already exists/i.test(up.error.message))) throw Error('PDF를 올리지 못했습니다. 다시 눌러 주세요.');
   await D.followup('deliver', {id, path: key});
 }
+function phoneRequests(rows, ready) {   // 휴대폰: 기다리는 요청만 위에, 보낸 것은 접어 둔다
+  const wait = rows.filter(r => !r.material), done = rows.filter(r => r.material).slice(0, 20), at = r => rows.indexOf(r);
+  const what = r => r.exam ? esc(r.title) : esc(r.title) + ' <span class="lab">' + esc(r.level) + ' ' + r.amount + '문항</span>';
+  return '<div class="x-ph"><header class="tp-hd"><h1 class="tp-h1">학생 요청 <span class="num">' + wait.length + '</span></h1></header>'
+    + (ready.length > 1 ? '<div class="ph-foot"><button type="button" class="tp-btn" data-do="sendall">올려 둔 리커버리 ' + ready.length + '건 모두 보내기</button></div>' : '')
+    + (wait.length ? wait.map(r => '<section class="ph-cls"><div class="row sp base"><b>' + esc(r.student || '') + ' <span class="lab">' + esc(r.group || '') + '</span></b><span class="lab">' + esc(D.when(r.sent)) + '</span></div><p class="ph-req">' + what(r)
+        + (r.exam ? '<br><span class="lab">학생 답 ' + esc(r.answer || '빈칸') + ' · 정답 ' + esc(D.answerText(r.format, r.key)) + (REASON[r.reason] ? ' · ' + REASON[r.reason] : '') + '</span>' : '') + (r.note ? '<br>' + esc(r.note) : '') + '</p>'
+        + '<div class="x-btns">' + (r.recovery ? '<button type="button" class="tp-btn" data-do="send:' + at(r) + '">' + r.n + '번 리커버리 보내기</button>' : '')
+        + '<form data-request="' + at(r) + '"><label class="tp-btn ol h46 x-a">PDF 골라 보내기<input type="file" accept="application/pdf,.pdf" hidden></label><button hidden></button></form></div></section>').join('') : '<section class="ph-cls"><p class="lab">기다리는 요청이 없습니다.</p></section>')
+    + (done.length ? '<details class="ph-done"><summary>보낸 것 <span class="num">' + done.length + '</span></summary>' + done.map(r => '<button type="button" class="ph-p" data-do="open:' + at(r) + '"><span class="ph-pn"><b>' + esc(r.student || '') + '</b> <span class="lab">' + esc(r.title) + '</span></span><span class="lab">' + esc(D.when(r.delivered)) + '</span></button>').join('') + '</details>' : '') + '</div>';
+}
 async function requests(view, ctx) {
   const rows = await D.followup('requests');
   if (!ctx.alive()) return;
   const pending = rows.filter(r => !r.material).length, ready = rows.filter(r => !r.material && r.recovery);
-  view.innerHTML = '<div class="x"><a class="back" href="#recovery">‹ 리커버리</a><div class="pc-title"><h1>학생 요청자료</h1><span class="sum">전달 전 <b class="' + (pending ? 'is-warn' : '') + '">' + pending + '</b> · 전체 ' + D.num(rows.length) + '</span>'
+  if (ctx.lay === 'phone') view.innerHTML = phoneRequests(rows, ready);
+  else view.innerHTML = '<div class="x"><a class="back" href="#recovery">‹ 리커버리</a><div class="pc-title"><h1>학생 요청자료</h1><span class="sum">전달 전 <b class="' + (pending ? 'is-warn' : '') + '">' + pending + '</b> · 전체 ' + D.num(rows.length) + '</span>'
     + '<span class="x-acts x-right">' + (ready.length > 1 ? '<button class="tb" data-do="sendall">올려 둔 리커버리 ' + ready.length + '건 모두 보내기</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
     + '<div class="x-body">' + (rows.length ? '<div class="wrap"><table class="t roomy"><thead><tr><th scope="col">학생</th><th scope="col">요청</th><th scope="col">학생 답 · 정답</th><th scope="col">이유 · 메모</th><th scope="col">요청한 때</th><th scope="col">상태</th><th scope="col">전달</th></tr></thead><tbody>'
       + rows.map((r, i) => '<tr><th scope="row">' + esc(r.student || '') + (r.group ? ' <span class="lab">' + esc(r.group) + '</span>' : '') + '</th>'
@@ -86,6 +98,7 @@ async function requests(view, ctx) {
     say(r.student + ' 학생에게 ' + (r.exam ? r.n + '번 ' : '') + 'PDF를 전달했습니다.', {undo: async () => { await D.followup('undeliver', {id: r.id}); navCounts(true); if (ctx.alive()) await requests(view, ctx); }});
     if (ctx.alive()) await requests(view, ctx);
   };
+  view.onchange = e => { if (ctx.lay === 'phone' && e.target.type === 'file' && e.target.files[0]) e.target.form.requestSubmit(); };
   view.onsubmit = async e => {
     const f = e.target.closest('form[data-request]'); if (!f) return;
     e.preventDefault();

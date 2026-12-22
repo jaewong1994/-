@@ -101,7 +101,7 @@
 .x-preview{display:flex;flex-direction:column;max-height:300px;overflow-y:auto}
 .x-preview .li{border-bottom:1px solid var(--line-soft)}
 
-/* ── 휴대폰·태블릿 ── */
+/* ── 휴대폰 ── */
 .x-ph{padding-bottom:16px}
 .x-sum{margin:0;padding:4px var(--pad-x) 14px;font-size:var(--fs-14)}
 .x-gap{margin-top:6px}
@@ -125,17 +125,6 @@
 .x-ph .rate-open .x-btns{margin-top:10px}
 .x-ph .li .x-w{margin-right:10px;font-size:var(--fs-12)}
 .x-ph .li .x-sc{width:34px;text-align:right}
-.x-tabs{padding:4px var(--pad-x) 12px}
-.x-tabs button{border:0;background:none;min-height:40px;padding:0 0 5px;font:400 14px var(--font);color:var(--mute);cursor:pointer}
-.x-tabs button.on{color:var(--ink);font-weight:700}
-.x-tab .pane{overflow-y:auto}
-.x-tab [data-exam].x-on{background:var(--wash)}
-.x-tab .tp-link,.x-tab .tp-blk{padding-left:24px;padding-right:24px}
-.x-tab .tp-hd,.x-tab .hd,.x-tab .sec{padding-left:24px;padding-right:24px}
-.x-tab .x-sum{padding-left:24px;padding-right:24px}
-.x-tab .rate-row.open{width:calc(100% + 48px);margin:0 -24px;padding:0 24px}
-.x-tab .rate-open{margin:0 -24px;padding-left:24px;padding-right:24px}
-.x-tab.panes{height:100%}
 .x-study{max-width:560px}
 
 /* ── 보고서 인쇄 ── */

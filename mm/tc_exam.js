@@ -44,6 +44,7 @@ async function ledger(view, pickId, ctx) {
       const j = st.list.intakes.find(x => x.id === id);
       if (j) IN.initChecked(j);
       draw(view, ctx);
+      D.reveal(view.querySelector('.pc-detail'));
     },
   };
   view.onclick = async e => {

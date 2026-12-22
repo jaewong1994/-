@@ -285,14 +285,3 @@ h1,h2{margin:0}
 .feed .at{width:52px;font:500 12px var(--mono);color:var(--mute)}
 .feed .nm{flex:1}
 .feed .nm small{font-size:var(--fs-12);color:var(--mute)}
-
-.tablet{width:1180px;height:820px;background:var(--bg);border-radius:var(--r-tablet);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--frame)} /* 시안 틀. 실제 기기에서는 .tablet.fit */
-.tablet.fit{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
-.tablet-top{display:flex;align-items:center;gap:26px;padding:14px 24px;border-bottom:1px solid var(--ink)}
-.tablet-top .brand{font-size:18px;font-weight:700}
-.tablet-top a{font-size:var(--fs-14);color:var(--mute);text-decoration:none;padding:4px 0}
-.tablet-top a.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
-.tablet-top .note{margin-left:auto;font-size:var(--fs-12);color:var(--mute)}
-.panes{display:flex;flex:1;min-height:0}
-.pane{flex:1 1 0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
-.pane-div{width:1px;background:var(--line)}

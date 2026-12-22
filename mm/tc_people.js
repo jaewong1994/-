@@ -1,6 +1,6 @@
 // 강사 A안 · 학생(#students): 명단·여러 명 추가·수정·휴원/퇴원/복귀·가입 신청 승인(반 지정)·반 개설·비밀번호 코드·로그인 끊기·전화 고치기·안내 쪽지.
 // 명단은 Edge roster(전화·닉네임·가입 여부, 재원만)와 mm_manage_accounts list(상태·revision, 전원)를 id로 합친다.
-// PC = 두 단(왼쪽 명단, 오른쪽 자세히), 휴대폰·태블릿 = 한 단(줄을 누르면 자세히 화면으로 바뀐다).
+// PC·태블릿 = 두 단(왼쪽 명단, 오른쪽 자세히), 휴대폰 = 한 단(줄을 누르면 자세히 화면으로 바뀐다).
 import {esc, say, events, api, rpc, session, ask} from './school.js';
 
 const STATUS = {active: '재원', paused: '휴원', withdrawn: '퇴원'};
@@ -210,7 +210,7 @@ export async function render(view, page, ctx) {
       + tb(STATUS[S.confirm] + ' 처리', 'status:' + S.confirm, 'h40') + tb('취소', 'ask:', 'ghost h40') + '</div></div>';
     else h += row('상태', STATUS[p.status], on ? tb('휴원', 'ask:paused', 'ghost') + tb('퇴원', 'ask:withdrawn', 'ghost') : tb('복귀', 'status:active') + (p.status === 'paused' ? tb('퇴원', 'ask:withdrawn', 'ghost') : tb('휴원', 'status:paused', 'ghost')));
     h += '</div>';
-    if (pc) h += '<p class="lab"><a class="link-s" href="#counsel/' + esc(p.id) + '">시험·오답 기록 보기 ›</a></p>';
+    if (on) h += '<p class="p2-do"><a class="tb ghost h40 p2-a" href="#counsel/' + esc(p.id) + '">상담 · 학습 기록</a></p>';
     return h;
   }
 

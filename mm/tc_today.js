@@ -3,6 +3,7 @@ import {esc, classroom, session, academyEvents} from './school.js';
 import {kstToday, daysUntil, ddayLabel, dateLabel} from './dday.js';
 import * as D from './tc_exam_data.js';
 import * as IN from './tc_exam_intake.js';
+import {counsel, dueToday, points} from './tc_counsel.js';
 
 let timer = null;
 export function leave() { clearInterval(timer); timer = null; }
@@ -14,11 +15,11 @@ export async function render(view, page, ctx) {
 }
 
 async function show(view, ctx) {
-  const [base, jobs, health, events, requests] = await Promise.all([
+  const [base, jobs, health, events, requests, people] = await Promise.all([
     D.loadBase(), classroom('print-jobs').catch(() => []), session().rpc('mm_station_status').then(r => r.data).catch(() => null),
-    academyEvents(), D.followup('requests').catch(() => []),
+    academyEvents(), D.followup('requests').catch(() => []), counsel('overview').then(r => r.students).catch(() => []),
   ]);
-  const latest = D.latestByClass(base.exams).slice(0, 12);
+  const due = dueToday(people), latest = D.latestByClass(base.exams).slice(0, 12);
   const results = (await Promise.all(latest.map(x => D.loadResult(x, base).catch(() => null)))).filter(Boolean);
   if (!ctx.alive()) return;
   const day = D.today(), split = latest.some(x => !x.mine), todays = results.filter(r => r.day === day);
@@ -58,6 +59,8 @@ async function show(view, ctx) {
     + (pick ? '<section><div class="sec-hd"><h2 class="h2">' + esc(pick.title) + ' · 문항별 정답률</h2><span class="lab">' + esc(pick.group) + ' · 낸 학생 ' + pick.takers + '명 · 평균 ' + pick.average + '</span></div>'
       + bars + '<p class="x-acts"><a class="tb ghost" href="#exam/' + esc(pick.id) + '">등수·틀린 학생·문항 자료</a></p></section>' : '')
     + '</div><div class="pc-side">'
+    + (due.length ? '<section><h2 class="h2">오늘 상담 ' + due.length + '</h2>' + due.slice(0, 6).map(s => '<a class="li h34 cs-due" href="#counsel/' + esc(s.id) + '"><b class="grow">' + esc(s.name) + '</b><span class="lab">' + esc(points(s)[0]?.t || '') + '</span></a>').join('')
+      + (due.length > 6 ? '<p class="x-acts"><a class="tb ghost" href="#counsel">상담</a></p>' : '') + '</section>' : '')
     + '<section><h2 class="h2">가입 요청 ' + waiting.length + '</h2>' + (waiting.length
       ? waiting.slice(0, 6).map(q => '<div class="li h34"><span class="grow">' + esc(q.name) + '</span><span class="num lab">' + esc(String(q.id).slice(0, 4) + ' ' + String(q.id).slice(4)) + '</span></div>').join('')
         + '<p class="x-acts"><a class="tb" href="#students">학생 화면에서 승인</a></p>'
