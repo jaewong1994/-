@@ -4,6 +4,7 @@ import {esc, say, go, session, classroom, form, ask, navCounts} from './school.j
 import {deliverFile} from './tc_recovery.js';
 import * as D from './tc_exam_data.js';
 import * as IN from './tc_exam_intake.js';
+import {tags, seg} from './tc_insight.js';
 
 let timer = null, st = null;
 export function leave() { clearInterval(timer); timer = null; }
@@ -12,6 +13,7 @@ export async function render(view, page, ctx) {
   leave();
   const [sec, a, b] = page.split('/');
   if (sec === 'publish') return publish(view, ctx);
+  if (sec === 'exam' && a && b === 'tags') return tags(view, a, ctx, say);
   if ((sec === 'assets' || sec === 'exam') && a && a !== 'intake') return result(view, a, ctx, sec === 'assets');
   return ledger(view, a === 'intake' ? b : null, ctx);
 }
@@ -135,12 +137,20 @@ function draw(view, ctx) {
 
 /* ───────── 결과: 등수·닉네임 순위·문항 정답률·틀린 학생·안 낸 학생 + 문항별 손풀이·리커버리 ───────── */
 async function result(view, id, ctx, toAssets) {
-  let r, base, asks = [];
-  const v = {st: '', sort: 'rank', dir: 1, q: 0};
-  const pull = async () => { base = await D.loadBase(); [r, asks] = await Promise.all([D.loadResult(id, base), D.followup('requests').catch(() => [])]); asks = asks.filter(x => x.exam === id); };
+  let r, base, asks = [], sib = [];
+  const v = {st: '', sort: 'rank', dir: 1, q: 0, all: false};
+  const pull = async () => { base = await D.loadBase(); [r, asks] = await Promise.all([D.loadResult(id, base), D.followup('requests').catch(() => [])]);
+    // 같은 접수에서 여러 반에 나간 시험: 반을 바꿔 보거나 한 표로 모아 본다
+    const me = base.exams.find(x => x.id === id); sib = me ? base.exams.filter(x => x.owner === me.owner && (x.id === id || (me.intake ? x.intake === me.intake : x.title === me.title && x.count === me.count && x.day === me.day))).sort((a, b) => a.group.localeCompare(b.group, 'ko')) : [];
+    if (new Set(sib.map(x => x.group)).size < sib.length) sib = [];
+    const ids = new Set(v.all ? sib.map(x => x.id) : [id]); asks = asks.filter(x => ids.has(x.exam));
+    if (v.all) { const R = await Promise.all(sib.map(x => x.id === id ? r : D.loadResult(x, base))), one = r;
+      r = D.grade(id, {title: one.title, group: sib.map(x => x.group).join(' · '), students: R.flatMap(x => x.students)}, one.hasAssets ? {items: one.items, mine: one.mine, owner: one.owner} : null, null, me);
+      r.missing = R.flatMap(x => x.missing); r.known = R.every(x => x.known); }
+  };
   try { await pull(); } catch { if (!ctx.alive()) return; view.innerHTML = '<div class="x"><a class="back" href="#exam">‹ 시험</a><p class="x-p">이 시험을 열 수 없습니다. 시험 목록에서 다시 고르세요.</p></div>'; return; }
   if (!ctx.alive()) return;
-  const paint = () => { view.innerHTML = resultHtml(r, asks, v); };
+  const paint = () => { view.innerHTML = resultHtml(r, asks, v, sib.length > 1 ? seg([['*', '전체'], ...sib.map(x => [x.id, x.group])], v.all ? '*' : id, 'cls') : '', id); };
   const regrid = () => { const g = view.querySelector('#x-grid'); if (g) g.outerHTML = gridHtml(r, asks, v); const h = view.querySelector('#x-heat'); if (h) h.outerHTML = heatHtml(r, v); const s = view.querySelector('#x-st'); if (s) s.value = v.st; };
   paint();
   if (toAssets) view.querySelector('#x-items')?.scrollIntoView({block: 'start'});
@@ -151,7 +161,8 @@ async function result(view, id, ctx, toAssets) {
     const [op, ...rest] = b.dataset.do.split(':');
     b.disabled = true;
     try {
-      if (op === 'open') await D.openFile(rest.join(':'));
+      if (op === 'cls') { if (rest[0] === '*') { v.all = true; v.st = ''; v.q = 0; await again(); } else if (rest[0] !== id) go('exam/' + rest[0]); else if (v.all) { v.all = false; await again(); } }
+      else if (op === 'open') await D.openFile(rest.join(':'));
       else if (op === 'sort') { const k = rest[0]; v.dir = v.sort === k ? -v.dir : (k === 'score' ? -1 : 1); v.sort = k; regrid(); }
       else if (op === 'st') { v.st = rest[0]; v.q = 0; regrid(); view.querySelector('#x-grid')?.scrollIntoView({block: 'nearest'}); }
       else if (op === 'heat') { const q = Number(rest[0]); v.q = v.q === q ? 0 : q; regrid(); }
@@ -232,7 +243,7 @@ function reqHtml(r, asks) {
       : '<span class="bd ask">요청 대기</span><span class="x-acts">' + (q.recovery ? '<button type="button" class="tb" data-do="send:' + q.id + '">' + q.n + '번 리커버리 보내기</button>' : '')
         + '<form data-request="' + q.id + '"><input type="file" accept="application/pdf,.pdf" required aria-label="' + esc(q.student || '') + ' 학생에게 보낼 PDF"><button class="tb ghost">PDF 보내기</button></form></span>') + '</li>').join('') + '</ul>';
 }
-function resultHtml(r, asks = [], v = {st: '', sort: 'rank', dir: 1, q: 0}) {
+function resultHtml(r, asks = [], v = {st: '', sort: 'rank', dir: 1, q: 0}, pickClass, id) {
   const has = k => r.items.filter(i => i[k]).length, scores = r.students.map(s => s.score);
   const peak = Math.max(1, ...r.bins), jobs = r.students.filter(s => s.wrong.length && !s.printed).length;
   const sum = [esc(r.group), r.teacher && !r.mine ? esc(r.teacher) : '', r.day ? esc(D.dayShort(r.day)) : '',
@@ -248,10 +259,10 @@ function resultHtml(r, asks = [], v = {st: '', sort: 'rank', dir: 1, q: 0}) {
     + '<td>' + (s.wrong.length ? (s.printed ? '출력함' : '<span class="is-warn">출력 대기</span>') : '—') + '</td></tr>').join('');
   return '<div class="x"><a class="back" href="#exam">‹ 시험</a>'
     + '<div class="pc-title"><h1>' + esc(r.title) + '</h1><span class="sum">' + sum + '</span>'
-    + '<span class="x-acts x-right">' + (r.owner ? '<button class="tb ghost" data-do="paper">시험지 PDF</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
+    + '<span class="x-acts x-right"><a class="tb ghost" href="#exam/' + esc(id) + '/tags">문항 태그</a>' + (r.owner ? '<button class="tb ghost" data-do="paper">시험지 PDF</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
     + kpiHtml(r, asks, jobs)
     + '<div class="pc-body"><div class="pc-main">'
-    + '<section><h2 class="h2">학생별 결과</h2><div class="x-tools"><select id="x-st" aria-label="상태로 거르기"><option value="">상태 전체</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (v.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
+    + '<section><h2 class="h2">학생별 결과</h2><div class="x-tools">' + pickClass + '<select id="x-st" aria-label="상태로 거르기"><option value="">상태 전체</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (v.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
       + '<span class="lab">열 제목을 누르면 정렬 · ✕ = 틀린 문항 · 같은 점수는 같은 등수 · 학생 화면에는 닉네임만 보입니다</span></div>' + gridHtml(r, asks, v) + '</section>'
     + '<section><h2 class="h2">문항별 정답률 <span class="lab">진할수록 많이 틀림 · 누르면 그 문항을 틀린 학생만</span></h2>' + heatHtml(r, v) + '</section>'
     + '<section id="x-asks"><h2 class="h2">문항 리커버리 요청 ' + asks.filter(q => !q.material).length + '</h2>' + reqHtml(r, asks) + '</section>'
@@ -304,7 +315,7 @@ async function upload(view, groups) {
     if (r.error) throw Error('올리지 못한 파일 · ' + n + ' · 연결을 확인하고 다시 눌러 주세요.');
   }
   await classroom('publish', {id, title, group: audience.name, audienceStaff: audience.staff, solutions: !!pack.solutions,
-    items: pack.items.map(q => ({format: q.format, answer: String(q.answer), points: q.points, subject: q.subject, chapter: q.chapter, unit: q.unit, type: q.type, level: q.level, original: q.phone ? {...q.original, phone: true} : q.original, recoverySplit: q.recoverySplit || 1, ...(/^[0-9a-f]{8,64}$/.test(q.textHash || '') ? {textHash: q.textHash} : {}),
+    items: pack.items.map(q => ({format: q.format, answer: String(q.answer), points: q.points, subject: q.subject, chapter: q.chapter, unit: q.unit, type: q.type, level: q.level, ...(q.axes ? {axes: q.axes} : {}), ...(q.traps ? {traps: q.traps} : {}), original: q.phone ? {...q.original, phone: true} : q.original, recoverySplit: q.recoverySplit || 1, ...(/^[0-9a-f]{8,64}$/.test(q.textHash || '') ? {textHash: q.textHash} : {}),
       ...(Array.isArray(q.gilnun) && q.gilnun.length ? {gilnun: q.gilnun.slice(0, 6).map(String)} : {})}))});   // 길눈 개념 id: 틀린 문항 개념 일괄 담기
   say('시험을 등록했습니다. 학생 시험 목록에 보입니다.'); go('exam/' + id);
 }

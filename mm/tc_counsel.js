@@ -2,6 +2,7 @@
 // 서버: mm_counsel overview(명단과 살펴볼 점) · student(한 명) · save(상담 기록·성적·목표) · done · confirm(학부모 신청) · remove.
 import {esc, say, ask, events, rpc} from './school.js';
 import {kstToday, daysUntil, dateLabel} from './dday.js';
+import {weakness} from './tc_insight.js';
 
 export const counsel = (op, data = {}) => rpc('mm_counsel', op, data);
 const uniq = a => [...new Set(a)].sort((x, y) => x.localeCompare(y, 'ko'));
@@ -127,7 +128,7 @@ export async function render(view, page, ctx) {
     if (asked) h += askBox(asked);
     if (plan && mode !== 'talk') h += '<div class="cs-plan"><div>' + (plan.todo ? '<b>' + esc(plan.todo) + '</b>' : '') + '<span class="lab">' + esc(md(plan.day)) + ' 상담' + (plan.next ? ' · 다음 상담 ' + esc(md(plan.next)) : '') + '</span></div>' + tb('했음', 'done:' + plan.id, 'ghost h40') + '</div>';
     if (mode === 'talk' && !edit) h += talkForm();
-    h += '<div class="cs-body">';
+    h += '<div id="cs-weak"></div><div class="cs-body">';
     h += '<div class="cs-wide">' + sec('상담 기록 ' + num(talks.length), talks.length ? '<ol class="cs-log">' + talks.map(t => edit?.id === t.id && mode === 'talk' ? '<li class="cs-ed">' + talkForm() + '</li>'
       : '<li><div class="cs-loghd"><b class="num">' + esc(md(t.day)) + '</b><span>' + esc(t.who) + '</span><span class="lab">' + esc(t.by || '') + '</span>' + (t.mine ? '<span class="cs-lacts"><button type="button" class="x-link" data-do="edit:' + esc(t.id) + '">고치기</button><button type="button" class="x-link" data-do="remove:' + esc(t.id) + '">지우기</button></span>' : '') + '</div><p>' + esc(t.body) + '</p>'
         + (t.todo || t.next ? '<p class="cs-todo' + (t.done ? ' ok' : '') + '">' + esc([t.todo, t.next ? '다음 상담 ' + md(t.next) : ''].filter(Boolean).join(' · ')) + (t.done ? ' <span class="is-ok">했음</span>' : '') + '</p>' : '') + '</li>').join('') + '</ol>' : '<p class="lab">없음</p>') + '</div>';
@@ -138,7 +139,7 @@ export async function render(view, page, ctx) {
       mode === 'score' ? '' : '<button type="button" class="x-link" data-do="score">성적 추가</button>');
     h += sec('요청·스크랩', one.asks.map(a => '<div class="cs-kv"><span class="num lab">' + esc(md(new Date(Date.parse(a.sent) + 324e5).toISOString().slice(0, 10))) + '</span><b>' + esc(a.title) + '</b><span class="lab">' + esc(a.note || WHY[a.reason] || '') + '</span>' + (a.done ? '<span class="is-ok">보냄</span>' : '<span class="is-warn">대기</span>') + '</div>').join('')
       + (one.clips.length ? '<p class="cs-clips">' + one.clips.map(esc).join(' · ') + '</p>' : '') || '<p class="lab">없음</p>');
-    box.innerHTML = h + '</div>';
+    box.innerHTML = h + '</div>'; $('#cs-weak').replaceWith(weak);
     const f = $('#cs-form'); if (!f) return;
     f.oninput = () => drafts.set(key(), Object.fromEntries(new FormData(f)));
     f.onsubmit = async e => {
@@ -154,8 +155,10 @@ export async function render(view, page, ctx) {
   async function again() { await Promise.all([load(), pull()]); if (alive()) { drawList(); drawOne(); } }
   function open(m, e = null) { mode = m; edit = e; drawOne(); const f = $('#cs-form'); f?.scrollIntoView({block: 'nearest'}); (f?.querySelector('textarea') || f?.querySelector('input:not([type=date]):not([type=radio])'))?.focus({preventScroll: true}); }
 
+  const weak = document.createElement('div'); weak.className = 'in-weak'; weak.id = 'cs-weak';
+  const weakActions = sel && list.some(s => s.id === sel) ? weakness(weak, sel, {say, alive, write: d => { document.body.classList.remove('in-with'); drafts.set(sel + ':talk', {...drafts.get(sel + ':talk'), ...d}); open('talk'); }}) : {};
   events(view, {
-    tab: k => { tab = k; drawList(); },
+    ...weakActions, tab: k => { tab = k; drawList(); },
     write: () => open('talk'), score: () => open('score'), goal: () => open('goal'),
     edit: id => { const e = one.log.find(x => x.id === id); open(e.kind, e); },
     close: () => { drafts.delete(key()); mode = edit = null; drawOne(); },

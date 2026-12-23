@@ -296,6 +296,7 @@ const STAFF_PARENT = {publish: 'exam', assets: 'exam', videos: 'exam', today: 'h
 const PHONE_PARENT = {requests: 'more', schedule: 'more', study: 'more', team: 'more'};
 
 function frame(page) {
+  document.body.classList.remove('in-with');
   const lay = role === 'staff' ? layout() : 'phone', sec = page.split('/')[0];
   if (role === 'student') {
     const on = STUDENT_PARENT[sec] || sec, dark = page === 'study/black';
@@ -348,18 +349,24 @@ async function render() {
 let countAt = 0, counts = null;
 export function navCounts(force = false) {
   const paint = () => {
-    const a = root.querySelector('.pc-nav a[href="#recovery"]'); if (!a || !counts) return;
-    a.querySelector('.nav-cnt')?.remove();
-    const n = counts.ask || counts.print; if (!n) return;
-    const s = document.createElement('span'); s.className = 'nav-cnt' + (counts.ask ? ' hot' : ''); s.textContent = n;
-    s.title = (counts.ask ? '학생 요청 대기 ' + counts.ask + '건' : '') + (counts.ask && counts.print ? ' · ' : '') + (counts.print ? '출력 대기 ' + counts.print + '명' : '');
-    a.append(s);
+    if (!counts) return;
+    const put = (page, n, hot, L) => {
+      const a = root.querySelector('.pc-nav a[href="#' + page + '"]'); if (!a) return;
+      a.querySelector('.nav-cnt')?.remove(); if (!n) return;
+      const s = document.createElement('span'); s.className = 'nav-cnt' + (hot ? ' hot' : ''); s.textContent = n;
+      s.title = L.filter(([, c]) => c).map(([t, c, u]) => t + ' ' + c + u).join(' · '); a.append(s);
+    };
+    put('recovery', counts.ask || counts.print, counts.ask, [['학생 요청 대기', counts.ask, '건'], ['출력 대기', counts.print, '명']]);
+    put('exam', counts.intake + counts.tags, false, [['배정 전 시험', counts.intake, '개'], ['태그 확인할 시험', counts.tags, '개']]);
+    put('counsel', counts.due, false, [['오늘 상담', counts.due, '명']]);
   };
   paint();
   if (!root.querySelector('.pc-nav') || (!force && Date.now() - countAt < 30000)) return;
   countAt = Date.now();
-  Promise.all([sb.rpc('mm_followup', {op: 'requests', data: {}}), sb.rpc('mm_classroom', {op: 'print-jobs', data: {}})]).then(([a, b]) => {
-    counts = {ask: (a.data || []).filter(r => !r.material).length, print: Array.isArray(b.data) ? b.data.length : 0}; paint();
+  Promise.all([sb.rpc('mm_followup', {op: 'requests', data: {}}), sb.rpc('mm_classroom', {op: 'print-jobs', data: {}}), sb.rpc('mm_insight', {op: 'counts', data: {}}), sb.rpc('mm_counsel', {op: 'overview', data: {}})]).then(([a, b, c, d]) => {
+    const today = d.data?.today, now = v => v && v.slice(0, 10) <= today;
+    counts = {ask: (a.data || []).filter(r => !r.material).length, print: Array.isArray(b.data) ? b.data.length : 0, intake: c.data?.intake || 0, tags: c.data?.tags || 0,
+      due: (d.data?.students || []).filter(s => now(s.next) || (s.ask && (!s.ask.at || now(s.ask.at)))).length}; paint();
   }).catch(() => {});
 }
 let resizeTimer;

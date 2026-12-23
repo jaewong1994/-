@@ -5,6 +5,7 @@ import * as D from './tc_exam_data.js';
 import * as IN from './tc_exam_intake.js';
 import * as SH from './tc_sheets.js';
 import {counsel, dueToday, points} from './tc_counsel.js';
+import * as WK from './tc_insight.js';
 
 let timer = null;
 export function leave() { clearInterval(timer); timer = null; SH.leave(); }
@@ -16,9 +17,10 @@ export async function render(view, page, ctx) {
 }
 
 async function show(view, ctx) {
-  const [base, jobs, health, events, requests, people] = await Promise.all([
+  const [base, jobs, health, events, requests, people, weak] = await Promise.all([
     D.loadBase(), classroom('print-jobs').catch(() => []), session().rpc('mm_station_status').then(r => r.data).catch(() => null),
     academyEvents(), D.followup('requests').catch(() => []), counsel('overview').then(r => r.students).catch(() => []),
+    WK.insight('misses').then(WK.shape).catch(() => []),
   ]);
   const due = dueToday(people), latest = D.latestByClass(base.exams).slice(0, 12);
   const results = (await Promise.all(latest.map(x => D.loadResult(x, base).catch(() => null)))).filter(Boolean);
@@ -42,13 +44,14 @@ async function show(view, ctx) {
       + '<div class="vbars-x" style="grid-template-columns:repeat(' + pick.items.length + ',minmax(0,1fr))">' + pick.items.map(it => '<span>' + it.n + (pick.items.length > 12 ? '' : '번') + '</span>').join('') + '</div>' : '';
   const next = events.filter(e => e.day >= kstToday()).slice(0, 3);
 
+  const W = WK.home(weak);
   const took = todays.reduce((n, r) => n + r.takers, 0), all = todays.reduce((n, r) => n + r.takers + r.missing.length, 0);
   view.innerHTML = '<div class="x"><div class="pc-title"><h1>' + esc(D.todayLabel()) + '</h1></div><div id="sheets"></div>'
     + '<dl class="kpi-line"><div><dt>오늘 시험 제출</dt><dd>' + (todays.length ? took + '<small>/ ' + all + '</small>' : '–') + '</dd>' + (todays.length ? '' : '<a href="#exam">시험 보기</a>') + '</div>'
     + '<div><dt>아직 안 낸 학생</dt><dd class="' + (missing ? 'warn' : '') + '">' + missing + '<small>명</small></dd></div>'
     + '<div><dt>리커버리 출력 대기</dt><dd class="' + (jobs.length ? 'warn' : '') + '">' + jobs.length + '<small>명</small></dd>' + (jobs.length ? '<a href="#recovery">출력함</a>' : '') + '</div>'
     + '<div><dt>가입 요청</dt><dd class="' + (waiting.length ? 'warn' : '') + '">' + waiting.length + '<small>건</small></dd>' + (waiting.length ? '<a href="#students">학생 화면</a>' : '') + '</div></dl>'
-    + '<div class="pc-body"><div class="pc-main">'
+    + W.top + '<div class="pc-body"><div class="pc-main"><div class="in-home" id="in-home">' + W.body + '</div>'
     + (L.length ? '<section><h2 class="h2">세션에서 온 시험 — 정답·배점 대조 뒤 반 배정</h2><div class="wrap"><table class="t roomy"><thead><tr><th scope="col">시험</th><th scope="col">문항</th><th scope="col">정답 대조</th><th scope="col">들어옴</th><th scope="col">상태</th></tr></thead><tbody>'
       + L.map(j => '<tr><th scope="row"><a class="x-link" href="#exam/intake/' + esc(j.id) + '">' + esc(j.title) + '</a><div class="lab">' + esc(j.kind) + '</div></th><td>' + D.num(j.items.length) + '</td><td>' + IN.answerCell(j)
         + '</td><td>' + D.num(D.when(j.createdAt)) + '</td><td>' + IN.statusCell(j) + '</td></tr>').join('') + '</tbody></table></div></section>' : '')
@@ -73,5 +76,6 @@ async function show(view, ctx) {
       ? next.map(e => '<div class="li h34"><span class="num x-dd">' + esc(ddayLabel(daysUntil(e.day))) + '</span><span class="grow">' + esc(e.title) + (e.tentative ? ' <span class="lab">예정</span>' : '') + '</span><span class="lab">' + esc(dateLabel(e.day)) + '</span></div>').join('')
       : '<p class="lab">적어 둔 일정이 없습니다.</p>') + '<p class="x-acts"><a class="tb ghost" href="#schedule">일정</a></p></section>'
     + '</div></div></div>';
+  view.querySelector('#in-home').onclick = e => { const b = e.target.closest('[data-do^="ingroup:"]'); if (b) { WK.setGroup(b.dataset.do.slice(8)); view.querySelector('#in-home').innerHTML = WK.home(weak).body; } };
   SH.mount(view.querySelector('#sheets'), ctx, {pending: pendingAsk}).catch(() => {});
 }

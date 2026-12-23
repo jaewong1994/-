@@ -369,3 +369,5 @@
 .st-req-sheet .why{margin:0;padding:0;border:0}
 .st-req-sheet .why label{display:flex;align-items:center;gap:10px;min-height:44px}
 .st-req-sheet .why input{width:20px;height:20px;margin:0;accent-color:#C4500F}
+
+.st-min{display:flex;align-items:center;gap:8px;margin:14px 0 6px}.st-min input{width:72px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:16px var(--mono);text-align:right}.st-min-q{margin:12px 0 6px}
