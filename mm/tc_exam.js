@@ -294,16 +294,17 @@ async function upload(view, groups) {
     if (!q.original) throw Error((i + 1) + '번 문항의 원문 영역이 없습니다.');
     const rec = q.recovery_pdf || q.recovery;   // 리커버리는 나중에 결과 화면에서 문항별로 올려도 된다
     if (rec) parts.push(['r' + (i + 1) + '.pdf', rec]);
+    if (q.phone) parts.push(['q' + (i + 1) + '.png', q.phone]);   // 지면 폭 문항의 휴대폰 폭 그림(phone_items.py)
   }
   for (const [, n] of parts) if (!byName.has(n)) throw Error('폴더에 없는 파일 · ' + n);
   const id = await classroom('exam-id'), uid = await D.myId(), out = f.querySelector('output');
   for (const [i, [dest, n]] of parts.entries()) {
     out.textContent = (i + 1) + ' / ' + parts.length + ' 파일 올리는 중';
-    const r = await session().storage.from('mm-workbooks').upload(uid + '/' + id + '/' + dest, byName.get(n), {contentType: 'application/pdf', upsert: false});
+    const r = await session().storage.from('mm-workbooks').upload(uid + '/' + id + '/' + dest, byName.get(n), {contentType: dest.endsWith('.png') ? 'image/png' : 'application/pdf', upsert: false});
     if (r.error) throw Error('올리지 못한 파일 · ' + n + ' · 연결을 확인하고 다시 눌러 주세요.');
   }
   await classroom('publish', {id, title, group: audience.name, audienceStaff: audience.staff, solutions: !!pack.solutions,
-    items: pack.items.map(q => ({format: q.format, answer: String(q.answer), points: q.points, subject: q.subject, chapter: q.chapter, unit: q.unit, type: q.type, level: q.level, original: q.original, recoverySplit: q.recoverySplit || 1,
+    items: pack.items.map(q => ({format: q.format, answer: String(q.answer), points: q.points, subject: q.subject, chapter: q.chapter, unit: q.unit, type: q.type, level: q.level, original: q.phone ? {...q.original, phone: true} : q.original, recoverySplit: q.recoverySplit || 1, ...(/^[0-9a-f]{8,64}$/.test(q.textHash || '') ? {textHash: q.textHash} : {}),
       ...(Array.isArray(q.gilnun) && q.gilnun.length ? {gilnun: q.gilnun.slice(0, 6).map(String)} : {})}))});   // 길눈 개념 id: 틀린 문항 개념 일괄 담기
   say('시험을 등록했습니다. 학생 시험 목록에 보입니다.'); go('exam/' + id);
 }

@@ -392,3 +392,24 @@
 .lay-phone .cs-form{margin:0 calc(-1*var(--pad-x));border-width:1px 0}
 .lay-phone .x-link{min-height:44px;display:inline-flex;align-items:center}
 .lay-phone .cs-lacts .x-link,.lay-phone .sec-hd .x-link,.lay-phone .cs-goal .x-link{margin:-12px 0}
+
+/* 학습지 요청 묶음(2026-12-23): PC 오늘 · 학생 요청 */
+.sh{margin:0 0 22px;border:1px solid var(--line);border-top:2px solid var(--accent);background:#FFF}
+.sh-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 16px}
+.sh-top h2{flex:1 1 auto;margin:0;font-size:var(--fs-20,20px);font-weight:800}
+.sh-top h3{flex:1 1 auto;margin:0;font-size:var(--fs-15);font-weight:700}
+.sh-top .tb:not(.ghost){height:44px;padding:0 20px;font-size:var(--fs-15)}
+.sh-top.sub{border-top:1px solid var(--line);padding:10px 16px;background:var(--wash)}
+.sh-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,3fr) auto;gap:4px 16px;align-items:center;min-height:44px;padding:7px 16px;border-top:1px solid var(--line-soft);font-size:var(--fs-14);line-height:1.5}
+.sh-what{min-width:0;overflow-wrap:anywhere}
+.sh-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.sh .tb{white-space:nowrap}.sh a.tb,.sh label.tb{display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+.sh-u{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;border:0}.sh-u legend{padding:0 0 6px;font-weight:700;font-size:var(--fs-13)}
+.sh-u label{position:relative;cursor:pointer}.sh-u input{position:absolute;inset:0;opacity:0}
+.sh-u span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--mute);border-radius:var(--r-tpbtn)}
+.sh-u input:checked+span{background:var(--ink);border-color:var(--ink);color:#FFF}.sh-u input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.x-ph .sh{margin:0;border-width:2px 0 1px}
+.x-ph .sh-top,.x-ph .sh-row{padding-left:var(--pad-x);padding-right:var(--pad-x)}
+.x-ph .sh-top .tb:not(.ghost){width:100%;height:48px}
+.x-ph .sh-row{grid-template-columns:minmax(0,1fr)}.x-ph .sh-acts{justify-content:flex-start}.x-ph .sh-acts:empty{display:none}
+.x-ph .sh .tb.ghost{height:44px;display:inline-flex;align-items:center;padding:0 14px;font-size:var(--fs-14)}

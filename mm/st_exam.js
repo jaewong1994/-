@@ -3,6 +3,7 @@
 import {esc, say, go, button, events, classroom, fileLink} from './school.js';
 import {N, day, md, shown, nb, followup, total, head, empty} from './st_util.js';
 import {original, notebookPDF, saveBlob} from './st_papers.js';
+import {sheet, recoverSheet} from './st_request.js';
 
 const dots = list => list.join('·');
 const openFile = async (path, alive) => { const url = await fileLink(path); if (alive()) location.assign(url); };
@@ -62,14 +63,17 @@ export function omr(view, e, s) {
 /* ───────── 결과 ───────── */
 let showAll = '';
 export async function result(view, e, s, alive) {
-  const [b, marks, reqs] = await Promise.all([classroom('board', {exam: e.id}), nb('marks', {exam: e.id}).catch(() => null), followup('requests').catch(() => [])]);
+  const [b, marks, reqs, mineX] = await Promise.all([classroom('board', {exam: e.id}), nb('marks', {exam: e.id}).catch(() => null), followup('requests').catch(() => []), sheet('exam', {exam: e.id}).catch(() => null)]);
   const asked = new Map(reqs.filter(q => q.exam === e.id).map(q => [q.n, q]));
   if (!alive()) return;
   const wrong = new Set(e.wrong || []), n = e.items.length, mine = b.ranks.find(r => r.id === s.id);
   const tie = r => b.ranks.filter(x => x.rank === r.rank).length > 1 ? '공동 ' : '';
   const all = showAll === e.id || b.ranks.length <= 8, list = all ? b.ranks : b.ranks.filter((r, i) => i < 5 || r.id === s.id);
+  const info = new Map((mineX?.items || []).map(q => [q.n, q])), left = (e.wrong || []).filter(k => mineX && !info.get(k)?.recovery && !asked.has(k) && !e.corrected?.includes(k));
   const right = e.items.map((_, i) => i + 1).filter(k => !wrong.has(k));
   const tg = (k, kind, label) => '<button type="button" class="st-tg" data-do="mark:' + k + '-' + kind + '" aria-pressed="' + (marks?.[k] === kind) + '">' + label + '</button>';
+  const state = k => { const q = asked.get(k), f = info.get(k)?.recovery;
+    return f || q?.material ? '<div class="st-wr-s"><span class="lab">리커버리</span>' + button('바로 열기', 'file:' + k, 'st-tg') + '</div>' : q ? '<div class="st-wr-s"><span class="lab">선생님께 보냄</span></div>' : ''; };
   view.innerHTML = '<div class="board"><a class="back" href="#exam">‹ 시험</a><div class="row sp base st-gap"><span class="lab">광장 전광판</span><span class="lab">' + esc(day(e.stamp)) + ' · 응시 ' + N(b.ranks.length) + '명</span></div>'
     + '<h1 class="st-board-t">' + esc(e.title) + '</h1>'
     + list.map(r => '<div class="board-row' + (r.id === s.id ? ' me' : '') + '"><span class="k">' + r.rank + '</span><span class="nm">' + esc(r.nickname) + (r.id === s.id ? ' (나)' : '') + '</span>'
@@ -77,18 +81,19 @@ export async function result(view, e, s, alive) {
     + (all ? '' : '<button type="button" class="st-more-rank" data-do="all">전체 ' + b.ranks.length + '명 보기</button>') + '</div>'
     + '<section class="sec first"><div class="row base st-score"><span class="n-30">' + e.score + '</span><span class="lab">/ ' + N(total(e)) + '점</span><span class="grow"></span><span>' + tie(mine || {rank: e.rank}) + N(e.rank) + '위 / ' + N(b.ranks.length) + '</span></div>'
     + '<p class="lab">' + (wrong.size ? '시험을 내서 도시에 건물 1채가 들어섰어요.' : '전부 맞혔어요. 건물 1채와 주민 1명이 생겼어요.') + '</p></section>'
+    + (wrong.size ? '<section class="sec"><div class="sec-hd"><span class="sec-t">틀린 문항</span></div>'
+      + (b.items || []).map((r, i) => '<div class="st-wrong"><div class="li h44 last"><b class="num st-wn">' + r.n + '번</b><span class="lab grow">정답률 ' + N(b.rates[r.n - 1]) + '%</span>' + (marks ? tg(r.n, 'careless', '계산 실수') : '') + '<button type="button" class="st-tg" data-do="clip:' + r.n + '">개념서에 담기</button></div><canvas class="st-crop" data-i="' + i + '"></canvas>' + state(r.n) + '</div>').join('')
+      + (left.length ? '<button type="button" class="btn full st-act st-gap" data-do="left">' + dots(left) + '번 리커버리 요청</button>' : (e.wrong || []).some(k => asked.has(k)) ? '<a class="btn ol full st-a st-gap" href="#requests">보낸 요청 보기</a>' : '')
+      + '<button type="button" class="btn ol full st-gap" data-do="bulk">틀린 문항 개념 일괄 담기</button></section>' : '')
     + '<section class="sec"><div class="sec-hd"><span class="sec-t">문항별 · 반 정답률</span><span class="lab">' + (wrong.size ? '틀린 문항 ' + N(dots([...wrong])) + '번' : '전부 정답') + '</span></div>'
     + '<div class="items st-items">' + e.items.map((_, i) => '<div class="item' + (wrong.has(i + 1) ? ' bad' : '') + '"><span class="no">' + (i + 1) + '</span><span class="mk">' + (wrong.has(i + 1) ? '×' : '○') + '</span><span class="rt">' + (b.rates?.[i] ?? '') + '</span></div>').join('') + '</div></section>'
-    + (wrong.size ? '<section class="sec"><div class="sec-hd"><span class="sec-t">틀린 문항</span><span class="lab">모두 오답노트에 담겨요</span></div>'
-      + (b.items || []).map((r, i) => '<div class="st-wrong"><div class="li h44 last"><b class="num st-wn">' + r.n + '번</b><span class="lab grow">정답률 ' + N(b.rates[r.n - 1]) + '%</span>' + (marks ? tg(r.n, 'careless', '계산 실수') : '') + '<button type="button" class="st-tg" data-do="clip:' + r.n + '">개념서에 담기</button></div><canvas class="st-crop" data-i="' + i + '"></canvas></div>').join('')
-      + (marks ? '<p class="lab st-note">계산 실수로 표시하면 오답노트에서 빠져요. 다시 누르면 되돌려요.</p>' : '') + '<button type="button" class="btn ol full st-gap" data-do="bulk">틀린 문항 개념 일괄 담기</button></section>' : '')
     + (marks && right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">찍어서 맞힌 문항</span><span class="lab">누르면 오답노트에 담아요</span></div><div class="st-tgs">' + right.map(k => tg(k, 'guess', k + '번')).join('') + '</div></section>' : '')
     + (right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">맞힌 문항도 개념서에 담기</span><span class="lab">다시 볼 문항을 골라요</span></div><div class="st-tgs">' + right.map(k => '<button type="button" class="st-tg" data-do="clip:' + k + '">' + k + '번</button>').join('') + '</div></section>' : '')
-    + '<section class="sec"><div class="sec-hd"><span class="sec-t">문항별 리커버리 요청</span><span class="lab">비슷한 문제를 선생님께 받아요</span></div><div class="st-req">'
-      + e.items.map((_, i) => { const k = i + 1, q = asked.get(k);
+    + (right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">맞힌 문항 리커버리 요청</span></div><div class="st-req">'
+      + right.map(k => { const q = asked.get(k);
         return q ? (q.material ? '<button type="button" class="st-tg on" data-do="got:' + k + '">' + k + '번 받음</button>' : '<button type="button" class="st-tg on" data-do="undo:' + k + '" aria-label="' + k + '번 요청 취소">' + k + '번 요청함 ✕</button>')
           : '<button type="button" class="st-tg" data-do="req:' + k + '">' + k + '번</button>'; }).join('')
-      + '</div><p class="lab st-note">맞힌 문항도 요청할 수 있어요. 요청함을 누르면 취소돼요.</p></section>'
+      + '</div></section>' : '')
     + '<section class="sec"><div class="btn-pair">' + (wrong.size ? '<a class="btn dk st-a" href="#recovery/' + e.id + '">리커버리 ' + wrong.size + '문항</a>' : '') + '<a class="btn ol st-a" href="#notes">오답노트</a></div></section>';
   events(view, {
     all() { showAll = e.id; go('result/' + e.id); },
@@ -98,9 +103,11 @@ export async function result(view, e, s, alive) {
     async req(k) {
       const sent = await requestSheet(e, +k, wrong.has(+k)); if (!sent || !alive()) return;
       go('result/' + e.id);
-      say(k + '번 요청을 보냈어요. 선생님이 보내면 \'요청한 문제\'에서 열 수 있어요.', {err: false, label: '취소', undone: k + '번 요청을 취소했어요.', undo: async () => {
+      say(k + '번 요청을 보냈어요. ', {err: false, label: '취소', undone: k + '번 요청을 취소했어요.', undo: async () => {
         const q = (await followup('requests')).find(x => x.exam === e.id && x.n === +k && !x.material); if (q) await followup('cancel-item', {id: q.id}); if (alive()) go('result/' + e.id); }});
     },
+    async left() { if (await recoverSheet({exam: e.id, title: e.title, ns: left}, mineX.how) && alive()) go('result/' + e.id); },
+    async file(k) { await openFile(info.get(+k)?.recovery || asked.get(+k).material, alive); },
     async undo(k) { const q = asked.get(+k); await followup('cancel-item', {id: q.id}); say(k + '번 요청을 취소했어요.', {err: false}); go('result/' + e.id); },
     async got(k) { await openFile(asked.get(+k).material, alive); },
     async mark(v, btn) {
@@ -224,29 +231,4 @@ export async function notebook(view, alive) {
     async hide(i) { const r = all[+i]; await nb('hide', {exam: r.exam, n: r.n}); say(r.n + '번을 오답노트에서 뺐어요.'); go('notes'); },
     async pdf() { saveBlob(await notebookPDF(todo), 'MM-오답노트.pdf'); },
   });
-}
-
-/* ───────── 요청한 문제 ───────── */
-let stopWaiting;
-export function leaveRequests() { stopWaiting?.(); stopWaiting = null; }
-export async function requests(view, alive) {
-  leaveRequests();
-  const rows = await followup('requests'); if (!alive()) return;
-  view.innerHTML = head('요청한 문제', button('새로고침', 'refresh', 'link-s st-linkbtn'), 'more', '더보기')
-    + '<p class="lab st-sub">시험 결과에서 문항을 고르거나 길눈 전자책에서 스크랩한 개념으로 문제를 요청하면 선생님이 PDF로 보내 줘요.</p>'
-    + '<section class="sec first st-flush">' + (rows.map((r, i) => '<div class="li h52"><span class="grow st-two"><b>' + esc(r.title) + '</b><span class="lab">' + (r.exam ? '시험 문항 리커버리' : esc(r.level) + ' · ' + N(r.amount) + '문항') + ' · ' + (r.material ? '받음' : '요청 중') + '</span></span>'
-      + (r.material ? button('PDF 열기', 'open:' + i, 'st-tg') : '') + '</div>').join('') || empty('요청한 문제가 없어요. 길눈 전자책에서 개념을 스크랩한 뒤 요청할 수 있어요.')) + '</section>'
-    + '<section class="sec"><a class="btn ol md st-a" href="#book">길눈 전자책 열기</a></section>';
-  events(view, {refresh: () => go('requests'), async open(i) { await openFile(rows[i].material, alive); }});
-  if (rows.some(r => !r.material)) {   // 전달을 기다리는 동안 15초마다·돌아올 때마다 다시 본다
-    let checking = false;
-    const refresh = async () => {
-      if (checking || !alive() || document.hidden) return;
-      checking = true;
-      try { const fresh = await followup('requests'); if (alive() && JSON.stringify(fresh) !== JSON.stringify(rows)) go('requests'); } catch {} finally { checking = false; }
-    };
-    const tick = setInterval(refresh, 15000);
-    window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', refresh);
-    stopWaiting = () => { clearInterval(tick); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
-  }
 }

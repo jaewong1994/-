@@ -2,6 +2,7 @@
 // 태블릿은 PC와 같은 화면을 쓴다(tc_today·tc_exam). 출제·배정·보고서는 PC·태블릿에서 한다.
 import {esc, say, who, logout} from './school.js';
 import * as D from './tc_exam_data.js';
+import {load as sheetBoard, left} from './tc_sheets.js';
 import {counsel, dueToday} from './tc_counsel.js';
 
 let timer = null, st = {sel: null, open: null, tab: 'items'};
@@ -19,13 +20,13 @@ export async function render(view, page, ctx) {
 
 async function show(view, sec, ctx) {
   const rates = sec === 'rates';
-  const [base, asks, people] = await Promise.all([D.loadBase(), rates ? [] : D.followup('requests').catch(() => []), rates ? [] : counsel('overview').then(r => r.students).catch(() => [])]);
+  const [base, asks, people, sheets] = await Promise.all([D.loadBase(), rates ? [] : D.followup('requests').catch(() => []), rates ? [] : counsel('overview').then(r => r.students).catch(() => []), rates ? null : sheetBoard().then(left).catch(() => null)]);
   const latest = rates ? [] : D.latestByClass(base.exams).slice(0, 10);
   const want = rates ? base.exams.find(x => x.id === st.sel) || base.exams[0] : null;
   const results = (await Promise.all((rates ? (want ? [want] : []) : latest).map(x => D.loadResult(x, base).catch(() => null)))).filter(Boolean);
   if (!ctx.alive()) return;
   if (rates && results[0]) st.sel = results[0].id;
-  const cur = results[0], paint = () => { const y = scrollY; view.innerHTML = '<div class="x-ph">' + (rates ? examHtml(cur, base) : todayHtml(base, results, asks, people)) + '</div>'; scrollTo(0, y); };
+  const cur = results[0], paint = () => { const y = scrollY; view.innerHTML = '<div class="x-ph">' + (rates ? examHtml(cur, base) : todayHtml(base, results, asks, people, sheets)) + '</div>'; scrollTo(0, y); };
   paint();
   view.onclick = async e => {
     const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
@@ -41,10 +42,11 @@ async function show(view, sec, ctx) {
 }
 
 /* ───────── 오늘 ───────── */
-function todayHtml(base, board, asks, people) {
+function todayHtml(base, board, asks, people, sheets) {
   const ask = asks.filter(r => !r.material), join = base.roster.requests || [], due = dueToday(people), split = board.some(r => !r.mine);
   const names = L => esc(uniq(L).slice(0, 3).join(' · ')) + (uniq(L).length > 3 ? ' 외 ' + (uniq(L).length - 3) : '');
-  const todo = [[ask.length, '학생 요청', '건', 'requests', ask.map(r => r.student)], [due.length, '상담', '명', 'counsel', due.map(s => s.name)], [join.length, '가입 신청', '명', 'students', join.map(q => q.name)]]
+  const more = [sheets?.ready && '확인할 학습지 ' + sheets.ready + '명', sheets?.print && '출력할 학생 ' + sheets.print + '명'].filter(Boolean);
+  const todo = [[ask.length || more.length && (sheets.ready || sheets.print), '학생 요청', ask.length ? '건' : '명', 'requests', more.length ? more : ask.map(r => r.student)], [due.length, '상담', '명', 'counsel', due.map(s => s.name)], [join.length, '가입 신청', '명', 'students', join.map(q => q.name)]]
     .filter(t => t[0]).map(([n, label, unit, to, who]) => '<a class="ph-todo" href="#' + to + '"><span><b>' + label + '</b><span class="lab">' + names(who) + '</span></span><span class="ph-n"><span class="num">' + n + '</span>' + unit + '</span></a>').join('');
   return '<header class="tp-hd"><h1 class="tp-h1">' + esc(D.todayLabel()) + '</h1></header>' + (todo ? '<div class="ph-todos">' + todo + '</div>' : '')
     + (board.length ? board.map(r => {

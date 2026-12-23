@@ -1,9 +1,10 @@
 // 강사 PC · 리커버리. #recovery = 출력함(틀린 문항이 있고 아직 출력하지 않은 응시), #requests = 학생 요청자료 전달.
 import {esc, say, classroom, session, fileLink, navCounts} from './school.js';
 import * as D from './tc_exam_data.js';
+import * as SH from './tc_sheets.js';
 
 let timer = null;
-export function leave() { clearInterval(timer); timer = null; }
+export function leave() { clearInterval(timer); timer = null; SH.leave(); }
 
 export async function render(view, page, ctx) {
   leave();
@@ -51,8 +52,8 @@ export async function deliverFile(id, file) {
 }
 function phoneRequests(rows, ready) {   // 휴대폰: 기다리는 요청만 위에, 보낸 것은 접어 둔다
   const wait = rows.filter(r => !r.material), done = rows.filter(r => r.material).slice(0, 20), at = r => rows.indexOf(r);
-  const what = r => r.exam ? esc(r.title) : esc(r.title) + ' <span class="lab">' + esc(r.level) + ' ' + r.amount + '문항</span>';
-  return '<div class="x-ph"><header class="tp-hd"><h1 class="tp-h1">학생 요청 <span class="num">' + wait.length + '</span></h1></header>'
+  const what = r => r.exam ? esc(r.title) : r.title === '말로 쓴 요청' ? '<span class="lab">말로 쓴 요청</span>' : esc(r.title) + ' <span class="lab">' + esc(r.level) + ' ' + r.amount + '문항</span>';
+  return '<div class="x-ph"><header class="tp-hd"><h1 class="tp-h1">학생 요청 <span class="num">' + wait.length + '</span></h1></header><div id="sheets"></div>'
     + (ready.length > 1 ? '<div class="ph-foot"><button type="button" class="tp-btn" data-do="sendall">올려 둔 리커버리 ' + ready.length + '건 모두 보내기</button></div>' : '')
     + (wait.length ? wait.map(r => '<section class="ph-cls"><div class="row sp base"><b>' + esc(r.student || '') + ' <span class="lab">' + esc(r.group || '') + '</span></b><span class="lab">' + esc(D.when(r.sent)) + '</span></div><p class="ph-req">' + what(r)
         + (r.exam ? '<br><span class="lab">학생 답 ' + esc(r.answer || '빈칸') + ' · 정답 ' + esc(D.answerText(r.format, r.key)) + (REASON[r.reason] ? ' · ' + REASON[r.reason] : '') + '</span>' : '') + (r.note ? '<br>' + esc(r.note) : '') + '</p>'
@@ -61,23 +62,26 @@ function phoneRequests(rows, ready) {   // 휴대폰: 기다리는 요청만 위
     + (done.length ? '<details class="ph-done"><summary>보낸 것 <span class="num">' + done.length + '</span></summary>' + done.map(r => '<button type="button" class="ph-p" data-do="open:' + at(r) + '"><span class="ph-pn"><b>' + esc(r.student || '') + '</b> <span class="lab">' + esc(r.title) + '</span></span><span class="lab">' + esc(D.when(r.delivered)) + '</span></button>').join('') + '</details>' : '') + '</div>';
 }
 async function requests(view, ctx) {
-  const rows = await D.followup('requests');
+  const [list, board] = await Promise.all([D.followup('requests'), SH.load().catch(() => null)]);
   if (!ctx.alive()) return;
+  // 학습지 묶음이 맡은 요청은 '올려 둔 리커버리'로 세지 않는다(두 단추가 같은 요청을 보내지 않게)
+  const taken = SH.ids(board), rows = list.map(r => taken.has(r.id) ? {...r, recovery: null} : r);
   const pending = rows.filter(r => !r.material).length, ready = rows.filter(r => !r.material && r.recovery);
   if (ctx.lay === 'phone') view.innerHTML = phoneRequests(rows, ready);
   else view.innerHTML = '<div class="x"><a class="back" href="#recovery">‹ 리커버리</a><div class="pc-title"><h1>학생 요청자료</h1><span class="sum">전달 전 <b class="' + (pending ? 'is-warn' : '') + '">' + pending + '</b> · 전체 ' + D.num(rows.length) + '</span>'
-    + '<span class="x-acts x-right">' + (ready.length > 1 ? '<button class="tb" data-do="sendall">올려 둔 리커버리 ' + ready.length + '건 모두 보내기</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
+    + '<span class="x-acts x-right">' + (ready.length > 1 ? '<button class="tb" data-do="sendall">올려 둔 리커버리 ' + ready.length + '건 모두 보내기</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div><div id="sheets"></div>'
     + '<div class="x-body">' + (rows.length ? '<div class="wrap"><table class="t roomy"><thead><tr><th scope="col">학생</th><th scope="col">요청</th><th scope="col">학생 답 · 정답</th><th scope="col">이유 · 메모</th><th scope="col">요청한 때</th><th scope="col">상태</th><th scope="col">전달</th></tr></thead><tbody>'
       + rows.map((r, i) => '<tr><th scope="row">' + esc(r.student || '') + (r.group ? ' <span class="lab">' + esc(r.group) + '</span>' : '') + '</th>'
-        + '<td>' + (r.exam ? '<a class="x-link" href="#exam/' + esc(r.exam) + '">' + esc(r.title) + '</a>' : esc(r.title) + ' <span class="lab">개념 · ' + esc(r.level) + ' · ' + D.num(r.amount) + '문항</span>') + '</td>'
+        + '<td>' + (r.exam ? '<a class="x-link" href="#exam/' + esc(r.exam) + '">' + esc(r.title) + '</a>' : r.title === '말로 쓴 요청' ? '<span class="lab">말로 쓴 요청</span>' : esc(r.title) + ' <span class="lab">개념 · ' + esc(r.level) + ' · ' + D.num(r.amount) + '문항</span>') + '</td>'
         + '<td>' + (r.exam ? '<span class="num">' + esc(r.answer || '빈칸') + '</span> · <span class="num">' + esc(D.answerText(r.format, r.key)) + '</span>' + (r.wrong ? '' : ' <span class="lab is-ok">맞힘</span>') : '<span class="lab">—</span>') + '</td>'
-        + '<td>' + (r.exam ? esc(REASON[r.reason] || '') + (r.note ? '<div class="lab">' + esc(r.note) + '</div>' : '') : '<span class="lab">—</span>') + '</td>'
+        + '<td>' + (r.exam ? esc(REASON[r.reason] || '') + (r.note ? '<div class="lab">' + esc(r.note) + '</div>' : '') : r.note ? esc(r.note) : '<span class="lab">—</span>') + '</td>'
         + '<td>' + D.num(D.when(r.sent)) + '</td><td>' + (r.material ? '<span class="bd sent">전달 끝</span>' : '<span class="bd ask">요청 대기</span>') + '</td><td>'
         + (r.material ? '<button type="button" class="x-link" data-do="open:' + i + '">PDF 열기</button> <span class="lab">' + esc(D.when(r.delivered)) + ' 전달</span>'
           : (r.recovery ? '<button type="button" class="tb" data-do="send:' + i + '">' + r.n + '번 리커버리 보내기</button> ' : '')
             + '<form class="x-send" data-request="' + i + '"><input aria-label="' + esc(r.student || '') + ' 학생에게 전달할 PDF" type="file" accept="application/pdf,.pdf" required><button class="tb' + (r.recovery ? ' ghost' : '') + '">PDF 전달</button></form>') + '</td></tr>').join('')
       + '</tbody></table></div><p class="lab">시험 문항 요청은 학생이 시험 결과에서 문항을 골라 보낸 것이고, 개념 요청은 길눈에서 스크랩한 개념으로 보낸 것입니다. 보낸 뒤 2분 안에는 알림의 ‘되돌리기’로 취소할 수 있습니다. 25MB까지.</p>'
       : '<p class="lab">학생이 요청한 문제가 없습니다. 학생이 시험 결과에서 문항을 고르거나 길눈에서 문제를 요청하면 여기에 뜹니다.</p>') + '</div></div>';
+  SH.mount(view.querySelector('#sheets'), ctx, {changed: () => requests(view, ctx)}).catch(e => say(e.message));
   view.onclick = async e => {
     const b = e.target.closest('[data-do]'); if (!b) return;
     try {
@@ -98,7 +102,7 @@ async function requests(view, ctx) {
     say(r.student + ' 학생에게 ' + (r.exam ? r.n + '번 ' : '') + 'PDF를 전달했습니다.', {undo: async () => { await D.followup('undeliver', {id: r.id}); navCounts(true); if (ctx.alive()) await requests(view, ctx); }});
     if (ctx.alive()) await requests(view, ctx);
   };
-  view.onchange = e => { if (ctx.lay === 'phone' && e.target.type === 'file' && e.target.files[0]) e.target.form.requestSubmit(); };
+  view.onchange = e => { if (ctx.lay === 'phone' && e.target.type === 'file' && e.target.form && e.target.files[0]) e.target.form.requestSubmit(); };
   view.onsubmit = async e => {
     const f = e.target.closest('form[data-request]'); if (!f) return;
     e.preventDefault();
