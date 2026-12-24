@@ -371,3 +371,23 @@
 .st-req-sheet .why input{width:20px;height:20px;margin:0;accent-color:#C4500F}
 
 .st-min{display:flex;align-items:center;gap:8px;margin:14px 0 6px}.st-min input{width:72px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:16px var(--mono);text-align:right}.st-min-q{margin:12px 0 6px}
+
+/* 수업영상 문제 따라가기: 휴대폰은 영상을 위에 붙여 두고 그 아래 문제, 넓은 화면은 옆에 문제 */
+main:has(.vg){overflow:visible}
+.vg-v{position:sticky;top:0;z-index:4;background:var(--bg)}
+.vg-n{position:relative;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:4px var(--pad-x);border-bottom:1px solid var(--line)}
+.vg-n button{flex:0 0 44px;height:44px;border:0;border-radius:22px;background:none;color:var(--mute);font-size:14px}
+.vg-n button.on{background:var(--ink);color:#FFF}
+.vg-p{padding:16px var(--pad-x) 20px;min-height:170px}
+.vg-p h2{margin:0 0 12px;font:400 17px/1.35 var(--head);display:flex;gap:10px;align-items:baseline}
+.vg-p h2 .num{font-size:20px;color:var(--accent)}
+.vg-p img{display:block;width:100%;margin-left:-4px;max-width:560px;mix-blend-mode:multiply}
+.vg-l{border-top:1px solid var(--line)}
+.vg-l .li{width:100%;padding-inline:var(--pad-x)}.vg-l .li.on{font-weight:700}.vg-l .li.on .num{color:var(--accent)}
+.vg-x{margin:0;padding:12px var(--pad-x) 24px}
+@media(min-width:900px){
+  .app:has(.vg){max-width:1180px}
+  .vg{display:grid;grid-template-columns:minmax(0,1fr) 390px;column-gap:28px;padding:0 var(--pad-x);align-items:start;grid-template-rows:auto auto 1fr}
+  .vg-v{grid-column:1;grid-row:1/4}.vg-n{padding-inline:0;border:0;flex-wrap:wrap}
+  .vg-p{grid-column:2;padding:0 0 18px;min-height:210px}.vg-l{grid-column:2}.vg-l .li{padding-inline:0}.vg-x{grid-column:2;padding-inline:0}
+}

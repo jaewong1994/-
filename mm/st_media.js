@@ -152,18 +152,20 @@ function openApi() {
   });
   return youtubeApi;
 }
-function player(view, video, alive) {
+function player(view, video, alive, tick) {
   const iframe = view.querySelector('iframe'), out = view.querySelector('[data-external]');
   iframe.src = embed(video.youtube); out.href = watch(video.youtube);
   let pl, ready = false, start = 0, jumped = false;
   openApi().then(yt => {
     if (!alive() || !iframe.isConnected) return;
+    if (tick) { const t = setInterval(() => { if (!alive() || !iframe.isConnected) return clearInterval(t); if (ready && pl.getCurrentTime) tick(pl.getCurrentTime()); }, 400); }
     pl = new yt.Player(iframe, {events: {onReady() { ready = true; if (jumped && alive()) { pl.seekTo(start, true); pl.playVideo(); } }, onError() { ready = false; }}});
   }).catch(() => {});
   view.querySelector('[data-chapters]').onclick = e => {
     const b = e.target.closest('[data-seconds]'); if (!b) return;
     start = Number(b.dataset.seconds); jumped = true; out.href = watch(video.youtube, start);
     for (const x of view.querySelectorAll('[data-seconds]')) { x.setAttribute('aria-pressed', String(x === b)); x.classList.toggle('on', x === b); }
+    tick?.(start, true);
     if (ready && pl) { pl.seekTo(start, true); pl.playVideo(); } else iframe.src = embed(video.youtube, start) + '&autoplay=1';
   };
 }
@@ -178,10 +180,34 @@ export async function videos(view, path, alive) {
   }
   const v = data.videos.find(x => x.id === id);
   if (!v) { view.innerHTML = head('수업영상', '', 'videos', '수업영상', true) + '<section class="sec first">' + empty('이 영상은 볼 수 없어요. 목록에서 다시 골라 주세요.') + '</section>'; return; }
+  const {data: g} = await session().rpc('mm_lesson', {op: 'guide', data: {video: id}}); if (!alive()) return;
+  if (g?.items?.length) return follow(view, v, g.items, alive);
   view.innerHTML = head(v.title, '', 'videos', '수업영상', true)
     + '<div class="st-player"><iframe title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'
     + '<div class="row sp base st-sub"><span class="lab">' + esc(v.classes.join(' · ')) + '</span><a class="link-s" data-external target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></div>'
     + '<section class="sec st-flush"><div class="sec-hd st-in"><span class="sec-t">문항 북마크</span><span class="lab">누르면 그 풀이로 가요</span></div><div data-chapters>'
     + (v.bookmarks.map(m => '<button type="button" class="li h44 st-row" data-seconds="' + m.seconds + '" aria-pressed="false"><b class="num st-wn">' + m.number + '번</b><span class="grow">' + esc(m.label) + '</span><span class="num">' + timeLabel(m.seconds) + '</span></button>').join('') || empty('북마크가 없는 영상이에요.')) + '</div></section>';
   player(view, v, alive);
+}
+/* 문제 따라가기(2026-12-24): 영상이 가는 대로 지금 푸는 문제를 바꿔 보여 준다. 문제가 붙은 영상(mm_lesson guide)에서만 나온다. */
+export const itemAt = (items, t) => items.reduce((k, x, i) => t >= x.start ? i : k, 0);
+function follow(view, v, items, alive) {
+  const seek = (x, cls, html) => '<button type="button" class="' + cls + '" data-seconds="' + x.start + '" aria-pressed="false">' + html + '</button>', Q = items.filter(x => x.n);
+  view.innerHTML = head(v.title, '', 'videos', '수업영상', true)
+    + '<div class="vg" data-chapters><div class="vg-v"><div class="st-player"><iframe title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'
+    + '<nav class="vg-n" aria-label="문제 번호">' + Q.map(x => seek(x, 'num', x.n)).join('') + '</nav></div>'
+    + '<section class="vg-p" aria-live="polite"></section>'
+    + '<section class="vg-l">' + items.map(x => seek(x, 'li h44 st-row', '<b class="num st-wn">' + (x.n || '') + '</b><span class="grow">' + esc(x.label) + '</span><span class="num">' + timeLabel(x.start) + '</span>')).join('') + '</section>'
+    + '<p class="vg-x"><a class="link-s" data-external target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></p></div>';
+  const pane = view.querySelector('.vg-p'), nav = view.querySelector('.vg-n'); let at = -1, hold = 0;
+  const tick = (t, jump) => {
+    if (jump) hold = Date.now() + 15000; const k = itemAt(items, t);
+    if (!jump && Date.now() < hold) { if (k !== at) return; hold = 0; }   // 옮긴 뒤 그 시각에 닿을 때까지는 플레이어가 옛 시각을 돌려준다
+    if (k === at) return; at = k; const x = items[k], next = items[k + 1];
+    pane.innerHTML = x.n ? '<h2><b class="num">' + x.n + '</b>' + esc(x.label) + '</h2><img src="' + esc(x.image) + '" alt="' + x.n + '번 문제">'
+      : '<h2>' + esc(x.label) + '</h2>' + (next ? seek(next, 'btn ol', next.n + '번 문제 ' + timeLabel(next.start)) : '');
+    for (const b of view.querySelectorAll('.vg-n [data-seconds],.vg-l [data-seconds]')) { const on = +b.dataset.seconds === x.start; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
+    const b = nav.querySelector('.on'); nav.scrollTo({left: b ? b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2 : 0, behavior: 'smooth'});
+  };
+  tick(0); player(view, v, alive, (t, jump) => tick(t, jump));
 }
