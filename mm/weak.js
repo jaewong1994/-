@@ -125,10 +125,42 @@ export async function paint(box, d) {   // 문항 그림: 휴대폰 폭 그림�
   for (const c of box.querySelectorAll('canvas[data-crop]')) {
     const [id, n] = c.dataset.crop.split('/'), e = d.exams.find(x => x.id === id), i = e?.items.find(x => x.n === Number(n)); if (!i || !c.isConnected) continue;
     const [l, t, r, m] = i.original.box, o = {...i.original, box: r - l > .1 ? [l + .008, t, r - .008, m] : [l, t, r, m]};   // 단 사이 세로줄은 빼고 오린다
-    try { await original(c, {...i, original: c.dataset.why ? {...o, phone: false} : o, owner: e.owner, exam: e.id}); if (c.dataset.why) await underline(c, o, e.owner + '/' + e.id + '/paper.pdf', c.dataset.why).catch(() => {}); } catch { c.replaceWith(Object.assign(document.createElement('p'), {className: 'wr-no', textContent: n + '번'})); }
+    try { await original(c, {...i, original: c.dataset.why ? {...o, phone: false} : o, owner: e.owner, exam: e.id, target: box.closest('#wr-print') ? 1000 : 0}); if (c.dataset.why) await underline(c, o, e.owner + '/' + e.id + '/paper.pdf', c.dataset.why).catch(() => {}); } catch { c.replaceWith(Object.assign(document.createElement('p'), {className: 'wr-no', textContent: n + '번'})); }
   }
 }
 export const load = student => student ? rpc('mm_report', 'student', {student}) : rpc('mm_report', 'mine');
+/* 학생마다 PDF 파일 하나씩. 인쇄 창은 한 번에 한 파일만 만들 수 있어, 같은 A4 지면을 그림으로 떠서 PDF에 담는다. */
+async function fontCss(text) {   // 지면에 나온 글자에 필요한 글꼴 조각만 담는다(그림으로 뜰 때는 바깥 글꼴을 읽지 못한다)
+  const url = document.querySelector('link[href*="fonts.googleapis.com/css2"]')?.href; if (!url) return '';
+  const need = [...new Set(text)].map(c => c.codePointAt(0)), out = [];
+  for (const [f] of (await (await fetch(url)).text()).matchAll(/@font-face\s*{[^}]*}/g)) {
+    if (!/Gothic A1/.test(f)) continue; const R = (f.match(/unicode-range:([^;}]*)/)?.[1] || '').split(',').map(r => r.trim().slice(2).split('-').map(x => parseInt(x, 16))).filter(r => r[0] >= 0);
+    if (!R.length || need.some(c => R.some(([a, b = a]) => c >= a && c <= b))) out.push(f);
+  }
+  return (await Promise.all(out.map(async f => { const u = f.match(/url\(([^)]+)\)/)[1].replace(/["']/g, ''), r = await fetch(u); if (!r.ok) throw Error('글꼴을 읽지 못했습니다. 다시 눌러 주세요.'); return f.replace(/url\([^)]+\)/, 'url(' + await dataUrl(await r.blob()) + ')'); }))).join('');
+}
+const dataUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+async function shot(el, css) {
+  const w = 794, h = 1123, k = 2.5, copy = el.cloneNode(true), A = [el, ...el.querySelectorAll('*')], B = [copy, ...copy.querySelectorAll('*')];
+  A.forEach((a, i) => { const s = getComputedStyle(a); let t = ''; for (const p of s) t += p + ':' + s.getPropertyValue(p) + ';'; B[i].setAttribute('style', t); });
+  A.forEach((a, i) => { if (a.tagName !== 'CANVAS') return; const m = document.createElement('img'); m.src = a.toDataURL('image/png'); m.setAttribute('style', B[i].getAttribute('style')); B[i].replaceWith(m); });
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w * k + '" height="' + h * k + '" viewBox="0 0 ' + w + ' ' + h + '"><style>' + css.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style><foreignObject width="' + w + '" height="' + h + '">' + new XMLSerializer().serializeToString(copy) + '</foreignObject></svg>');
+  await img.decode(); const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.fillStyle = '#FFF'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(img, 0, 0); await new Promise(r => setTimeout(r, 120)); x.drawImage(img, 0, 0); return c.toDataURL('image/jpeg', .92);   // 글꼴이 늦게 붙는 첫 그림은 버리고 다시 그린다
+}
+export async function files(list, tick = () => {}) {
+  const {pdflib, saveBlob} = await import('./st_papers.js'), {PDFDocument} = await pdflib(), used = {};
+  document.querySelector('#wr-print')?.remove(); const box = document.createElement('div'); box.id = 'wr-print'; document.body.append(box);
+  try {
+    for (const [n, d] of list.entries()) {
+      tick(n + 1); box.innerHTML = html(read(d)); await paint(box, d); await document.fonts.ready;
+      const pdf = await PDFDocument.create(), css = await fontCss(box.textContent);
+      for (const el of box.querySelectorAll('.wr')) pdf.addPage([595.28, 841.89]).drawImage(await pdf.embedJpg(await shot(el, css)), {x: 0, y: 0, width: 595.28, height: 841.89});
+      const same = used[d.name] = (used[d.name] || 0) + 1; pdf.setTitle('약점보고서 ' + d.name);
+      saveBlob(await pdf.save(), '약점보고서 ' + d.name + (same > 1 ? ' ' + same : '') + '.pdf'); await new Promise(r => setTimeout(r, 400));
+    }
+  } finally { box.remove(); }
+}
 export async function print(list) {   // 학생들 자료 → A4로 그려 놓고 인쇄 창을 연다
   document.querySelector('#wr-print')?.remove();
   const box = document.createElement('div'); box.id = 'wr-print'; document.body.append(box);

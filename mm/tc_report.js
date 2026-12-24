@@ -1,6 +1,6 @@
 // 강사 PC · 성적 보고서: 반의 최근 시험 결과로 학생별 보고서 지면을 만들어 인쇄·PDF로 낸다.
 // 쓰는 값: 시험별 점수·등수·틀린 문항·고친 문항(mm_followup report), 문항 유형(mm_notebook assets). 순공·상담 메모는 강사가 읽는 서버 통로가 없어 넣지 않는다.
-import {esc, say, go, who} from './school.js';
+import {esc, say, go, who, ask} from './school.js';
 import * as D from './tc_exam_data.js';
 import * as W from './weak.js';
 import {counsel} from './tc_counsel.js';
@@ -137,7 +137,11 @@ async function weak(view, id, ctx) {
     b.disabled = true;
     try {
       const S = op === 'one' ? [d] : (await Promise.all(L.map(s => W.load(s.id)))).filter(x => x.exams.length);
-      if (!S.length) throw Error('시험을 본 학생이 없습니다.'); await W.print(S);
+      if (!S.length) throw Error('시험을 본 학생이 없습니다.');
+      const how = S.length > 1 && await ask({title: (grp || '모두') + ' ' + S.length + '명 약점보고서', body: S.length < L.length ? '시험을 안 본 학생 ' + (L.length - S.length) + '명은 빠집니다.' : '', other: '개별 파일', ok: '한 파일', cancel: '취소'});
+      if (S.length > 1 && !how) return;
+      if (how === 'other') { const label = b.textContent; try { await W.files(S, n => { b.textContent = n + ' / ' + S.length; }); say('개별 파일 ' + S.length + '개를 저장했습니다.'); } finally { b.textContent = label; } }
+      else await W.print(S);
     } catch (err) { say(err.message, {err: true}); } finally { b.disabled = false; }
   };
   if (!sel) return;

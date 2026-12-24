@@ -461,7 +461,7 @@
   },
   {
     "name": "mm/school.js",
-    "sha256": "f0241799d66e5f439d91c3183433c2c794b799a0eecaf9b55ac603d0837f3a1a"
+    "sha256": "5dc8e7dcf0dc9d64f399df6ba0b170620c8a6d4a34661a72e91a747052bc1b5e"
   },
   {
     "name": "mm/st.css",
@@ -485,7 +485,7 @@
   },
   {
     "name": "mm/st_papers.js",
-    "sha256": "e6b6ea24f2cd925e8679d1dbffcfcd71ab0c34de2ba8bc6d323267dd65fcaeee"
+    "sha256": "b027a9693d4a2ec6f19cc81d312310aa4d35f6f2dde70bcbdcbcc8bf23d84c0f"
   },
   {
     "name": "mm/st_request.js",
@@ -553,7 +553,7 @@
   },
   {
     "name": "mm/tc_report.js",
-    "sha256": "78b6200cf497a227d1babfec68b5c13cecec1aa75d53131a0021bb65b0179df0"
+    "sha256": "578dd8da6eb20ebcb2b1df8b0be533155165f0022f519bc264da32469e34437d"
   },
   {
     "name": "mm/tc_schedule.js",
@@ -585,7 +585,7 @@
   },
   {
     "name": "mm/weak.js",
-    "sha256": "d9c92fabfa2681eb9197aa43ba26a54420abbfabc8bf3e841a1cf36faeab66cd"
+    "sha256": "530c8c34ef979b2c1e21c5f0399e79d618be8052fb71d6e3f0767d692e9c8d66"
   },
   {
     "name": "mobile-ui.css",

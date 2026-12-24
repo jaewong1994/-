@@ -41,7 +41,7 @@ export async function original(canvas, r) {
   if (!r.original?.box) throw Error('이 문항은 원문 그림이 없어요.');
   if (!canvas.isConnected) return drawCrop(canvas, await loadPdf(r.owner + '/' + r.exam + '/paper.pdf'), r.original.page, r.original.box);
   const css = canvas.clientWidth || canvas.parentElement?.clientWidth || 360;
-  await paint(canvas, r, Math.min(1400, Math.round(css * (window.devicePixelRatio || 1))));
+  await paint(canvas, r, r.target || Math.min(1400, Math.round(css * (window.devicePixelRatio || 1))));
   if (canvas.nextElementSibling?.classList.contains('st-bigb')) return;
   const b = Object.assign(document.createElement('button'), {type: 'button', className: 'st-bigb', textContent: '크게 보기'});
   if (r.n) b.setAttribute('aria-label', r.n + '번 크게 보기');

@@ -28,16 +28,17 @@ export function say(s, opt = {}) {
   toastTimer = setTimeout(() => { n.textContent = ''; n.classList.remove('on', 'act', 'err'); }, opt.undo ? 6000 : 5000);
 }
 // 앱 안 확인창. ask({title, body, rows: [[이름, 값]], ok: '배정 취소', danger: true}) → true(확인) / false.
-export function ask({title, body = '', rows = [], ok = '확인', cancel = '그대로 두기', danger = false}) {
+export function ask({title, body = '', rows = [], ok = '확인', cancel = '그대로 두기', danger = false, other = ''}) {
   const d = document.createElement('dialog'); d.className = 'ask-dialog'; d.setAttribute('aria-labelledby', 'ask-t');
   d.innerHTML = '<h2 id="ask-t">' + esc(title) + '</h2>' + (body ? '<p>' + esc(body) + '</p>' : '')
     + (rows.length ? '<dl class="ask-rows">' + rows.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl>' : '')
-    + '<div class="ask-acts"><button type="button" class="tb ghost" data-no>' + esc(cancel) + '</button><button type="button" class="tb' + (danger ? ' danger' : '') + '" data-yes>' + esc(ok) + '</button></div>';
+    + '<div class="ask-acts"><button type="button" class="tb ghost" data-no>' + esc(cancel) + '</button>' + (other ? '<button type="button" class="tb ghost" data-other>' + esc(other) + '</button>' : '') + '<button type="button" class="tb' + (danger ? ' danger' : '') + '" data-yes>' + esc(ok) + '</button></div>';
   document.body.append(d);
   return new Promise(done => {
     let v = false;
     d.querySelector('[data-no]').onclick = () => d.close();
     d.querySelector('[data-yes]').onclick = () => { v = true; d.close(); };
+    if (other) d.querySelector('[data-other]').onclick = () => { v = 'other'; d.close(); };
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
     d.addEventListener('close', () => { d.remove(); done(v); });
     d.showModal(); d.querySelector('[data-no]').focus();
