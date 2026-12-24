@@ -4,7 +4,7 @@ import {esc, say, go, session, classroom, form, ask, navCounts} from './school.j
 import {deliverFile} from './tc_recovery.js';
 import * as D from './tc_exam_data.js';
 import * as IN from './tc_exam_intake.js';
-import {tags, seg} from './tc_insight.js';
+import {tags, seg, attach, cross, causeTable} from './tc_insight.js';
 
 let timer = null, st = null;
 export function leave() { clearInterval(timer); timer = null; }
@@ -138,7 +138,7 @@ function draw(view, ctx) {
 /* ───────── 결과: 등수·닉네임 순위·문항 정답률·틀린 학생·안 낸 학생 + 문항별 손풀이·리커버리 ───────── */
 async function result(view, id, ctx, toAssets) {
   let r, base, asks = [], sib = [];
-  const v = {st: '', sort: 'rank', dir: 1, q: 0, all: false};
+  const v = {st: '', sort: 'rank', dir: 1, q: 0, all: false, why: null};
   const pull = async () => { base = await D.loadBase(); [r, asks] = await Promise.all([D.loadResult(id, base), D.followup('requests').catch(() => [])]);
     // 같은 접수에서 여러 반에 나간 시험: 반을 바꿔 보거나 한 표로 모아 본다
     const me = base.exams.find(x => x.id === id); sib = me ? base.exams.filter(x => x.owner === me.owner && (x.id === id || (me.intake ? x.intake === me.intake : x.title === me.title && x.count === me.count && x.day === me.day))).sort((a, b) => a.group.localeCompare(b.group, 'ko')) : [];
@@ -147,6 +147,7 @@ async function result(view, id, ctx, toAssets) {
     if (v.all) { const R = await Promise.all(sib.map(x => x.id === id ? r : D.loadResult(x, base))), one = r;
       r = D.grade(id, {title: one.title, group: sib.map(x => x.group).join(' · '), students: R.flatMap(x => x.students)}, one.hasAssets ? {items: one.items, mine: one.mine, owner: one.owner} : null, null, me);
       r.missing = R.flatMap(x => x.missing); r.known = R.every(x => x.known); }
+    await attach(r, v.all ? sib.map(x => x.id) : [id]);
   };
   try { await pull(); } catch { if (!ctx.alive()) return; view.innerHTML = '<div class="x"><a class="back" href="#exam">‹ 시험</a><p class="x-p">이 시험을 열 수 없습니다. 시험 목록에서 다시 고르세요.</p></div>'; return; }
   if (!ctx.alive()) return;
@@ -165,6 +166,7 @@ async function result(view, id, ctx, toAssets) {
       else if (op === 'open') await D.openFile(rest.join(':'));
       else if (op === 'sort') { const k = rest[0]; v.dir = v.sort === k ? -v.dir : (k === 'score' ? -1 : 1); v.sort = k; regrid(); }
       else if (op === 'st') { v.st = rest[0]; v.q = 0; regrid(); view.querySelector('#x-grid')?.scrollIntoView({block: 'nearest'}); }
+      else if (op === 'why') { const n = Number(rest[0]), k = rest[1]; v.why = v.why?.n === n && v.why.k === k ? null : {n, k}; view.querySelector('#x-why').outerHTML = causeTable(r, v.why); view.querySelector('#x-why [data-do="' + b.dataset.do + '"]')?.focus({preventScroll: true}); }
       else if (op === 'heat') { const q = Number(rest[0]); v.q = v.q === q ? 0 : q; regrid(); }
       else if (op === 'send') {
         const q = asks.find(x => x.id === rest[0]); if (!q?.recovery) return;
@@ -215,17 +217,17 @@ function rows(r, asks) {   // 낸 학생 + 안 낸 학생을 한 표로. 상태:
 const ORDER = {ask: 0, print: 1, sent: 2, out: 3, done: 4, miss: 5};
 function gridHtml(r, asks, v) {
   let L = rows(r, asks).filter(s => (!v.st || s.st === v.st || (v.st === 'done' && s.score != null)) && (!v.q || s.wrong.includes(v.q)));
-  const key = {rank: s => s.rank ?? 1e9, name: s => s.name, score: s => s.score ?? -1, st: s => ORDER[s.st]}[v.sort];
+  const key = {rank: s => s.rank ?? 1e9, name: s => s.name, score: s => s.score ?? -1, min: s => s.minutes ?? (v.dir > 0 ? 1e9 : -1), st: s => ORDER[s.st]}[v.sort];
   L = L.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * v.dir || (v.sort === 'rank' ? 0 : String(a.name).localeCompare(String(b.name), 'ko')); });   // 같은 등수는 서버 순서(닉네임순) 그대로
   const th = (k, l) => '<th scope="col"' + (v.sort === k ? ' aria-sort="' + (v.dir > 0 ? 'ascending' : 'descending') + '"' : '') + '><button type="button" data-do="sort:' + k + '">' + l + '<span class="ar">' + (v.sort === k ? (v.dir > 0 ? '↑' : '↓') : '↕') + '</span></button></th>';
-  const N = r.items.length, sub = L.filter(s => s.score != null);
-  return '<div class="x-grid" id="x-grid"><table><thead><tr>' + th('rank', '등수') + '<th scope="col">닉네임</th>' + th('name', '이름') + th('score', '점수') + th('st', '상태')
+  const N = r.items.length, sub = L.filter(s => s.score != null), W = r.timed ? 6 : 5, T = sub.filter(s => s.minutes != null);
+  return '<div class="x-grid" id="x-grid"><table><thead><tr>' + th('rank', '등수') + '<th scope="col">닉네임</th>' + th('name', '이름') + th('score', '점수') + (r.timed ? th('min', '시간') : '') + th('st', '상태')
     + r.items.map(it => '<th scope="col" class="q">' + it.n + '</th>').join('') + '</tr></thead><tbody>'
-    + (L.length ? L.map(s => '<tr><td class="num">' + (s.rank == null ? '—' : (s.tie ? '공동 ' : '') + s.rank) + '</td><td>' + esc(s.nickname || '—') + '</td><th scope="row"><b>' + esc(s.name) + '</b></th><td class="num">' + (s.score ?? '—') + '</td>'
+    + (L.length ? L.map(s => '<tr><td class="num">' + (s.rank == null ? '—' : (s.tie ? '공동 ' : '') + s.rank) + '</td><td>' + esc(s.nickname || '—') + '</td><th scope="row"><b>' + esc(s.name) + '</b></th><td class="num">' + (s.score ?? '—') + '</td>' + (r.timed ? '<td class="num">' + (s.minutes == null ? '—' : s.minutes + '분') + '</td>' : '')
       + '<td><span class="bd ' + (s.st === 'out' ? 'sent' : s.st) + '">' + ST[s.st] + '</span>' + (s.p && !s.p.active ? ' <span class="lab">가입 전</span>' : '') + '</td>'
-      + r.items.map(it => s.score == null ? '<td class="q o">·</td>' : s.wrong.includes(it.n) ? '<td class="q x" title="' + it.n + '번 틀림">✕</td>' : '<td class="q o">○</td>').join('') + '</tr>').join('')
-      : '<tr><td colspan="' + (5 + N) + '" class="lab">이 조건에 맞는 학생이 없습니다.</td></tr>')
-    + '</tbody>' + (sub.length ? '<tfoot><tr><td colspan="5">정답률 (보이는 낸 학생 ' + sub.length + '명)</td>' + r.items.map(it => '<td class="q">' + Math.round(100 * sub.filter(s => !s.wrong.includes(it.n)).length / sub.length) + '</td>').join('') + '</tr></tfoot>' : '') + '</table></div>';
+      + r.items.map(it => s.score == null ? '<td class="q o">·</td>' : s.wrong.includes(it.n) ? cross(s, it) : '<td class="q o">○</td>').join('') + '</tr>').join('')
+      : '<tr><td colspan="' + (W + N) + '" class="lab">이 조건에 맞는 학생이 없습니다.</td></tr>')
+    + '</tbody>' + (sub.length ? '<tfoot><tr><td colspan="' + W + '">정답률 (보이는 낸 학생 ' + sub.length + '명)' + (T.length ? ' · 평균 ' + Math.round(T.reduce((a, s) => a + s.minutes, 0) / T.length) + '분' : '') + '</td>' + r.items.map(it => '<td class="q">' + Math.round(100 * sub.filter(s => !s.wrong.includes(it.n)).length / sub.length) + '</td>').join('') + '</tr></tfoot>' : '') + '</table></div>';
 }
 function heatHtml(r, v) {
   if (!r.takers) return '<div id="x-heat"></div>';
@@ -264,7 +266,7 @@ function resultHtml(r, asks = [], v = {st: '', sort: 'rank', dir: 1, q: 0}, pick
     + '<div class="pc-body"><div class="pc-main">'
     + '<section><h2 class="h2">학생별 결과</h2><div class="x-tools">' + pickClass + '<select id="x-st" aria-label="상태로 거르기"><option value="">상태 전체</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (v.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
       + '<span class="lab">열 제목을 누르면 정렬 · ✕ = 틀린 문항 · 같은 점수는 같은 등수 · 학생 화면에는 닉네임만 보입니다</span></div>' + gridHtml(r, asks, v) + '</section>'
-    + '<section><h2 class="h2">문항별 정답률 <span class="lab">진할수록 많이 틀림 · 누르면 그 문항을 틀린 학생만</span></h2>' + heatHtml(r, v) + '</section>'
+    + '<section><h2 class="h2">문항별 정답률 <span class="lab">진할수록 많이 틀림 · 누르면 그 문항을 틀린 학생만</span></h2>' + heatHtml(r, v) + '</section>' + causeTable(r, v.why)
     + '<section id="x-asks"><h2 class="h2">문항 리커버리 요청 ' + asks.filter(q => !q.material).length + '</h2>' + reqHtml(r, asks) + '</section>'
     + '<section id="x-items"><h2 class="h2">문항별 정답률 · 틀린 학생' + (r.hasAssets ? ' · 손풀이 ' + has('hand') + '/' + r.items.length + ' · 리커버리 ' + has('recovery') + '/' + r.items.length : '') + '</h2>'
     + (r.mine || !r.hasAssets ? '' : '<p class="lab is-warn">다른 강사의 시험이라 자료는 보기만 됩니다.</p>')

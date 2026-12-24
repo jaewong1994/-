@@ -461,3 +461,7 @@ button.in-c{cursor:pointer}button.in-c[aria-pressed=true],.in-bar button[aria-pr
 .in-tags td,.in-tags th{vertical-align:middle}.in-dot{display:inline-flex;gap:3px;align-items:center;justify-content:center;min-width:44px;min-height:38px;border:0;background:none;cursor:pointer;color:var(--mute)}.in-dot i{width:9px;height:9px;border:1px solid var(--ink-2);border-radius:50%}.in-dot i.on{background:var(--ink)}
 .in-traps{min-width:300px}.in-traps label{display:inline-flex;align-items:center;gap:6px;margin:3px 14px 3px 0}.in-add{width:72px;min-height:38px;border:0;border-bottom:1px solid var(--line);background:none;font:var(--fs-13) var(--mono)}
 @container (max-width:640px){.in-two{grid-template-columns:minmax(0,1fr)}.in-list li{grid-template-columns:78px minmax(0,1fr) auto}.in-list select{grid-column:1/3;grid-row:2}.in-list .tb{grid-column:3;grid-row:2}.in-t{min-width:0}}
+
+.in-ix tbody th,.in-ix thead th:first-child{width:170px}.in-ix thead th:last-child,.in-ix .in-ans{width:150px;text-align:left;padding-left:12px}.in-ix{min-width:640px}
+.in-pk td{text-align:left;padding:4px 0 12px}.in-pk td>span{display:inline-block;margin-right:20px}.in-pk a{display:inline-block;padding:9px 0;color:var(--ink);font-weight:600;text-underline-offset:4px}
+.in-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}

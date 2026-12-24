@@ -1,5 +1,5 @@
 // 강사 · 틀린 까닭: '오늘'의 반 흐름과 먼저 볼 학생, 상담 화면의 약점 분석, 시험 화면의 문항 태그. 서버는 mm_insight 하나만 쓴다.
-import {esc, rpc, fileLink} from './school.js';
+import {esc, rpc, fileLink, navCounts} from './school.js';
 
 export const insight = (op, data = {}) => rpc('mm_insight', op, data);
 export const CAUSE = {개념: ['개념', '#8A4560'], 해석: ['조건 해석', '#B4512F'], 경우: ['경우 나누기', '#A87516'], 계산: ['계산', '#4B7867'], 시간: ['시간', '#4E678F']};
@@ -57,14 +57,44 @@ export function home(R) {   // {top: 반별 평균, body: 먼저 볼 학생 + �
 export const setGroup = g => { group = g; };
 export const seg = (L, on, op) => '<div class="in-seg" role="group">' + L.map(([k, l]) => '<button type="button" data-do="' + op + ':' + esc(k) + '" aria-pressed="' + (k === on) + '">' + esc(l) + '</button>').join('') + '</div>';
 
+/* ───────── 시험 결과: 걸린 시간과 문항별 까닭 ───────── */
+const who = s => s.name + '|' + (s.nickname || '');
+export async function attach(r, exams) {   // 결과의 학생마다 minutes·why(문항 → 까닭)를 붙인다. 실패하면 결과는 전처럼 나온다
+  let L = null; try { L = await insight('exam', {exams}); } catch { /* 남의 시험 등 */ }
+  const by = new Map((L || []).map(x => [who(x), x]));
+  for (const s of r.students) { const x = by.get(who(s)); s.id = x?.student || null; s.minutes = x?.minutes ?? null; s.why = new Map((x?.misses || []).map(m => [m.n, m])); }
+  r.timed = r.students.some(s => s.minutes != null); r.why = !!L && r.students.some(s => s.wrong.length);
+}
+export const cross = (s, it) => { const m = s.why?.get(it.n); return '<td class="q x"' + (m?.cause ? ' style="color:' + color(m.cause) + '"' : '') + ' title="' + it.n + '번' + (m ? ' ' + esc(answer(it.format, m.ans)) + ' · ' + label(m.cause) : ' 틀림') + '">✕</td>'; };
+export function causeTable(r, on) {   // 문항 × 까닭. 칸을 누르면 그 학생들이 바로 아래에 나온다
+  if (!r.why) return '';
+  const C = [...KEYS, ''], T = r.items.map(it => ({it, L: r.students.filter(s => s.wrong.includes(it.n)).map(s => ({s, m: s.why.get(it.n) || {ans: '', cause: null}}))})).filter(t => t.L.length);
+  const top = Math.max(1, ...T.flatMap(t => C.map(k => t.L.filter(x => (x.m.cause || '') === k).length)));
+  return '<section id="x-why"><h2 class="h2">문항별 틀린 까닭</h2><div class="wrap"><table class="in-mx in-ix"><thead><tr><th scope="col">문항</th>' + C.map(k => '<th scope="col">' + label(k) + '</th>').join('') + '<th scope="col">많이 나온 오답</th></tr></thead><tbody>' + T.map(({it, L}) => {
+    const wrong = new Map(); for (const x of L) wrong.set(x.m.ans, (wrong.get(x.m.ans) || 0) + 1);
+    const pick = on && on.n === it.n ? L.filter(x => (x.m.cause || '') === on.k) : [];
+    return '<tr><th scope="row"><span class="num">' + it.n + '</span> ' + esc(it.kind || '') + '</th>' + C.map(k => { const c = L.filter(x => (x.m.cause || '') === k).length, a = 0.18 + 0.72 * c / top;
+      return '<td>' + (c ? '<button type="button" class="in-c" data-do="why:' + it.n + ':' + k + '" aria-expanded="' + !!(on && on.n === it.n && on.k === k) + '" aria-label="' + it.n + '번 ' + label(k) + ' ' + c + '명" style="background:' + rgba(color(k), a) + ';color:' + (a > 0.62 ? '#FFF' : 'var(--ink)') + '">' + c + '</button>' : '<span class="in-c"></span>') + '</td>'; }).join('')
+      + '<td class="in-ans num">' + [...wrong].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([v, c]) => esc(answer(it.format, v)) + ' <span class="lab">' + c + '명</span>').join(', ') + '</td></tr>'
+      + (pick.length ? '<tr class="in-pk"><td colspan="' + (C.length + 2) + '">' + pick.map(x => (x.s.id ? '<a href="#counsel/' + esc(x.s.id) + '">' + esc(x.s.name) + '</a>' : esc(x.s.name)) + ' <span class="num lab">' + esc(answer(it.format, x.m.ans)) + '</span>').map(h => '<span>' + h + '</span>').join('') + '</td></tr>' : ''); }).join('') + '</tbody></table></div></section>';
+}
+
 /* ───────── 상담: 학생 한 명의 약점 ───────── */
+const STEP = {wait: '기다림', hold: '단원 정해야 함', making: '만드는 중', check: '확인할 것', sent: '보냄'};
 export function weakness(box, id, {say, write, alive}) {
-  let R = null, span = 5, f = {unit: '', cause: null}, shown = '';
+  let R = null, span = 5, f = {unit: '', cause: null}, shown = '', how = 'pdf';
+  const asked = new Map();   // 학습지 요청이 어디까지 왔는지
   const picked = new Map(), done = new Set();   // 오늘 이야기한 문항, 다음까지 할 일
   const cut = () => span ? R.slice(-span) : R;
+  function types(M) { const type = new Map(); for (const i of M) if (i.type && i.miss.cause !== '시간') type.set(i.type, (type.get(i.type) || 0) + 1); return [...type].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t]) => t); }
+  const key = i => i.exam + '/' + i.n, open = i => asked.has(key(i)) && asked.get(key(i)) !== 'sent';
+  function wanted(M) {   // 담은 문항 + 체크한 유형마다 가장 최근에 틀린 문항 하나. 문항마다 같은 유형 5문항이 된다
+    const L = [...picked.values()].filter(i => !open(i));
+    for (const t of types(M)) if (done.has(t + ' 5문항') && !L.some(i => i.type === t)) { const S = M.filter(i => i.type === t && i.miss.cause !== '시간'); if (!S.some(open)) L.push(S.at(-1)); }
+    return L.slice(0, 4);   // 학습지 한 부는 20문항까지(sheet_station MOST)
+  }
   function plans(M) {
-    const type = new Map(); for (const i of M.filter(i => i.miss.cause !== '시간')) type.set(i.type, (type.get(i.type) || 0) + 1);
-    const L = [...type].filter(([t]) => t).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t]) => t + ' 5문항'), n = k => count(M, k);
+    const L = types(M).map(t => t + ' 5문항'), n = k => count(M, k);
     if (n('해석') >= 2) L.push('조건에 밑줄 긋고 식으로 옮겨 쓰기'); if (n('경우') >= 2) L.push('경우를 먼저 적고 풀기'); if (n('계산') >= 2) L.push('계산 줄마다 한 번 더 확인하기'); if (n('시간') >= 2) L.push('막히면 3분 안에 다음 문항으로');
     return L;
   }
@@ -78,7 +108,7 @@ export function weakness(box, id, {say, write, alive}) {
     const len = Math.max(...C.map(r => r.items.length)), a = Math.round(len * 0.4), b = Math.round(len * 0.7), row = (t, L, x = '') => L.length ? '<div class="in-b"><span>' + t + '</span><i><b style="width:' + rate(L) + '%"></b></i><span class="num">' + rate(L) + '%' + x + '</span></div>' : '';
     const third = (from, to) => { const L = all.filter(i => i.n > from && i.n <= to), z = L.filter(i => i.miss?.ans === '').length; return row(from + 1 + '~' + to + '번', L, z ? ' <em>빈칸 ' + z + '</em>' : ''); };
     const lv = [['적음', [0, 1]], ['보통', [2]], ['많음', [3]]].map(([t, v]) => row(t, all.filter(i => v.includes(i.calc)))).join('');
-    const L = M.filter(i => (f.cause == null || (i.miss.cause || '') === f.cause) && (!f.unit || (i.unit || '단원 없음') === f.unit)).reverse(), todo = plans(M);
+    const L = M.filter(i => (f.cause == null || (i.miss.cause || '') === f.cause) && (!f.unit || (i.unit || '단원 없음') === f.unit)).reverse(), todo = plans(M), want = wanted(M), wait = [...asked].filter(([k, s]) => s !== 'sent' && find(k));
     box.innerHTML = '<div class="in-hd">' + seg([['3', '최근 3회'], ['5', '5회'], ['0', '전체']], String(span), 'inspan') + '<button type="button" class="tb ghost h40" data-do="inwith">' + (document.body.classList.contains('in-with') ? '돌아가기' : '학생과 같이 보기') + '</button></div>'
       + '<dl class="kpi-line in-kpi">' + kpi('평균', avg(C.map(r => r.pct)), '점') + kpi('틀린 문항', M.length, '/ ' + all.length) + kpi('계산 정확도', M.length && open === M.length ? '–' : Math.round(100 - 100 * calc / Math.max(1, solved)), M.length && open === M.length ? '' : '%') + kpi('시간 모자람', late, '문항', late ? 'warn' : '') + '</dl>'
       + (M.length ? '<section><h2 class="h2">틀린 까닭</h2><div class="in-bar">' + parts.map(([k, c]) => '<button type="button" data-do="incause:' + k + '" aria-pressed="' + (f.cause === k && !f.unit) + '" style="flex:' + c + ';background:' + color(k) + '">' + (c / M.length > 0.13 ? label(k) + ' ' : '') + c + '</button>').join('') + '</div><p class="in-key">' + parts.map(([k, c, d]) => '<span><i style="background:' + color(k) + '"></i>' + label(k) + ' ' + n(c) + (d ? ' <span class="num ' + (d > 0 ? 'is-bad' : 'is-ok') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</span>' : '') + '</span>').join('') + '</p></section>'
@@ -86,9 +116,10 @@ export function weakness(box, id, {say, write, alive}) {
       + '<div class="in-two"><section><h2 class="h2">시간</h2>' + (timed.length ? '<div class="in-min">' + timed.slice(-10).map(r => '<div><span class="num">' + r.minutes + '분</span><i style="height:' + Math.round(70 * r.minutes / top) + 'px"></i><span class="num lab">' + md(r.day) + '</span></div>').join('') + '</div>' : '') + third(0, a) + third(a, b) + third(b, len) + '</section>'
       + (lv ? '<section><h2 class="h2">계산량별 정답률</h2>' + lv + '</section>' : '') + '</div>'
       + (M.length ? '<section><div class="sec-hd"><h2 class="h2">틀린 문항 ' + L.length + '</h2>' + (f.cause != null || f.unit ? '<button type="button" class="x-link" data-do="incause:*">모두 보기</button>' : '') + '</div><ul class="in-list">' + L.map(i => { const k = i.exam + '/' + i.n;
-        return '<li><span class="num lab">' + md(i.day) + ' ' + i.n + '번</span><button type="button" class="in-t" data-do="inopen:' + k + '" aria-expanded="' + (shown === k) + '">' + esc(i.type || i.unit || i.title) + '</button><span class="num in-a"><span class="is-bad">' + esc(answer(i.format, i.miss.ans)) + '</span> → ' + esc(answer(i.format, i.key)) + '</span>'
+        return '<li><span class="num lab">' + md(i.day) + ' ' + i.n + '번</span><button type="button" class="in-t" data-do="inopen:' + k + '" aria-expanded="' + (shown === k) + '">' + esc(i.type || i.unit || i.title) + '' + (asked.has(k) ? ' <span class="lab">학습지 ' + STEP[asked.get(k)] + '</span>' : '') + '</button><span class="num in-a"><span class="is-bad">' + esc(answer(i.format, i.miss.ans)) + '</span> → ' + esc(answer(i.format, i.key)) + '</span>'
           + '<select data-cause="' + k + '" aria-label="' + md(i.day) + ' ' + i.n + '번 틀린 까닭" style="color:' + color(i.miss.cause) + '"><option value="">미정</option>' + KEYS.map(c => '<option value="' + c + '"' + (i.miss.cause === c ? ' selected' : '') + '>' + label(c) + '</option>').join('') + '</select><button type="button" class="tb ghost" data-do="inpick:' + k + '" aria-pressed="' + picked.has(k) + '">' + (picked.has(k) ? '담음' : '담기') + '</button>' + (shown === k ? '<div class="in-q" id="in-q"></div>' : '') + '</li>'; }).join('') + '</ul></section>' : '')
-      + (todo.length || picked.size ? '<section class="in-next"><h2 class="h2">다음까지</h2>' + todo.map((t, j) => '<label><input type="checkbox" data-todo="' + esc(t) + '"' + (done.has(t) ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') + (picked.size ? '<p class="lab">담은 문항 ' + [...picked.values()].map(i => md(i.day) + ' ' + i.n + '번').join(', ') + '</p>' : '') + '<button type="button" class="tb h40 in-staff" data-do="inwrite">상담 기록에 넣기</button></section>' : '');
+      + (todo.length || picked.size || wait.length ? '<section class="in-next"><h2 class="h2">다음까지</h2>' + todo.map((t, j) => '<label><input type="checkbox" data-todo="' + esc(t) + '"' + (done.has(t) ? ' checked' : '') + '> ' + esc(t) + '</label>').join('') + (picked.size ? '<p class="lab">담은 문항 ' + [...picked.values()].map(i => md(i.day) + ' ' + i.n + '번').join(', ') + '</p>' : '') + (wait.length ? '<p class="lab">학습지 ' + wait.map(([k, s]) => { const i = find(k); return esc(i.type || i.unit || '') + ' ' + STEP[s]; }).join(', ') + ' <a class="x-link" href="#today">오늘에서 보기</a></p>' : '')
+        + '<div class="in-go">' + (want.length ? seg([['pdf', '파일로'], ['print', '출력해서']], how, 'inhow') + '<button type="button" class="tb h40" data-do="insheet">학습지 ' + want.length * 5 + '문항 요청</button>' : '') + '<button type="button" class="tb ghost h40 in-staff" data-do="inwrite">상담 기록에 넣기</button></div></section>' : '');
     if (shown) stem();
     box.units = units;
   }
@@ -99,7 +130,7 @@ export function weakness(box, id, {say, write, alive}) {
   const find = k => { const [e, n] = k.split('/'); return R.find(r => r.exam === e)?.items.find(i => i.n === Number(n)); };
   box.onchange = async e => {
     const t = e.target; e.stopPropagation();
-    if (t.dataset.todo) { t.checked ? done.add(t.dataset.todo) : done.delete(t.dataset.todo); return; }
+    if (t.dataset.todo) { t.checked ? done.add(t.dataset.todo) : done.delete(t.dataset.todo); const v = t.dataset.todo; draw(); [...box.querySelectorAll('[data-todo]')].find(x => x.dataset.todo === v)?.focus({preventScroll: true}); return; }
     if (!t.dataset.cause) return;
     const i = find(t.dataset.cause), was = {...i.miss}; t.disabled = true;
     try { await insight('cause', {exam: i.exam, student: id, n: i.n, cause: t.value}); i.miss = {...i.miss, cause: t.value || null, by: '강사'}; } catch (err) { i.miss = was; say(err.message, {err: true}); }
@@ -111,10 +142,17 @@ export function weakness(box, id, {say, write, alive}) {
     cell: v => { const [u, k] = v.split('-'), unit = box.units[u]; f = f.unit === unit && f.cause === k ? {unit: '', cause: null} : {unit, cause: k}; draw(); },
     inopen: k => { shown = shown === k ? '' : k; draw(); },
     inpick: k => { picked.has(k) ? picked.delete(k) : picked.set(k, find(k)); draw(); },
+    inhow: v => { how = v; draw(); },
+    insheet: async () => {
+      const L = wanted(misses(cut())), ids = await insight('sheet', {student: id, how, items: L.map(i => ({exam: i.exam, n: i.n}))}); await sync();
+      say('학습지 요청에 넣었습니다. 오늘 화면에서 만듭니다.', {err: false, undo: async () => { await insight('sheet-undo', {ids}); await sync(); }});
+    },
     inwith: () => { document.body.classList.toggle('in-with'); draw(); scrollTo(0, 0); },
     inwrite: () => write({body: picked.size ? '문항: ' + [...picked.values()].map(i => md(i.day) + ' ' + i.n + '번 ' + (i.type || i.unit || '') + (i.miss.cause ? '(' + label(i.miss.cause) + ')' : '')).join(', ') + '\n' : '', todo: [...done].join(', ').slice(0, 200)}),
   };
-  insight('misses', {student: id}).then(d => { if (!alive()) return; R = shape(d); if (R.length < 5) span = 0; draw(); }).catch(() => { if (alive()) box.innerHTML = ''; });
+  const marks = d => { asked.clear(); for (const a of d.asks || []) asked.set(a.exam + '/' + a.n, a.state); };
+  const sync = async () => { const d = await insight('misses', {student: id}); navCounts(true); if (!alive()) return; marks(d); R = shape(d); draw(); };
+  insight('misses', {student: id}).then(d => { if (!alive()) return; R = shape(d); marks(d); how = d.how || 'pdf'; if (R.length < 5) span = 0; draw(); }).catch(() => { if (alive()) box.innerHTML = ''; });
   return actions;
 }
 
