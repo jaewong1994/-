@@ -87,7 +87,7 @@ export async function result(view, e, s, alive) {
   view.innerHTML = '<div class="board"><a class="back" href="#exam">‹ 시험</a><div class="row sp base st-gap"><span class="lab">광장 전광판</span><span class="lab">' + esc(day(e.stamp)) + ' · 응시 ' + N(b.ranks.length) + '명</span></div>'
     + '<h1 class="st-board-t">' + esc(e.title) + '</h1>'
     + list.map(r => '<div class="board-row' + (r.id === s.id ? ' me' : '') + '"><span class="k">' + r.rank + '</span><span class="nm">' + esc(r.nickname) + (r.id === s.id ? ' (나)' : '') + '</span>'
-      + (r.id === s.id ? '<span class="sc">' + e.score + '</span><span class="lab st-like">따봉 ' + N(r.likes) + '</span>' : '<button type="button" class="chip" data-do="like:' + r.id + '" aria-label="' + esc(r.nickname) + ' 따봉">따봉 ' + N(r.likes) + '</button>') + '</div>').join('')
+      + (r.id === s.id ? '<span class="sc">' + e.score + '</span><span class="lab st-like"><span role="img" aria-label="따봉">👍</span> ' + N(r.likes) + '</span>' : '<button type="button" class="chip" data-do="like:' + r.id + '" aria-label="' + esc(r.nickname) + ' 따봉">👍 ' + N(r.likes) + '</button>') + '</div>').join('')
     + (all ? '' : '<button type="button" class="st-more-rank" data-do="all">전체 ' + b.ranks.length + '명 보기</button>') + '</div>'
     + '<section class="sec first"><div class="row base st-score"><span class="n-30">' + e.score + '</span><span class="lab">/ ' + N(total(e)) + '점</span><span class="grow"></span><span>' + tie(mine || {rank: e.rank}) + N(e.rank) + '위 / ' + N(b.ranks.length) + '</span></div>'
     + '<p class="lab">' + (wrong.size ? '시험을 내서 도시에 건물 1채가 들어섰어요.' : '전부 맞혔어요. 건물 1채와 주민 1명이 생겼어요.') + '</p></section>'

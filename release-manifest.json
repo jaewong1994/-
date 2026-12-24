@@ -477,7 +477,7 @@
   },
   {
     "name": "mm/st_exam.js",
-    "sha256": "818ff3e5194864999ac7e498064e2af64c922fbbdb2b6cf0ffa53f3990006f5a"
+    "sha256": "4658b3edd0282c45a92254931685ec75739b6714760797e32b2adbff4dc310b2"
   },
   {
     "name": "mm/st_media.js",
@@ -509,7 +509,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "4dc8579e82e4bf11424940a2a62dccb48b1c521f2657552c9299fc8ed666fcda"
+    "sha256": "fa614f6265b9ba2d9dd02020fd7819513746bc3ccd1f64516cb0320d9922d6dd"
   },
   {
     "name": "mm/tc1.css",

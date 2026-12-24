@@ -251,7 +251,7 @@ async function rank(view, s, alive, period) {
     + '<nav class="tabs st-tabs"><a href="#rank"' + (period === 'week' ? ' class="on"' : '') + '>이번 주 순공</a><a href="#rank/day"' + (period === 'day' ? ' class="on"' : '') + '>오늘 순공</a></nav>'
     + '<section class="sec"><p class="st-mine">' + (mine ? '나 ' + N(mine.rank) + '위' + (above ? ' · ' + N(above.rank) + '위까지 ' + N(hm(above.seconds - mine.seconds)) : ' · 지금 가장 앞이에요') : (period === 'week' ? '이번 주' : '오늘') + ' 기록이 아직 없어요. 순공을 시작하면 순위에 들어가요.') + '</p></section>'
     + '<section class="sec st-flush">' + (rows.map(r => '<div class="li' + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow st-nick">' + esc(r.nickname) + (r.id === s.id ? ' (나)' : '') + (on.has(r.id) ? liveDot : '') + '</span><span class="time num">' + hm(r.seconds) + '</span>'
-      + (r.id === s.id ? '<span class="lab st-like">따봉 ' + N(r.likes) + '</span>' : '<button type="button" class="chip" data-do="like:' + r.id + '" aria-label="' + esc(r.nickname) + ' 따봉">따봉 ' + N(r.likes) + '</button>') + '</div>').join('') || empty('아직 기록이 없어요.')) + '</section>'
+      + (r.id === s.id ? '<span class="lab st-like"><span role="img" aria-label="따봉">👍</span> ' + N(r.likes) + '</span>' : '<button type="button" class="chip" data-do="like:' + r.id + '" aria-label="' + esc(r.nickname) + ' 따봉">👍 ' + N(r.likes) + '</button>') + '</div>').join('') || empty('아직 기록이 없어요.')) + '</section>'
     + '<p class="lab st-sub">같은 시간이면 같은 등수 · ' + (period === 'week' ? '월요일 0시에 새로 시작' : '자정에 새로 시작') + ' · 새벽 2–6시 제외 · 하루 16시간까지</p>';
   events(view, {async like(target) { await classroom('like', {period, target}); go(period === 'week' ? 'rank' : 'rank/day'); }});
 }
