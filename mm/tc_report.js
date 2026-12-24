@@ -27,7 +27,10 @@ export async function render(view, page, ctx) {
       else if (op === 'range') { st.range = Number(arg); await load(view, ctx); }
       else if (op === 'pick') { st.at = Number(arg); draw(view); D.reveal(view.querySelector('.pc-detail')); }
       else if (op === 'step') { st.at = (st.at + Number(arg) + st.data.people.length) % st.data.people.length; draw(view); }
-      else if (op === 'print') print(view, arg === 'all');
+      else if (op === 'print') {
+        const all = arg === 'all', P = st.data.people, how = all && P.length > 1 ? await choose(st.data.cls.group + ' ' + P.length + '명 성적 보고서') : true;
+        if (how === 'other') await separate(b, P.length, tick => W.save('성적 보고서', P, pages, tick)); else if (how) print(view, all);
+      }
     } catch (err) { say(err.message); }
   };
   view.onchange = e => {
@@ -109,6 +112,30 @@ function draw(view) {
     + '</div><div class="pc-detail">' + (p ? '<div class="sec-hd x-noprint"><h2 class="h2">미리보기 · ' + (st.at + 1) + ' / ' + people.length + '</h2><span class="x-acts"><button type="button" class="x-link" data-do="step:-1">‹ ' + esc(people[(st.at - 1 + people.length) % people.length].name) + '</button>'
       + '<button type="button" class="x-link" data-do="step:1">' + esc(people[(st.at + 1) % people.length].name) + ' ›</button></span></div><div class="x-papers">' + paper(p, true) + '</div>' : '') + '</div></div></div>';
 }
+const choose = (title, body = '') => ask({title, body, other: '개별 파일', ok: '한 파일', cancel: '취소'});
+async function separate(b, n, run) {   // 학생마다 파일 하나씩. 단추에 몇 번째인지 보인다
+  const label = b.textContent; b.disabled = true;
+  try { await run(i => { b.textContent = i + ' / ' + n; }); say('개별 파일 ' + n + '개를 저장했습니다.'); } finally { b.textContent = label; b.disabled = false; }
+}
+function pages(box, p) {   // 성적 보고서 한 명 → A4 쪽들. 넘치면 제목·표의 줄 사이에서 나누고 표 머리는 다시 넣는다
+  box.innerHTML = '<div class="x">' + paper(p, false) + '</div>'; const x = box.firstChild, src = x.firstChild, out = [];
+  const page = () => { const a = src.cloneNode(false); a.style.cssText = 'width:794px;max-width:none;height:1123px;margin:0;padding:38px;box-shadow:none;border:0;box-sizing:border-box;overflow:hidden'; x.append(a); out.push(a); return a; };
+  const over = a => a.lastElementChild.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom - 38;
+  const next = a => { const h = a.lastElementChild?.matches('h3') && a.lastElementChild; const b = page(); if (h) b.append(h); return b; };
+  src.querySelectorAll('.x-note-out').forEach(n => { n.style.display = 'block'; }); let a = page();
+  for (const el of [...src.children]) {
+    a.append(el); if (!over(a)) continue;
+    if (!el.matches('table')) { if (a.children.length > 1) { el.remove(); a = next(a); a.append(el); } continue; }
+    const rows = [...el.tBodies[0].rows]; let t = el; rows.forEach(r => r.remove());
+    for (const r of rows) {
+      t.tBodies[0].append(r); if (!over(a)) continue;
+      r.remove(); const empty = !t.tBodies[0].rows.length, n = t.cloneNode(true); n.tBodies[0].replaceChildren(r); if (empty) t.remove(); a = next(a); a.append(n); t = n;
+    }
+  }
+  const n = a.querySelector('.x-note-out');   // 빈 한마디 칸 때문에 쪽이 늘지는 않게 한다
+  if (out.length > 1 && n && !n.textContent.trim()) { [n.previousElementSibling, n.nextElementSibling, n].forEach(e => e?.remove()); if (!a.children.length) { a.remove(); out.pop(); } }
+  src.remove(); return out;
+}
 function print(view, all) {
   const box = view.querySelector('.x-papers'); if (!box) return;
   box.innerHTML = (all ? st.data.people : [st.data.people[st.at]]).map(q => paper(q, false)).join('');
@@ -138,9 +165,9 @@ async function weak(view, id, ctx) {
     try {
       const S = op === 'one' ? [d] : (await Promise.all(L.map(s => W.load(s.id)))).filter(x => x.exams.length);
       if (!S.length) throw Error('시험을 본 학생이 없습니다.');
-      const how = S.length > 1 && await ask({title: (grp || '모두') + ' ' + S.length + '명 약점보고서', body: S.length < L.length ? '시험을 안 본 학생 ' + (L.length - S.length) + '명은 빠집니다.' : '', other: '개별 파일', ok: '한 파일', cancel: '취소'});
+      const how = S.length > 1 && await choose((grp || '모두') + ' ' + S.length + '명 약점보고서', S.length < L.length ? '시험을 안 본 학생 ' + (L.length - S.length) + '명은 빠집니다.' : '');
       if (S.length > 1 && !how) return;
-      if (how === 'other') { const label = b.textContent; try { await W.files(S, n => { b.textContent = n + ' / ' + S.length; }); say('개별 파일 ' + S.length + '개를 저장했습니다.'); } finally { b.textContent = label; } }
+      if (how === 'other') await separate(b, S.length, tick => W.files(S, tick));
       else await W.print(S);
     } catch (err) { say(err.message, {err: true}); } finally { b.disabled = false; }
   };
