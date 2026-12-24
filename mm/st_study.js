@@ -1,8 +1,8 @@
 // 순공 측정 + 검은 화면. 규칙은 현행 그대로(api_inventory §5-1):
 // 서버가 한 번에 65초까지만 인정 → 24초마다 tick, 새벽 2–6시 제외(밤샘 표시한 날은 포함, 주 2회), 화면이 가려지면 정지, 다른 메뉴로 가면 정지.
 // 시계는 화면과 따로 돈다(#study ↔ #study/black 을 오가도 끊기지 않게). #study 밖으로 나가면 leave()가 멈춘다.
-import {classroom, say, go, esc, events, button} from './school.js';
-import {hm, ms, wall, shared, head, prog, N} from './st_util.js';
+import {classroom, rpc, say, go, esc, events, button} from './school.js';
+import {hm, ms, wall, shared, N} from './st_util.js';
 
 const LOG = 'mm.studyLog';
 let clock = null, timer = null, settled = Promise.resolve(), want = false, wake = null, weekBase = 0;
@@ -22,7 +22,8 @@ export function reading(s) {
 }
 function paint() {
   const r = reading(), set = (k, v) => document.querySelectorAll('[data-clock="' + k + '"]').forEach(el => { if (el.textContent !== v) el.textContent = v; });
-  set('session', ms(r.session)); set('today', hm(r.today)); set('week', hm(weekBase + r.session)); set('wall', wall());
+  if (Date.now() - drawn > 20000) draw();
+  set('session', ms(r.session)); set('sessionhm', hm(r.session)); set('today', hm(r.today)); set('week', hm(weekBase + r.session)); set('wall', wall());
 }
 const store = () => shared() ? sessionStorage : localStorage;
 function logs() { try { return JSON.parse(store().getItem(LOG) || '[]').filter(r => r.day === kday(Date.now())); } catch { return []; } }
@@ -87,37 +88,75 @@ document.addEventListener('visibilitychange', () => {
 
 const smallHours = () => { const h = new Date(Date.now() + 9 * 3600000).getUTCHours(); return h >= 2 && h < 6; };
 
-export async function screen(view, s, alive, sub, city) {
+/* ── 능선(2026-12-24 A안): 하루가 산 능선, 순공한 시간대만 색이 찬다. 시간대는 서버(mm_study_day)에서 읽고, 없으면 이 기기 기록을 쓴다 ── */
+const DAY = 1440, wide = matchMedia('(min-width:900px)');
+wide.addEventListener('change', () => { if (document.querySelector('.sg-r')) draw(); });
+const minute = t => (t + 9 * 3600000) % 86400000 / 60000;
+const clockText = m => { const q = Math.min(DAY, Math.round(m)); return Math.floor(q / 60) + ':' + String(q % 60).padStart(2, '0'); };
+let spans = [], drawn = 0, allNight = false;
+// 새벽 2–6시는 쌓이지 않으므로 그리지 않는다(오늘 밤샘을 켰으면 그린다)
+const counts = list => clock?.overnight || allNight ? list : list.flatMap(([a, b]) => [[a, Math.min(b, 120)], [Math.max(a, 360), b]]).filter(x => x[1] > x[0]);
+// 잠깐 멈췄다 바로 이은 것은 한 구간으로 본다(1분 안)
+function joined(list) {
+  const out = [];
+  for (const [a, b] of list.slice().sort((x, y) => x[0] - y[0])) { const p = out[out.length - 1]; if (p && a - p[1] < 1) p[1] = Math.max(p[1], b); else out.push([a, b]); }
+  return out;
+}
+const live = () => clock ? [clock.started < Date.now() - minute(Date.now()) * 60000 ? 0 : minute(clock.started), minute(Date.now())] : null;
+const past = () => counts(joined(clock ? spans.filter(x => !x[2]) : spans));   // 지금 재는 구간은 따로 그린다
+function ridge() {
+  const [W, H] = wide.matches ? [1000, 250] : [390, 224];
+  const on = live(), done = past(), now = minute(Date.now()), first = Math.min(now, on ? on[0] : DAY, ...done.map(x => x[0]));
+  const x0 = first < 360 ? 0 : 360, X = m => (m - x0) / (DAY - x0) * W;
+  const y = m => H * .63 - H * .28 * Math.sin((m - x0) / (DAY - x0) * Math.PI * 1.02) - H * .08 * Math.sin(m / 47) - H * .05 * Math.sin(m / 19 + 1);
+  const area = (a, b) => { let d = 'M' + X(a).toFixed(1) + ',' + H; for (let m = a; m < b; m += 5) d += 'L' + X(m).toFixed(1) + ',' + y(m).toFixed(1); return d + 'L' + X(b).toFixed(1) + ',' + y(b).toFixed(1) + 'V' + H + 'Z'; };
+  const thin = ([a, b]) => b - a < 3 ? [a, Math.min(DAY, a + 3)] : [a, b];   // 아주 짧은 순공도 보이게
+  const fx = X(now), side = fx > W - 24 ? -1 : 1, top = y(now) - 26;
+  const names = [6, 9, 12, 15, 18, 21].filter(h => h * 60 > x0), all = x0 ? names : [3, ...names];
+  return '<svg class="sg-ridge" viewBox="0 0 ' + W + ' ' + (H + 26) + '" role="img" aria-label="오늘 순공한 시간대">'
+    + '<path class="sg-hill" d="' + area(x0, DAY) + '"/>' + done.map(x => '<path class="sg-done" d="' + area(...thin(x)) + '"/>').join('') + (on ? counts([on]).map(x => '<path class="sg-live" d="' + area(...thin(x)) + '"/>').join('') : '')
+    + '<path class="sg-flag" d="M' + (fx - 1).toFixed(1) + ',' + (y(now) + 1).toFixed(1) + 'V' + top.toFixed(1) + 'h2l' + 14 * side + ',6l' + -14 * side + ',6V' + (y(now) + 1).toFixed(1) + 'z"/>'
+    + all.map(h => '<text x="' + X(h * 60).toFixed(1) + '" y="' + (H + 17) + '">' + h + '시</text>').join('') + '</svg>';
+}
+function rows() {
+  const on = live(), li = (a, b, c = '') => '<div class="li' + c + '"><span class="grow num">' + a + '</span><span class="num"' + (c ? ' data-clock="sessionhm"' : '') + '>' + b + '</span></div>';
+  return (on ? li(wall(clock.started).replace(/^0/, '') + ' – 지금', hm(reading().session), ' is-me') : '')
+    + past().filter(x => x[1] - x[0] >= 1).reverse().map(([a, b]) => li(clockText(a) + ' – ' + clockText(b), hm((b - a) * 60))).join('');
+}
+function draw() {
+  drawn = Date.now(); const a = document.querySelector('.sg-r'), b = document.querySelector('.sg-log');
+  if (a) a.innerHTML = ridge(); if (b) b.innerHTML = rows();
+}
+
+export async function screen(view, s, alive, sub) {
   if (want) { want = false; if (!clock) await start(s, alive); if (!alive()) return; }
   if (sub === 'black') return black(view, s, alive);
   await settled;
-  const board = await classroom('study-board', {period: 'week'}); if (!alive()) return;
+  const [board, day] = await Promise.all([classroom('study-board', {period: 'week'}), rpc('mm_study_day', 'day').catch(() => null)]); if (!alive()) return;
   const mine = board.find(r => r.id === s.id), r = reading(s), on = running();
   weekBase = (mine?.seconds || 0) - (on ? r.session : 0); if (weekBase < 0) weekBase = 0;
-  const d = new Date(Date.now() + 9 * 3600000), rows = logs();
-  const place = mine ? ' · ' + N(mine.rank) + '위 / ' + N(board.length) : '';
-  view.innerHTML = head('순공', esc((d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + '일월화수목금토'[d.getUTCDay()] + '요일'))
-    + '<section class="sec first st-dial"><p class="lab">' + (on ? '지금 순공 중 · ' + N(wall(clock.started)) + '부터' : '오늘 순공') + '</p>'
-    + '<p class="n-64" data-clock="' + (on ? 'session' : 'today') + '">' + (on ? ms(r.session) : hm(r.today)) + '</p>'
-    + '<p class="lab">' + (on ? '오늘 <span class="num" data-clock="today">' + hm(r.today) + '</span> · ' : '') + '이번 주 <span class="num" data-clock="week">' + hm(weekBase + (on ? r.session : 0)) + '</span>' + place + '</p>'
-    + '<div class="btn-pair st-gap">' + (on ? button('검은 화면으로', 'black', 'btn dk lg') + button('멈춤', 'stop', 'btn ol lg') : button('순공 시작', 'start', 'btn lg') + button('검은 화면으로 시작', 'startBlack', 'btn ol lg')) + '</div>'
-    + '<p class="lab st-note">이 화면이 켜져 있을 때만 쌓여요. 다른 앱으로 가거나 다른 메뉴를 열면 멈춰요.</p>'
-    + (smallHours() && !s.overnight ? '<p class="lab st-note is-me">지금은 새벽 2–6시라 쌓이지 않아요. 밤샘 공부를 켠 날만 쌓여요.</p>' : '') + '</section>'
-    + '<section class="sec"><div class="sec-hd"><span class="sec-t">' + esc(city.name) + ' · 순공 ' + N(hm(s.seconds)) + '</span>' + (city.left != null ? '<span class="lab">' + N(hm(city.left)) + '</span>' : '') + '</div>'
-    + (city.ratio != null ? prog(city.ratio) : '') + '</section>'
-    + '<section class="sec"><div class="sec-hd"><span class="sec-t">밤샘 공부</span><span class="lab">이번 주 ' + N(s.nightsUsed) + ' / 2번 씀</span></div>'
-    + '<p class="lab st-note">새벽 2–6시는 순공에 넣지 않아요. 밤샘 공부를 켠 날 새벽만 쌓이고, 한 주에 두 번까지 켤 수 있어요.' + (s.overnight ? ' 오늘은 켜져 있어요.' : '') + '</p>'
-    + button('밤샘 공부 켜기', 'night', 'btn ol h40 st-gap') + '</section>'
-    + '<section class="sec"><div class="sec-hd"><span class="sec-t">오늘 기록</span><span class="lab">이 기기에서 잰 것</span></div>'
-    + (on ? '<div class="li h34 is-me"><span class="grow num">' + wall(clock.started) + ' – 지금</span><span class="num" data-clock="session">' + ms(r.session) + '</span></div>' : '')
-    + rows.slice().reverse().map(x => '<div class="li h34"><span class="grow num">' + esc(x.from) + ' – ' + esc(x.to) + '</span><span class="num">' + ms(x.sec) + '</span></div>').join('')
-    + (!on && !rows.length ? '<p class="lab st-note">순공을 시작하면 여기에 구간이 쌓여요.</p>' : '') + '</section>';
+  allNight = !!s.overnight;
+  spans = day?.spans || logs().map(x => { const [p, q] = [x.from, x.to].map(v => v.split(':')[0] * 60 + +v.split(':')[1]); return [q < p ? 0 : p, q]; });
+  const d = new Date(Date.now() + 9 * 3600000), left = 2 - s.nightsUsed, set = day ? day.night : s.overnight;
+  view.innerHTML = '<div class="sg' + (on ? ' on' : '') + '"><div class="sg-sky"><header class="hd"><div class="row sp base"><h1 class="h1">순공</h1><span class="lab">' + esc((d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + '일월화수목금토'[d.getUTCDay()] + '요일') + '</span></div></header>'
+    + '<p class="sg-n num" data-clock="' + (on ? 'session' : 'today') + '">' + (on ? ms(r.session) : hm(r.today)) + '</p>'
+    + '<p class="sg-s">' + (on ? '오늘 <span class="num" data-clock="today">' + hm(r.today) + '</span> · ' : '') + '이번 주 <span class="num" data-clock="week">' + hm(weekBase + (on ? r.session : 0)) + '</span>' + (mine ? ' · <a href="#rank">' + N(mine.rank) + '위</a>' : '') + '</p>'
+    + '<div class="sg-r">' + ridge() + '</div></div>'
+    + '<div class="btn-pair sg-b">' + (on ? button('멈춤', 'stop', 'btn lg sg-stop') + button('검은 화면으로', 'black', 'btn ol lg') : button('순공 시작', 'start', 'btn lg') + button('검은 화면으로 시작', 'startBlack', 'btn ol lg')) + '</div>'
+    + (smallHours() && !s.overnight ? '<p class="sg-w">새벽 2–6시라 지금은 쌓이지 않아요.</p>' : '')
+    + '<div class="sg-log">' + rows() + '</div>'
+    + (on ? '' : '<div class="sg-night"><b>밤샘 공부</b><span>새벽 2–6시 · 이번 주 ' + N(s.nightsUsed + '/2') + '</span><button type="button" class="sg-sw" role="switch" aria-checked="' + !!set + '" aria-label="밤샘 공부" data-do="ask"' + (set || left < 1 ? ' disabled' : '') + '></button></div>'
+      + '<div class="sg-ask" hidden><span>이번 주 ' + N(left) + '번 남음</span>' + button('취소', 'no', 'btn ol h40') + button('켜기', 'night', 'btn h40') + '</div>') + '</div>';
+  drawn = Date.now();
+  const box = view.querySelector('.sg-ask'), sw = view.querySelector('.sg-sw');
+  if (sw) sw.onclick = () => { box.hidden = !box.hidden; };
   events(view, {
     async start() { await start(s, alive); go('study'); },
     async startBlack() { await start(s, alive); go('study/black'); },
     black() { go('study/black'); },
     async stop() { await stop(); go('study'); },
-    async night() { const day = await classroom('night'); say(day.slice(5).replace('-', '월 ') + '일 새벽 2–6시도 쌓이게 켰어요.'); go('study'); },
+    ask() {}, no() { box.hidden = true; },
+    async night() { const q = await classroom('night'); say(q.slice(5).replace('-', '월 ') + '일 새벽 2–6시도 쌓이게 켰어요.'); go('study'); },
   });
 }
 

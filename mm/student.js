@@ -75,11 +75,7 @@ export async function studentScreen(view, path, alive) {
   }
   if (page === 'notes') { const m = await import('./st_exam.js'); return alive() && m.notebook(view, alive); }
   if (page === 'requests') { cleanups.push(ask.leaveRequests); return ask.requests(view, s, alive); }
-  if (page === 'study') {
-    const town = id === 'black' ? {} : await soft(rpc('mm_city', 'get'), {}); if (!alive()) return;
-    const c = cityOf(s.seconds), p = cityProgress(c);
-    return study.screen(view, s, alive, id, {name: cityName(town, s, c), ratio: p.ratio, left: p.left, label: p.last ? '도시 완성까지' : '다음 명소까지'});
-  }
+  if (page === 'study') return study.screen(view, s, alive, id);
   if (page === 'rank') return rank(view, s, alive, id === 'day' ? 'day' : 'week');
   if (page === 'stats') return stats(view, s, alive);
   if (page === 'more') return more(view, s);
