@@ -12,7 +12,7 @@ export function leave() { clearTimeout(timer); timer = null; seq++; }
 export const left = d => ({ready: d.sheets.filter(t => t.state === 'ready').length, print: d.print.reduce((n, g) => n + g.students.length, 0), held: d.held.length});
 
 export const ids = d => new Set(d ? [...d.sheets, ...d.fresh].flatMap(t => t.requests.map(r => r.id)).concat(d.held.map(r => r.id)) : []);
-const ask = r => r.kind === 'word' ? '‘' + esc(r.note || '') + '’' : r.kind === 'concept' ? esc(r.title) : esc(r.examTitle || '') + ' <span class="num">' + r.n + '</span>번' + (r.kind === 'recovery' ? ' 리커버리' : '');
+const ask = r => r.kind === 'word' ? '‘' + esc(r.note || '') + '’' : r.kind === 'concept' || !r.exam ? esc(r.title) : esc(r.examTitle || '') + ' <span class="num">' + r.n + '</span>번' + (r.kind === 'recovery' ? ' 리커버리' : '');
 function asks(list) {   // 같은 시험·같은 종류는 번호를 묶는다
   const by = new Map();
   for (const r of list) { const k = r.exam ? r.kind + r.exam : r.id; by.has(k) ? by.get(k).push(r) : by.set(k, [r]); }

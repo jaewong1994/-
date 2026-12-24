@@ -289,8 +289,8 @@ function staffLogin() {
 }
 
 /* ───────── 탭·틀 ───────── */
-const STUDENT_MENU = [['city', '도시'], ['exam', '시험'], ['books', '개념서'], ['requests', '요청'], ['more', '더보기']];
-const STUDENT_PARENT = {home: 'city', study: 'city', stats: 'city', omr: 'exam', result: 'exam', notes: 'exam', recovery: 'exam', book: 'books', rank: 'more', schedule: 'more', nickname: 'more', report: 'more', videos: 'more'};
+const STUDENT_MENU = [['city', '도시'], ['exam', '시험'], ['videos', '수업'], ['books', '개념서'], ['requests', '요청'], ['more', '더보기']];
+const STUDENT_PARENT = {home: 'city', study: 'city', stats: 'city', omr: 'exam', result: 'exam', notes: 'exam', recovery: 'exam', book: 'books', rank: 'more', schedule: 'more', nickname: 'more', report: 'more'};
 const STAFF_PC = [['home', '오늘'], ['exam', '시험'], ['students', '학생'], ['counsel', '상담'], ['recovery', '리커버리'], ['report', '보고서'], ['schedule', '일정'], ['team', '계정']];
 const STAFF_PHONE = [['home', '오늘'], ['rates', '시험'], ['students', '학생'], ['counsel', '상담'], ['more', '더보기']];
 const STAFF_PARENT = {publish: 'exam', assets: 'exam', videos: 'exam', today: 'home', requests: 'recovery'};

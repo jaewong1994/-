@@ -461,11 +461,11 @@
   },
   {
     "name": "mm/school.js",
-    "sha256": "5dc8e7dcf0dc9d64f399df6ba0b170620c8a6d4a34661a72e91a747052bc1b5e"
+    "sha256": "b1ebc6b8c8151b25a4e4da07e08f84b061bda55f00efc11ad410915f74db2f34"
   },
   {
     "name": "mm/st.css",
-    "sha256": "e3505918a92ea32433ff2454c57973252328f1dfeda4fadb880540ece41a9d75"
+    "sha256": "056c97ae1ec3c2a5c5d6784bff5b3bd35bdd5cddacd68e65dfb842a847abeda6"
   },
   {
     "name": "mm/st_books.js",
@@ -481,7 +481,7 @@
   },
   {
     "name": "mm/st_media.js",
-    "sha256": "4673e0aefde6642e020d11e4ce31e0dd2e38f6073e20d2160dd8d72e4071e577"
+    "sha256": "bc5505cca6a00acd11e2b4e6968b3766b1c95c842a7273d0e3474747c0f7b973"
   },
   {
     "name": "mm/st_papers.js",
@@ -509,7 +509,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "2f4051700cca0893b7af1e4c352e5c9e31362cfe16c55345a049fd964fa7d8aa"
+    "sha256": "5441ec240f2b0b45ab17d1aabe423e5b26b19922233fb0d1b89a9669f72e41da"
   },
   {
     "name": "mm/tc1.css",
@@ -549,7 +549,7 @@
   },
   {
     "name": "mm/tc_recovery.js",
-    "sha256": "ac1d5e0fc5f4d1bcd39c6979aa1ce660a738ff21535dae4ffaee7c3bb184872b"
+    "sha256": "b03789c489ee60f132e0cee03c8fcb96cdcb45b2d99c6a94c01d562f6bbdce7b"
   },
   {
     "name": "mm/tc_report.js",
@@ -561,7 +561,7 @@
   },
   {
     "name": "mm/tc_sheets.js",
-    "sha256": "8a42cc6c9f367f9d2bbebe8e1cb4253a6032921cc99cb0690c580dc39a7deb6f"
+    "sha256": "bd5b74605736253a2b994f942eba6aae5e100f23a8769818c39c262cb1963c26"
   },
   {
     "name": "mm/tc_team.js",

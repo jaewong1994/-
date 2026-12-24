@@ -152,10 +152,10 @@ function openApi() {
   });
   return youtubeApi;
 }
-function player(view, video, alive, tick) {
+function player(view, video, alive, tick, from = 0) {
   const iframe = view.querySelector('iframe'), out = view.querySelector('[data-external]');
-  iframe.src = embed(video.youtube); out.href = watch(video.youtube);
-  let pl, ready = false, start = 0, jumped = false;
+  iframe.src = embed(video.youtube, from); out.href = watch(video.youtube, from);
+  let pl, ready = false, start = from, jumped = false;
   openApi().then(yt => {
     if (!alive() || !iframe.isConnected) return;
     if (tick) { const t = setInterval(() => { if (!alive() || !iframe.isConnected) return clearInterval(t); if (ready && pl.getCurrentTime) tick(pl.getCurrentTime()); }, 400); }
@@ -169,45 +169,82 @@ function player(view, video, alive, tick) {
     if (ready && pl) { pl.seekTo(start, true); pl.playVideo(); } else iframe.src = embed(video.youtube, start) + '&autoplay=1';
   };
 }
+const lesson = async (op, data = {}) => { const {data: r, error} = await session().rpc('mm_lesson', {op, data}); if (error) throw Error(error.message); return r; };
+const wide = () => matchMedia('(min-width:900px)').matches;
+// 문제 한 줄: 번호 · 시험지 그림 · 시각. 첫 화면, 수업 탭, 영상 옆이 모두 같은 꼴이다.
+const line = x => '<b class="num">' + (x.n || '') + '</b>' + (x.image ? '<img src="' + esc(x.image) + '" alt="' + x.n + '번 ' + esc(x.label) + '">' : '<span>' + esc(x.label) + '</span>') + '<span class="num">' + timeLabel(x.start) + '</span>';
+const links = (id, items, now, at) => items.map((x, i) => '<a class="vx-r' + (i === now ? ' on' : '') + '" href="#videos/' + esc(id) + (i === now ? '' : '/' + x.n) + '"' + (i === now ? ' aria-current="true"' : '') + '>' + line(i === now ? {...x, start: Math.max(at, x.start)} : x) + '</a>').join('');
+/* 첫 화면: 마지막으로 본 수업(없으면 가장 새 수업)의 문제 세 줄 */
+export function lessonStrip(h) {
+  if (!h?.items?.length) return '';
+  return '<section class="vx vx-home"><a class="vx-hd" href="#videos/' + esc(h.id) + '"><b>' + esc(h.title) + '</b><span class="lab">' + esc(dateLabel(h.date)) + ' · 문제 ' + N(h.count) + '개</span></a>' + links(h.id, h.items, h.at == null ? -1 : 0, h.at) + '<a class="vx-all" href="#videos/list/' + esc(h.id) + '">' + h.count + '문제 모두 보기</a></section>';
+}
+const tabs = (list, id) => list.length > 1 ? '<nav class="vx-tabs" aria-label="수업 고르기">' + list.map(v => '<a href="#videos/list/' + esc(v.id) + '"' + (v.id === id ? ' class="on" aria-current="page"' : '') + '>' + esc(v.title) + '</a>').join('') + '</nav>' : '';
+const showTab = view => { const n = view.querySelector('.vx-tabs'), a = n?.querySelector('.on'); if (a) n.scrollLeft = a.offsetLeft - 20; };
 export async function videos(view, path, alive) {
-  const data = await videoRpc('list'); if (!alive()) return;
-  const id = path.split('/')[1];
-  if (!id) {
-    view.innerHTML = head('수업영상', '영상 ' + N(data.videos.length), 'more', '더보기')
-      + '<section class="sec first st-flush">' + (data.videos.map(v => '<a class="li h52 st-link" href="#videos/' + esc(v.id) + '"><span class="grow st-two"><b>' + esc(v.title) + '</b><span class="lab">' + esc([...new Set(v.classes), dateLabel(v.date)].join(' · ')) + '</span></span>'
-        + '<span class="lab">' + (v.bookmarks.length ? '문항 ' + N(v.bookmarks.length) + '개' : '') + '</span><span class="chev">›</span></a>').join('') || empty('우리 반에 올라온 영상이 아직 없어요.')) + '</section>';
-    return;
+  const parts = path.split('/'), listing = !parts[1] || parts[1] === 'list';
+  const [data, home] = await Promise.all([videoRpc('list'), listing && !parts[2] ? lesson('home').catch(() => null) : null]); if (!alive()) return;
+  if (!data.videos.length) { view.innerHTML = head('수업') + '<section class="sec first">' + empty('우리 반에 올라온 영상이 아직 없어요.') + '</section>'; return; }
+  const id = listing ? parts[2] || home?.id || data.videos[0].id : parts[1], v = data.videos.find(x => x.id === id);
+  if (!v) { view.innerHTML = head('수업영상', '', 'videos', '수업', true) + '<section class="sec first">' + empty('이 영상은 볼 수 없어요. 목록에서 다시 골라 주세요.') + '</section>'; return; }
+  const g = await lesson('guide', {video: id}).catch(() => null); if (!alive()) return;
+  const items = g?.items || [], seen = g?.at;
+  if (listing && !(wide() && items.length)) {
+    const now = seen == null ? -1 : itemAt(items, seen);
+    view.innerHTML = head('수업') + tabs(data.videos, id) + '<div class="vx">' + (items.length ? links(id, items, now, seen)
+      : '<div class="vx-plain"><b>' + esc(v.title) + '</b><span class="lab">' + esc(dateLabel(v.date)) + (v.bookmarks.length ? ' · 문항 ' + N(v.bookmarks.length) + '개' : '') + '</span><a class="btn lg" href="#videos/' + esc(id) + '">영상 보기</a></div>') + '</div>';
+    showTab(view); return;
   }
-  const v = data.videos.find(x => x.id === id);
-  if (!v) { view.innerHTML = head('수업영상', '', 'videos', '수업영상', true) + '<section class="sec first">' + empty('이 영상은 볼 수 없어요. 목록에서 다시 골라 주세요.') + '</section>'; return; }
-  const {data: g} = await session().rpc('mm_lesson', {op: 'guide', data: {video: id}}); if (!alive()) return;
-  if (g?.items?.length) return follow(view, v, g.items, alive);
-  view.innerHTML = head(v.title, '', 'videos', '수업영상', true)
+  if (items.length) { const pick = items.find(x => String(x.n) === parts[2] && !listing); return follow(view, v, items, alive, pick ? pick.start : seen || 0, tabs(data.videos, id)); }
+  view.innerHTML = head(v.title, '', 'videos/list/' + id, '수업', true)
     + '<div class="st-player"><iframe title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'
     + '<div class="row sp base st-sub"><span class="lab">' + esc(v.classes.join(' · ')) + '</span><a class="link-s" data-external target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></div>'
     + '<section class="sec st-flush"><div class="sec-hd st-in"><span class="sec-t">문항 북마크</span><span class="lab">누르면 그 풀이로 가요</span></div><div data-chapters>'
     + (v.bookmarks.map(m => '<button type="button" class="li h44 st-row" data-seconds="' + m.seconds + '" aria-pressed="false"><b class="num st-wn">' + m.number + '번</b><span class="grow">' + esc(m.label) + '</span><span class="num">' + timeLabel(m.seconds) + '</span></button>').join('') || empty('북마크가 없는 영상이에요.')) + '</div></section>';
   player(view, v, alive);
 }
-/* 문제 따라가기(2026-12-24): 영상이 가는 대로 지금 푸는 문제를 바꿔 보여 준다. 문제가 붙은 영상(mm_lesson guide)에서만 나온다. */
+/* 문제를 크게 놓고 그 풀이 영상을 붙인다. 영상이 가는 대로 문제가 바뀐다. 넓은 화면은 왼쪽에 문제 목록. */
 export const itemAt = (items, t) => items.reduce((k, x, i) => t >= x.start ? i : k, 0);
-function follow(view, v, items, alive) {
-  const seek = (x, cls, html) => '<button type="button" class="' + cls + '" data-seconds="' + x.start + '" aria-pressed="false">' + html + '</button>', Q = items.filter(x => x.n);
-  view.innerHTML = head(v.title, '', 'videos', '수업영상', true)
-    + '<div class="vg" data-chapters><div class="vg-v"><div class="st-player"><iframe title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'
-    + '<nav class="vg-n" aria-label="문제 번호">' + Q.map(x => seek(x, 'num', x.n)).join('') + '</nav></div>'
+function follow(view, v, items, alive, from, others) {
+  const seek = (x, cls, html, name = '') => '<button type="button" class="' + cls + '" data-seconds="' + x.start + '" aria-pressed="false"' + (name ? ' aria-label="' + name + '"' : '') + '>' + html + '</button>';
+  view.innerHTML = '<div class="vg" data-chapters><header class="vg-h"><a class="back" href="#videos/list/' + esc(v.id) + '">‹ 수업</a><h1>' + esc(v.title) + '</h1>' + others + '</header>'
     + '<section class="vg-p" aria-live="polite"></section>'
-    + '<section class="vg-l">' + items.map(x => seek(x, 'li h44 st-row', '<b class="num st-wn">' + (x.n || '') + '</b><span class="grow">' + esc(x.label) + '</span><span class="num">' + timeLabel(x.start) + '</span>')).join('') + '</section>'
+    + '<div class="vg-v"><div class="st-player"><iframe title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div><div class="vg-c"></div>'
+    + '<section class="vg-l vx">' + items.map(x => seek(x, 'vx-r', line(x))).join('') + '</section>'
     + '<p class="vg-x"><a class="link-s" data-external target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></p></div>';
-  const pane = view.querySelector('.vg-p'), nav = view.querySelector('.vg-n'); let at = -1, hold = 0;
+  const pane = view.querySelector('.vg-p'), ctl = view.querySelector('.vg-c'), side = view.querySelector('.vg-l'); let at = -1, hold = from ? Date.now() + 15000 : 0;
+  // 비슷한 문제 요청: 창을 띄우지 않고 영상 아래에서 바로 보낸다. 맞는 문제가 은행에 있는 문항(can)에만 나온다
+  const WAIT = {wait: '선생님께 보냄', making: '만드는 중', check: '선생님이 확인 중', sent: '도착'};
+  const controls = () => {
+    const x = items[at], a = x.asked, prev = items[at - 1], next = items[at + 1], step = (y, l, r) => y ? seek(y, 'vg-s num', l + (y.n || '') + r, y.n ? y.n + '번 문제' : esc(y.label)) : '<i class="vg-s"></i>';
+    ctl.innerHTML = step(prev, '‹ ', '') + '<div class="vg-a">' + (!x.can ? '' : a && a.state !== 'sent' ? '<span>비슷한 문제 · ' + WAIT[a.state] + '</span>' + (a.state === 'wait' ? '<button type="button" class="st-tg" data-undo>취소</button>' : '')
+      : (a ? '<a class="btn" href="#requests">도착한 문제 보기</a><button type="button" class="btn ol" data-ask="pdf">더 요청</button>' : '<button type="button" class="btn" data-ask="pdf">비슷한 문제 요청</button><button type="button" class="btn ol" data-ask="print">출력으로 받기</button>')) + '</div>' + step(next, '', ' ›');
+  };
+  ctl.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ask],[data-undo]'), x = items[at]; if (!b || x.busy) return; x.busy = true; ctl.querySelectorAll('.vg-a button').forEach(q => { q.disabled = true; });
+    try {
+      if (b.dataset.ask) { x.asked = await lesson('ask', {video: v.id, n: x.n, how: b.dataset.ask}); say(x.n + '번과 비슷한 문제를 요청했어요.', {err: false}); }
+      else { const {error} = await session().rpc('mm_sheet', {op: 'cancel', data: {id: x.asked.id}}); if (error) throw Error(error.message); x.asked = null; say('요청을 취소했어요.', {err: false}); }
+    } catch (err) { say(err.message, {err: true}); }
+    x.busy = false; if (alive()) controls();
+  });
+  // 문제가 바뀌어도 영상이 위아래로 움직이지 않게 자리를 잡아 둔다(다섯 중 넷이 들어가는 높이. 유난히 긴 문제만 늘어난다)
+  const ratio = []; const fit = () => { const w = Math.min(pane.clientWidth - parseFloat(getComputedStyle(pane).paddingLeft) * 2, 560); const h = Math.ceil((ratio[Math.ceil(ratio.length * .8) - 1] || 0) * w + 94); pane.style.minHeight = h + 'px'; view.firstChild.style.setProperty('--ph', h + 'px'); };
+  for (const x of items) if (x.image) { const m = new Image(); m.onload = () => { ratio.push(m.naturalHeight / m.naturalWidth); ratio.sort((a, b) => a - b); if (alive()) fit(); }; m.src = x.image; }
+  const sized = () => alive() ? fit() : removeEventListener('resize', sized); addEventListener('resize', sized);
+  // 본 자리는 15초마다, 화면을 떠날 때 남긴다
+  let last = from, saved = from; const save = () => { const n = Math.floor(last); if (Math.abs(n - saved) < 5) return; saved = n; lesson('seen', {video: v.id, at: n}).catch(() => {}); };
+  const beat = setInterval(() => { if (Math.abs(last - saved) >= 15 || !alive()) save(); if (!alive()) { clearInterval(beat); document.removeEventListener('visibilitychange', hide); } }, 1000), hide = () => document.hidden && save();
+  document.addEventListener('visibilitychange', hide);
   const tick = (t, jump) => {
     if (jump) hold = Date.now() + 15000; const k = itemAt(items, t);
     if (!jump && Date.now() < hold) { if (k !== at) return; hold = 0; }   // 옮긴 뒤 그 시각에 닿을 때까지는 플레이어가 옛 시각을 돌려준다
-    if (k === at) return; at = k; const x = items[k], next = items[k + 1];
-    pane.innerHTML = x.n ? '<h2><b class="num">' + x.n + '</b>' + esc(x.label) + '</h2><img src="' + esc(x.image) + '" alt="' + x.n + '번 문제">'
-      : '<h2>' + esc(x.label) + '</h2>' + (next ? seek(next, 'btn ol', next.n + '번 문제 ' + timeLabel(next.start)) : '');
-    for (const b of view.querySelectorAll('.vg-n [data-seconds],.vg-l [data-seconds]')) { const on = +b.dataset.seconds === x.start; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }
-    const b = nav.querySelector('.on'); nav.scrollTo({left: b ? b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2 : 0, behavior: 'smooth'});
+    if (!jump) last = t;
+    if (k === at) return; at = k; const x = items[k];
+    pane.innerHTML = '<h2>' + (x.n ? '<b class="num">' + x.n + '</b>' : '') + '<span>' + esc(x.label) + '</span></h2>' + (x.image ? '<img src="' + esc(x.image) + '" alt="' + x.n + '번 문제">' : '');
+    controls();
+    side.querySelectorAll('[data-seconds]').forEach((b, i) => { b.setAttribute('aria-pressed', String(i === k)); b.classList.toggle('on', i === k); });
+    if (wide()) { const y = side.children[k].offsetTop; if (y < side.scrollTop || y + 90 > side.scrollTop + side.clientHeight) side.scrollTo({top: y - 60, behavior: 'smooth'}); }
   };
-  tick(0); player(view, v, alive, (t, jump) => tick(t, jump));
+  showTab(view); tick(from, true); if (!from) hold = 0; player(view, v, alive, (t, jump) => tick(t, jump), from);
 }
