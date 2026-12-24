@@ -393,7 +393,7 @@
   },
   {
     "name": "mm/city/diorama.html",
-    "sha256": "65f98a338ef8cbb5ceefef4622441e21ef89741271f7b03440cd49cd5ddcb91e"
+    "sha256": "a92ac6ba57200c57b524556e544c282dc4f8ef260a35bb99d7cf221ccc9eb26e"
   },
   {
     "name": "mm/city/vendor/three.module.js",
@@ -509,7 +509,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "fa614f6265b9ba2d9dd02020fd7819513746bc3ccd1f64516cb0320d9922d6dd"
+    "sha256": "47c1bfcc8c414a9251a06887f34d42f3582a7e56273c749aef4c0db177dbee70"
   },
   {
     "name": "mm/tc1.css",

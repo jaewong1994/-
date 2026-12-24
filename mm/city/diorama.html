@@ -43,9 +43,12 @@ const night = TOD === 'night', eve = TOD === 'evening', lit = night || eve;   //
 const mon = new Date().getMonth() + 1;
 const SEASON = Q.get('s') || VIEW.s || (mon >= 3 && mon <= 5 ? 'spring' : mon >= 6 && mon <= 8 ? 'summer' : mon >= 9 && mon <= 11 ? 'autumn' : 'winter');
 const WINTER = SEASON === 'winter';
+// 실제 날씨(12-24): 학습실이 ?wx=로 넘긴다. 없거나 계절을 손으로 고르면 예전 그대로(겨울 눈송이·봄 꽃잎·가을 낙엽).
+const WX = !VIEW.s && ['clear', 'cloud', 'rain', 'sleet', 'snow'].includes(Q.get('wx')) ? Q.get('wx') : '';
+const RAINY = WX === 'rain' || WX === 'sleet', SNOWY = WX === 'snow' || WX === 'sleet', WET = RAINY || SNOWY, GREY = WET || WX === 'cloud';
 const TFIX = Q.has('time') ? num('time', 0) : null;
 const UI = num('ui', 1) && TFIX === null;
-const BG = '#' + (Q.get('bg') || { night: '1D2230', evening: 'F0E2D5', morning: 'EEF0EB' }[TOD] || 'F4F1EA');
+const BG = '#' + (Q.get('bg') || (GREY && { night: '1B1F29', evening: 'D3CDCD', morning: 'DEE1E3', day: 'DDE1E4' }[TOD]) || { night: '1D2230', evening: 'F0E2D5', morning: 'EEF0EB' }[TOD] || 'F4F1EA');
 document.body.style.background = BG;
 
 const hash = (x, z, s = 0) => { let h = (Math.floor(x) * 374761393 + Math.floor(z) * 668265263 + (s + SEED) * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -173,19 +176,20 @@ renderer.setClearColor(BG);
 // 하늘(12-20 D안 '새벽 능선'): 단색 바탕 대신 시간대별 하늘 그라데이션 + 먼 능선 두 겹. ?bg=를 주면 예전처럼 단색.
 const SKY = { morning: ['#D7E2EC', '#EDF1F4', '#FBE4D3', '#D3DBE4', '#BFCAD6', '#F6B48C'], day: ['#CFDDEA', '#EAF0F4', '#F6F1EA', '#D8E0E8', '#C6D1DC', '#FFF4DE'],
   evening: ['#C9C6D6', '#EBD3C6', '#F7C39D', '#D6BDB4', '#C2A9A3', '#EE7A45'], night: ['#10151F', '#1A2030', '#2B3245', '#262D3E', '#1E2434', '#E8E2D6'] }[TOD];
+if (GREY && SKY) SKY.splice(0, 5, ...(night ? ['#141821', '#1C212C', '#272C38', '#232833', '#1D212B'] : eve ? ['#A7A8B3', '#BDBAC0', '#CFC5C2', '#ACA8AF', '#9D9AA3'] : ['#AEB8C2', '#C3CBD2', '#D5DADE', '#B4BEC7', '#A5B0BA']));
 if (SKY && !Q.has('bg')) {
   const cv = document.createElement('canvas'); const Wc = 512, Hc = Math.round(512 * Math.min(3, Math.max(0.4, innerHeight / Math.max(1, innerWidth)))); cv.width = Wc; cv.height = Hc; const g = cv.getContext('2d');   // 화면 비율대로 그려 해·달이 늘어나지 않게
   const gr = g.createLinearGradient(0, 0, 0, Hc); gr.addColorStop(0, SKY[0]); gr.addColorStop(0.45, SKY[1]); gr.addColorStop(0.72, SKY[2]); gr.addColorStop(1, BG);
   g.fillStyle = gr; g.fillRect(0, 0, Wc, Hc);
   let rs = SEED * 7 + 3; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  if (night) for (let i = 0; i < 70; i++) { g.globalAlpha = 0.25 + rnd() * 0.6; g.fillStyle = '#E8E2D6'; const r = rnd() < 0.15 ? 1.6 : 0.9; g.beginPath(); g.arc(rnd() * Wc, rnd() * Hc * 0.55, r, 0, 7); g.fill(); }
+  if (night && !GREY) for (let i = 0; i < 70; i++) { g.globalAlpha = 0.25 + rnd() * 0.6; g.fillStyle = '#E8E2D6'; const r = rnd() < 0.15 ? 1.6 : 0.9; g.beginPath(); g.arc(rnd() * Wc, rnd() * Hc * 0.55, r, 0, 7); g.fill(); }
   for (let i = 0; i < STARS; i++) {   // 미션 별: 금색 네 갈래 별
     const x = Wc * (0.06 + rnd() * 0.88), y = Hc * (0.04 + rnd() * 0.3), r = 4 + rnd() * 3;
     g.globalAlpha = 0.95; g.fillStyle = '#F2B544'; g.beginPath();
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? r * 0.32 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * Hc / Hc); }
     g.closePath(); g.fill();
   }
-  g.globalAlpha = night ? 0.9 : 0.55; g.fillStyle = SKY[5];   // 해·달
+  g.globalAlpha = GREY ? 0 : night ? 0.9 : 0.55; g.fillStyle = SKY[5];   // 해·달
   g.beginPath(); g.arc(Wc * 0.76, Hc * (night ? 0.16 : eve ? 0.42 : TOD === 'morning' ? 0.4 : 0.2), night ? 9 : 16, 0, 7); g.fill(); g.globalAlpha = 1;
   const ridge = (base, amp, col, n) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, Hc); let x = 0; g.lineTo(0, base - rnd() * amp);
     while (x < Wc) { x += Wc / n * (0.6 + rnd() * 0.8); g.lineTo(x, base - amp * (0.2 + rnd() * 0.8)); } g.lineTo(Wc, Hc); g.closePath(); g.fill(); };
@@ -766,6 +770,9 @@ const pBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.028, 0
 const pHead = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.023, 0).translate(0, 0.1, 0), new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), NPED);
 peds.forEach((p, i) => { pBody.setColorAt(i, C.set(pick(SHIRT, hash(i, 1, 56)))); pHead.setColorAt(i, C.set(hash(i, 1, 57) < 0.3 ? '#3A2E25' : '#E9C9A8')); });
 pBody.castShadow = true; lifeG.add(pBody, pHead);
+const UMB = ['#B4512F', '#2F6E8E', '#E0A43A', '#4F8A5B', '#8E4B78', '#F2EEE6', '#C75C5C', '#4A5568'];   // 비 오는 날 우산(열에 여덟)
+const pUmb = RAINY ? new THREE.InstancedMesh(new THREE.ConeGeometry(0.062, 0.032, 8).translate(0, 0.142, 0), new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), NPED) : null, o0 = new THREE.Matrix4().makeScale(0, 0, 0);
+if (pUmb) { peds.forEach((p, i) => pUmb.setColorAt(i, C.set(pick(UMB, hash(i, 1, 58))))); pUmb.frustumCulled = false; lifeG.add(pUmb); }
 // 배
 const boats = [];
 {
@@ -1007,8 +1014,8 @@ if (SITE.stall) {
   g.rotation.y = Math.PI / 2; placeAt(g, x, z); findable(g, 'stall', { rio: '코코넛 노점', paris: '크레페 노점' }[TH.key] || '포장마차');
 }
 
-// 열기구(밤에는 내려가 있다)
-if (!night) {
+// 열기구(밤과 비·눈 올 때는 내려가 있다)
+if (!night && !WET) {
   const g = new THREE.Group(), env = new THREE.Group();
   for (let k = 0; k < 8; k++) env.add(mesh(new THREE.SphereGeometry(0.3, 3, 10, k * Math.PI / 4, Math.PI / 4), lam(k % 2 ? '#F2EEE6' : '#B4512F', { side: THREE.DoubleSide }), 0, 0, 0));
   env.scale.set(1, 1.15, 1); g.add(env);
@@ -1221,20 +1228,36 @@ cabins.forEach(g => addMover(g, '케이블카'));
 const birds = [];
 for (let i = 0; i < 5; i++) { const g = new THREE.Group(), wm = lam(night ? '#C9CFD8' : '#3B3B3B'); for (const s of [-1, 1]) { const w = new THREE.Group(); w.add(mesh(box(0.012, 0.006, 0.08), wm, 0, 0, s * 0.04, false)); g.add(w); } sky.add(g); birds.push(g); }
 const clouds = [];
-if (!night) for (let i = 0; i < 3; i++) {
-  const g = new THREE.Group(), cm = lam(WINTER ? '#EEF0F3' : '#FFFFFF');
+if (!night) for (let i = 0; i < (GREY ? 6 : 3); i++) {
+  const g = new THREE.Group(), cm = lam(GREY ? '#B9C0C8' : WINTER ? '#EEF0F3' : '#FFFFFF');
   for (let j = 0; j < 6; j++) g.add(mesh(new THREE.IcosahedronGeometry(0.16 + hash(i, j, 61) * 0.16, 1), cm, (j - 2) * 0.22, hash(i, j, 62) * 0.08, (hash(i, j, 63) - 0.5) * 0.36));
-  sky.add(g); clouds.push({ g, z: Z0 + 0.6 + i * (MB - 1.2) / 2, y: maxHv * 0.9 + 0.3 + i * 0.18, v: 0.1 + i * 0.035, o: i * PW / 3, s: 0.8 + stage * 0.08 });
+  sky.add(g); clouds.push({ g, z: Z0 + 0.6 + (i % 3) * (MB - 1.2) / 2, y: maxHv * 0.9 + 0.3 + i * 0.18, v: 0.1 + i * 0.035, o: i * PW / 3, s: 0.8 + stage * 0.08 });
 }
 let fall = null;
-if (SEASON !== 'summer') {
-  const n = Math.round(PW * PW * (WINTER ? 1.0 : 0.5)), top = maxHv + 1.6, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), base = [];
-  const FC = { winter: ['#FFFFFF'], spring: ['#F6C7D3', '#F2B0C2', '#FFFFFF'], autumn: ['#D9822B', '#C9532E', '#E3B23C'] }[SEASON];
+if (SNOWY || (!RAINY && SEASON !== 'summer' && !(WX && WINTER))) {   // 날씨를 알면 겨울에도 눈 오는 날에만 눈이 내린다
+  const n = Math.max(SNOWY ? 320 : 0, Math.round(PW * PW * (WX === 'snow' ? 4 : WX === 'sleet' ? 2 : WINTER ? 1.0 : 0.5))), top = maxHv + 1.6, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), base = [];
+  const FC = { winter: ['#FFFFFF'], spring: ['#F6C7D3', '#F2B0C2', '#FFFFFF'], autumn: ['#D9822B', '#C9532E', '#E3B23C'] }[SNOWY ? 'winter' : SEASON];
   for (let i = 0; i < n; i++) { base.push([X0 + hash(i, 2, 71) * PW, Z0 + hash(i, 2, 72) * PW, hash(i, 2, 73) * top, 0.25 + hash(i, 2, 74) * 0.25]); C.set(pick(FC, hash(i, 2, 75))); col.set([C.r, C.g, C.b], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const dot = cvTex(16, 16, c => { c.fillStyle = '#fff'; c.beginPath(); c.arc(8, 8, 7, 0, 7); c.fill(); });
   fall = { pts: new THREE.Points(g, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, map: dot, transparent: true, alphaTest: 0.4, depthWrite: false })), base, top };
   fall.pts.frustumCulled = false; sky.add(fall.pts);
+}
+// 비: 살짝 기운 빗줄기 + 땅에 닿아 퍼지는 물결
+let rain = null;
+if (RAINY) {
+  const n = Math.min(1500, 220 + Math.round(PW * PW * (WX === 'sleet' ? 1.6 : 3.4))), top = maxHv + 1.6, base = [];
+  for (let i = 0; i < n; i++) base.push([X0 + hash(i, 3, 81) * PW, Z0 + hash(i, 3, 82) * PW, hash(i, 3, 83) * top, 3.6 + hash(i, 3, 84) * 1.6, 0.018 + hash(i, 3, 85) * 0.02]);
+  const drops = new THREE.InstancedMesh(box(1, 1, 1), new THREE.MeshBasicMaterial({ color: night ? '#9FB4D2' : WINTER ? '#3A5872' : '#EAF2F8', transparent: true, opacity: night ? 0.55 : 0.7, depthWrite: false }), n); drops.frustumCulled = false; sky.add(drops);
+  const NR = Math.min(140, Math.round(PW * PW * 0.35)), rg = new THREE.RingGeometry(0.75, 1, 14); rg.rotateX(-Math.PI / 2);
+  const rings = new THREE.InstancedMesh(rg, new THREE.MeshBasicMaterial({ color: night ? '#B8C9E0' : '#FFFFFF', transparent: true, opacity: 0.55, depthWrite: false }), NR); rings.frustumCulled = false; sky.add(rings);
+  const q5 = new THREE.Object3D();
+  updaters.push(t => {
+    const w = PW * 0.0021 / Math.pow(Math.max(1, Z), 0.7), ls = 1 / Math.sqrt(Math.max(1, Z)); q5.rotation.set(0, 0, -0.1);   // 가까이 봐도 빗줄기가 굵어지지 않게
+    base.forEach(([x, z, y0, v, l], i) => { const y = top - ((y0 + v * t) % top), h = l * PW * ls; q5.position.set(x + y * 0.1, y + h / 2, z); q5.scale.set(w, h, w); q5.updateMatrix(); drops.setMatrixAt(i, q5.matrix); }); drops.instanceMatrix.needsUpdate = true; q5.rotation.set(0, 0, 0);
+    for (let i = 0; i < NR; i++) { const u = t * 1.3 + hash(i, 4, 86), k = Math.floor(u), f = u - k, x = X0 + 0.1 + hash(i, k, 87) * (PW - 0.2), z = Z0 + 0.1 + hash(i, k, 88) * (PW - 0.2);
+      q5.position.set(x, Math.max(-0.05, hgt(x, z)) + 0.03, z); q5.scale.setScalar(f < 0.75 ? 0.015 + f * 0.07 : 0.0001); q5.updateMatrix(); rings.setMatrixAt(i, q5.matrix); } rings.instanceMatrix.needsUpdate = true;
+  });
 }
 const o3 = new THREE.Object3D(), PSY = hgt(SX, SZ);
 const wrapS = c => ((c.s % c.p.L) + c.p.L) % c.p.L;
@@ -1261,9 +1284,9 @@ function life(t) {
     const w = p.w, [x0, z0, dx, dz, s] = at(w.p, p.s0 + p.dir * p.v * t), x = x0 - dz * w.off, z = z0 + dx * w.off;
     const sc = w.p.closed ? 1 : Math.max(0, Math.min(1, Math.min(s, w.p.L - s) / 0.2));
     o3.position.set(x, ground(x, z) + Math.abs(Math.sin(t * 7 + p.ph)) * 0.008, z); o3.rotation.set(0, Math.atan2(-dz * p.dir, dx * p.dir), 0); o3.scale.setScalar(sc * 1.3); o3.updateMatrix();
-    pBody.setMatrixAt(i, o3.matrix); pHead.setMatrixAt(i, o3.matrix);
+    pBody.setMatrixAt(i, o3.matrix); pHead.setMatrixAt(i, o3.matrix); if (pUmb) pUmb.setMatrixAt(i, hash(i, 1, 59) < 0.8 ? o3.matrix : o0);
   });
-  pBody.instanceMatrix.needsUpdate = pHead.instanceMatrix.needsUpdate = true;
+  pBody.instanceMatrix.needsUpdate = pHead.instanceMatrix.needsUpdate = true; if (pUmb) pUmb.instanceMatrix.needsUpdate = true;
   for (const b of boats) {
     const f = ((((b.s0 + b.v * t) / b.p.L) % 2) + 2) % 2, s = (1 - Math.abs(f - 1)) * b.p.L, d = f < 1 ? 1 : -1, [x, z, dx, dz] = at(b.p, Math.min(s, b.p.L - 0.001));
     b.g.position.set(x, -0.05, z); b.g.rotation.y = Math.atan2(-dz * d, dx * d);
@@ -1311,6 +1334,7 @@ const LT = {
   evening: WINTER ? { hemi: ['#F4E4E2', '#6C6478', 1.45], sun: ['#FFC69E', 2.3], pos: [11, 6.2, -3] } : { hemi: ['#FFD8BC', '#6C586A', 1.35], sun: ['#FFAE6B', 2.6], pos: [11, 6.2, -3] },
   night: { hemi: ['#6E7FA8', '#2A2A35', 1.1], sun: ['#9DB2E0', 0.9], pos: [-6, 14, 8] },
 }[TOD] || {};
+if (GREY && !night) { LT.hemi = [SNOWY ? '#C9D3DF' : '#E3E8EE', '#8E9299', eve ? 1.35 : SNOWY ? 1.45 : 1.7]; LT.sun = [eve ? '#E8D3C6' : '#EEF2F6', SNOWY ? 0.55 : WET ? 0.8 : 1.2]; } else if (GREY) LT.sun = [LT.sun[0], 0.6];   // 흐린 날은 해가 약하고 그림자가 옅다
 scene.add(new THREE.HemisphereLight(...LT.hemi));
 const sun = new THREE.DirectionalLight(...LT.sun);
 sun.position.set(CX + LT.pos[0], LT.pos[1], CX + LT.pos[2]); sun.target.position.set(CX, 0, CX); scene.add(sun.target);
@@ -1368,7 +1392,7 @@ function frame() {
   const tf = fit(); if (fitMode) T.copy(tf);
   cam.position.copy(T).addScaledVector(dirV(), D); cam.lookAt(T); cam.updateMatrixWorld();
   Object.assign(cam, { left: -hw0 / Z, right: hw0 / Z, top: hh0 / Z, bottom: -hh0 / Z }); cam.updateProjectionMatrix();
-  if (fall) fall.pts.material.size = Math.min(9, Math.max(1, (WINTER ? 0.045 : 0.055) * (HT / PX) * renderer.getPixelRatio() / (2 * hh0 / Z)));   // 눈송이·꽃잎은 화면이 아니라 도시 크기에 맞춘다
+  if (fall) fall.pts.material.size = Math.min(9, Math.max(1, (SNOWY ? 0.0042 * PW : WINTER ? 0.045 : 0.055) * (HT / PX) * renderer.getPixelRatio() / (2 * hh0 / Z)));   // 눈송이·꽃잎은 화면이 아니라 도시 크기에 맞춘다
 }
 const SPOTS = { all: null, peak: [new V3(SX + 0.3, PSY * 0.75, SZ + 0.3), 2.6], river: [new V3(XB + 0.3, 0, 0.6), 2.8], street: [new V3(1.2, 0.2, 1.2), stage >= 3 ? 2.6 : 2.0], train: RAIL ? [new V3(-0.2, 0.12, RAIL.z - 0.9), 3.8] : null, new: newest ? [new V3(newest.x, 0.4, newest.z), Q.has('z') ? ZM : 2.2] : null,
   ace: aceFlags.length ? [aceFlags.reduce((v, f) => v.add(f.g.position), new V3()).multiplyScalar(1 / aceFlags.length).add(new V3(0, 0.2, 0)), 2.3] : null };
@@ -1557,7 +1581,7 @@ function tick(now) {
   if (TFIX === null || need) { life(t); frame(); draw(); need = false; }
   if (!window.__ready) {
     let scr = null; if (newest) { const v = new V3(newest.x, (dropObj ? DROP : 0) + 0.5, newest.z).project(cam); scr = { x: Math.round((v.x + 1) / 2 * W), y: Math.round((1 - v.y) / 2 * HT) }; }
-    window.__info = { scr, hours: H, stage, side: 2 * R + 1, built: built.length, cap: caps[stage], next: caps[stage + 1] ?? null, gifts: giftSpots.length, season: SEASON, tod: TOD, cars: cars.length, people: NPED, trees: trees.length, cat: !!catCell, aces: aceFlags.length, train: !!RAIL, finds: finds.map(f => f.key), movers: movers.length, city: CITY, theme: TH.key, terr: TERR, plate: PLATE, lm: LMgot, lmAt, lmShown: lmObjs.map(l => l.k + (l.ghost ? '?' : '')), cellsTotal: cells.length };
+    window.__info = { scr, hours: H, stage, side: 2 * R + 1, built: built.length, cap: caps[stage], next: caps[stage + 1] ?? null, gifts: giftSpots.length, season: SEASON, tod: TOD, wx: WX, cars: cars.length, people: NPED, trees: trees.length, cat: !!catCell, aces: aceFlags.length, train: !!RAIL, finds: finds.map(f => f.key), movers: movers.length, city: CITY, theme: TH.key, terr: TERR, plate: PLATE, lm: LMgot, lmAt, lmShown: lmObjs.map(l => l.k + (l.ghost ? '?' : '')), cellsTotal: cells.length };
     window.__ready = true;
   }
   requestAnimationFrame(tick);

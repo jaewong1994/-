@@ -100,15 +100,21 @@ function trail(sec) {
     + '<div class="st-trail-line"><i style="width:' + (ratio * 100).toFixed(1) + '%"></i></div><div class="st-trail-st">'
     + TRAIL.map((t, i) => '<span class="' + (i <= k ? 'on' : '') + (i === k ? ' now' : '') + '"><i></i>' + t[0] + '</span>').join('') + '</div></div>';
 }
+/* 분당 날씨(기상청): 비·눈·흐림을 도시 그림에 넘긴다. 못 받으면 빈칸이고 도시는 계절대로 보인다 */
+let sky = null;
+function weather() {
+  if (!sky || Date.now() - sky.at > 6e5) sky = {at: Date.now(), p: soft(api('weather'), {})};
+  return Promise.race([sky.p, new Promise(r => setTimeout(r, 1500, {}))]).then(r => ['clear', 'cloud', 'rain', 'sleet', 'snow'].includes(r?.w) ? r.w : '');
+}
 async function city(view, s, alive) {
-  const [town, week, podium, academy, dio, live, mis, req] = await Promise.all([soft(rpc('mm_city', 'get'), {towns: [], gifts: []}), soft(classroom('study-board', {period: 'week'}), []),
-    soft(followup('podium'), []), academyEvents(), hasDiorama(), soft(rpc('mm_study', 'live'), []), soft(rpc('mm_study', 'missions'), null), soft(ask.load(), null)]);
+  const [town, week, podium, academy, dio, live, mis, req, wx] = await Promise.all([soft(rpc('mm_city', 'get'), {towns: [], gifts: []}), soft(classroom('study-board', {period: 'week'}), []),
+    soft(followup('podium'), []), academyEvents(), hasDiorama(), soft(rpc('mm_study', 'live'), []), soft(rpc('mm_study', 'missions'), null), soft(ask.load(), null), weather()]);
   if (!alive()) return;
   const c = cityOf(s.seconds), p = cityProgress(c), name = cityName(town, s, c), gifts = town.gifts || [], perfect = gifts.filter(g => g.perfect).length;
   const all = merged(academy), main = headline(all), next = all.find(e => e.dday >= 0 && e !== main), mine = week.find(r => r.id === s.id), open = s.exams.filter(e => e.score == null);
   const sun = all.find(e => e.kind === 'suneung' && e.dday >= 0), on = new Set((live || []).map(r => r.id));
   const src = DIORAMA + '?h=' + c.h.toFixed(1) + '&city=' + c.n + '&g=' + gifts.length + '&name=' + encodeURIComponent(name)
-    + '&stars=' + (mis?.stars || 0) + '&bloom=' + (mis?.bloom || 0) + '&ace=' + perfect + (sun ? '&dd=' + sun.dday : '');
+    + '&stars=' + (mis?.stars || 0) + '&bloom=' + (mis?.bloom || 0) + '&ace=' + perfect + (sun ? '&dd=' + sun.dday : '') + (wx ? '&wx=' + wx : '');
   const avg = week.length ? week.reduce((a, r) => a + r.seconds, 0) / week.length : 0, gap = (mine?.seconds || 0) - avg;
   const top = week.filter(r => r.rank <= 3).slice(0, 3), showMe = mine && !top.includes(mine);
   const row = (r, last) => '<div class="li h30' + (last ? ' last' : '') + (r.id === s.id ? ' is-me' : '') + '"><span class="rank num">' + r.rank + '</span><span class="grow">' + esc(r.nickname) + '시' + (r.id === s.id ? ' (나)' : '') + (on.has(r.id) ? liveDot : '') + '</span><span class="num">' + hm(r.seconds) + '</span></div>';
