@@ -480,6 +480,10 @@
     "sha256": "f48799310f1d2bc19e5113b1644868ac7fb5317f0eccd12c7b8d61ca211341d4"
   },
   {
+    "name": "mm/st_growth.js",
+    "sha256": "4cd5f1f31c84e667991de4c21422bff38c55434bd2336bb3c1a51144de6b64b3"
+  },
+  {
     "name": "mm/st_media.js",
     "sha256": "bc5505cca6a00acd11e2b4e6968b3766b1c95c842a7273d0e3474747c0f7b973"
   },
@@ -489,7 +493,7 @@
   },
   {
     "name": "mm/st_request.js",
-    "sha256": "e5013432ee97262da6ff8e7f3781dc4de72d46bb62b803ea1a6a0fa3f92e6e06"
+    "sha256": "6a9608b5200517184bb78ce7c2a1bee077b9fde78682f7a1509e67b45e43a36a"
   },
   {
     "name": "mm/st_save.js",
@@ -509,7 +513,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "5ada07868c41b464f85e913332f37341b495cd0f510aec9bf40a783331d7ea43"
+    "sha256": "1d6ebb1aa0901ba9557914e5d904996ed8e7f533e6e0915c8d6f957a38ca529b"
   },
   {
     "name": "mm/tc1.css",
@@ -521,7 +525,7 @@
   },
   {
     "name": "mm/tc_counsel.js",
-    "sha256": "470462adc088e5e1cce4f6805c491390daff9ecf18266381e66c89b38d73b97f"
+    "sha256": "eaf7c359de9c9fd48795c4065139105f07070aa00acd419a2b15fa7f78a7cd0b"
   },
   {
     "name": "mm/tc_exam.js",
@@ -537,7 +541,7 @@
   },
   {
     "name": "mm/tc_insight.js",
-    "sha256": "ac5edee1640143d57a0e767e8596d7c779f70f781a5b582ed4e5ac1e2072d5c0"
+    "sha256": "7070f872f50e2092ce041789ac808221438f93e211425fafe3f00298cb79f6fe"
   },
   {
     "name": "mm/tc_people.js",
@@ -576,16 +580,20 @@
     "sha256": "730e8a8a8c4d5c98b408604dca79f272d396a49666339c066842565c73e075e4"
   },
   {
+    "name": "mm/tc_weak.js",
+    "sha256": "024e9a37fe2730db7044ec38fe2044f0d700122ec10ba7f69047b05fffbfe3f2"
+  },
+  {
     "name": "mm/v2.css",
     "sha256": "cab644332b474d20d425276b9036ee906bb6ef733ba2fc9fc18001e910b6a0ed"
   },
   {
     "name": "mm/weak.css",
-    "sha256": "69d61ba84fa609e8613d771a835fee34220c108bedf42b1f35694640b59f69b0"
+    "sha256": "1e7e836a9c425f47eccf4f248bcedf72cd74b576be612545bf9b961b18994e6e"
   },
   {
     "name": "mm/weak.js",
-    "sha256": "97e5b1992bd8ee2ef8db40e439637d9279d5f5fb9b75d3b3778bec7b5064ef47"
+    "sha256": "9de3c0b76474dd759fd57f7d5988990260e6a505bd7d6aa03bf2a691dfaaa248"
   },
   {
     "name": "mobile-ui.css",

@@ -36,6 +36,7 @@ export function forget() { drafts.clear(); list = null; tab = 'all'; q = ''; }
 
 export async function render(view, page, ctx) {
   const {alive, lay} = ctx, pc = lay === 'pc', sel = page.split('/')[1] || null;
+  if (sel && page.split('/')[2] === 'weak') return (await import('./tc_weak.js')).render(view, sel, ctx);
   let one = null, mode = null, edit = null, pickAt = null;   // mode: talk | score | goal, pickAt: 학부모 신청의 날짜·시간 고르기 {day, time}
   const load = async () => { list = (await counsel('overview')).students; };
   if (list) load().then(() => { if (alive()) drawList(); }).catch(() => {}); else await load();

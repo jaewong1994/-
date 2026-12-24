@@ -45,7 +45,7 @@ export function elements(all) {   // [{f: [요소], cls, ok}] → {요소: '약�
 const NAMES = {C: '계산이 긴 문제', A: '‘~가 되도록 하는’ a, k 구하기', N: '‘~하지 않는’, ‘~이 아닌’', M: '‘적어도’, ‘2 이상’, ‘3 이하’', G: '(가), (나) 조건', S: '경우를 나눠 푸는 문제', F: '도형이나 그래프가 나오는 문제', L: '글이 긴 문제'};
 const COUNT = ['', '', '두', '세', '네'], SUBJECTS = ['대수', '미적분Ⅰ', '확률과 통계'];
 const date = s => Math.round(Date.parse(s + 'T00:00:00Z') / 864e5), md = s => Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)), long = s => Number(s.slice(5, 7)) + '월 ' + Number(s.slice(8, 10)) + '일';
-const TONE = {해소: 'ok', '보완 중': 'mid', 약점: 'bad', 의심: 'mid'}, SHOW = {'다시 확인': '약점'}, ORDER = ['해소', '보완 중', '약점', '보통', '확인 부족'];
+export const TONE = {해소: 'ok', '보완 중': 'mid', 약점: 'bad', 의심: 'mid'}, SHOW = {'다시 확인': '약점'}, ORDER = ['해소', '보완 중', '약점', '보통', '확인 부족'];
 
 export function read(d) {   // 서버 응답 → 지면에 쓸 값
   const E = d.exams, I = E.flatMap((e, x) => e.items.map(i => ({...i, x, day: e.day, exam: e.id, owner: e.owner}))), pair = L => L.map(i => [date(i.day), i.ok ? 1 : 0]);
@@ -62,23 +62,35 @@ export function read(d) {   // 서버 응답 → 지면에 쓸 값
   const tagged = I.filter(i => i.traits), sure = elements(tagged.map(i => ({f: i.traits, cls: i.took ? (i.right + 2) / (i.took + 3) : BASE, ok: i.ok ? 1 : 0})));
   const el = Object.entries(sure).sort((a, b) => (a[1] === '의심') - (b[1] === '의심')).slice(0, 2).map(([f, st]) => { const L = tagged.filter(i => i.traits.includes(f));
     return {f, name: NAMES[f] || f, st, L, miss: L.filter(i => !i.ok).length, S: [...group(L, i => i.subject || '')].map(([s, M]) => ({s, n: M.length, miss: M.filter(i => !i.ok).length, one: last(M, false)})).filter(s => s.one).sort((a, b) => SUBJECTS.indexOf(a.s) - SUBJECTS.indexOf(b.s))}; });
-  return {name: d.name, groups: d.groups || [], E, rows, two, asks, el, n: {해소: n('해소'), '보완 중': n('보완 중'), 약점: n('약점')}};
+  return {name: d.name, groups: d.groups || [], E, types: T, rows, two, asks, el, n: {해소: n('해소'), '보완 중': n('보완 중'), 약점: n('약점')}};
 }
 
-const crop = (i, why = '') => i?.original?.box ? '<canvas data-crop="' + esc(i.exam + '/' + i.n) + '" data-why="' + esc(why) + '" role="img" aria-label="' + md(i.day) + ' ' + i.n + '번"></canvas>' : '<p class="wr-no">' + esc(i.n + '번') + '</p>';
-const mark = i => '<figcaption class="' + (i.ok ? 'ok' : 'bad') + '">' + md(i.day) + ' ' + (i.ok ? '○' : '✕') + '</figcaption>';
-function chart(E) {
+export const recent = r => { const from = Math.max(0, r.E.length - 14); return r.E.slice(from).map((e, i) => from + i); };   // 최근 14회의 차례
+export const cells = (t, X) => X.map(x => { const L = t.L.filter(i => i.x === x); return '<span>' + (L.length ? L.map(i => '<i class="' + (i.ok ? 'y' : 'n') + '"></i>').join('') : '<i></i>') + '</span>'; }).join('');
+export const say = t => t.type + ' ' + t.L.map(i => md(i.day) + (i.ok ? ' 맞음' : ' 틀림')).join(', ');
+export const crop = (i, why = '') => i?.original?.box ? '<canvas data-crop="' + esc(i.exam + '/' + i.n) + '" data-why="' + esc(why) + '" role="img" aria-label="' + md(i.day) + ' ' + i.n + '번"></canvas>' : '<p class="wr-no">' + esc(i.n + '번') + '</p>';
+export const mark = i => '<figcaption class="' + (i.ok ? 'ok' : 'bad') + '">' + md(i.day) + ' ' + (i.ok ? '○' : '✕') + '</figcaption>';
+export function chart(E) {
   const D = E.map(e => Number(e.pct) - Number(e.avg)), n = D.length, top = Math.max(10, ...D), low = Math.min(-10, ...D), W = 500, x = i => n === 1 ? W / 2 : 8 + 476 * i / (n - 1), y = v => 28 + 100 * (top - v) / (top - low), s = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '점', ticks = new Set(n < 5 ? D.keys() : [0, Math.round((n - 1) / 3), Math.round(2 * (n - 1) / 3), n - 1]);
   const val = (i, at) => '<text x="' + x(i) + '" y="' + (y(D[i]) + (D[i] < 0 ? 24 : -12)) + '" text-anchor="' + at + '" class="v">' + s(D[i]) + '</text>', mid = i => i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle';
   return '<svg viewBox="0 0 500 172" role="img" aria-label="반 평균과의 점수 차 ' + D.map(s).join(', ') + '"><line x1="0" x2="500" y1="' + y(0) + '" y2="' + y(0) + '" class="z"/><text x="500" y="' + (y(0) + (D[n - 1] < 0 ? -6 : 14)) + '" text-anchor="end" class="l">반 평균</text><polyline points="' + D.map((v, i) => x(i) + ',' + y(v)).join(' ') + '"/><circle cx="' + x(n - 1) + '" cy="' + y(D[n - 1]) + '" r="5"/>' + (n > 1 ? val(0, 'start') : '') + val(n - 1, mid(n - 1)) + [...ticks].map(i => '<text x="' + x(i) + '" y="168" text-anchor="' + mid(i) + '" class="l">' + md(E[i].day) + '</text>').join('') + '</svg>';
 }
+// 상담 '약점 자세히': 약점·보완 중 유형(없으면 두 번 넘게 틀린 유형)을 묻는 방식마다 나누고, 함께 보는 요소의 나머지 수를 붙인다
+export function detail(d, r) {
+  const T = r.types, now = r.E.length ? date(r.E.at(-1).day) : 0, pair = L => L.map(i => [date(i.day), i.ok ? 1 : 0]), low = (a, b) => rate(pair(a.L), now) - rate(pair(b.L), now), by = s => T.filter(t => t.st === s).sort(low);
+  const L = [...by('약점'), ...by('보완 중')], pick = L.length ? L : T.filter(t => t.st !== '해소' && t.miss > 1).sort(low).slice(0, 3);
+  const state = L => { const st = judge(pair(L)), miss = L.filter(i => !i.ok).length; return st === '약점' || st === '다시 확인' ? '약점' : miss > 1 && st !== '해소' && rate(pair(L), now) < WEAK ? '의심' : miss && L.length < 3 ? '확인 부족' : ''; };
+  const row = (ask, L) => ({ask, L, miss: L.filter(i => !i.ok).length, st: state(L), one: L.filter(i => !i.ok).at(-1) || L.at(-1)});
+  const types = pick.map(t => ({...t, asks: [...group(t.L, i => i.ask || '')].map(([a, M]) => row(a, M)).sort((a, b) => low(a, b))})), tag = r.E.flatMap(e => e.items).filter(i => i.traits);
+  const each = Object.keys(NAMES).filter(f => !r.el.some(e => e.f === f)).map(f => { const M = tag.filter(i => i.traits.includes(f)); return {name: NAMES[f], n: M.length, miss: M.filter(i => !i.ok).length}; });
+  return {types, rest: each.filter(e => e.n >= 8 && e.miss).sort((a, b) => b.miss / b.n - a.miss / a.n), few: each.filter(e => e.n && e.n < 8 && e.miss).map(e => e.name)};
+}
 export function html(r) {
   if (!r.E.length) return '<article class="wr"><header class="wr-hd"><div class="wr-t"><div><h1>' + esc(r.name) + '</h1><p>' + esc(r.groups.join(' · ')) + '</p></div><p>약점보고서</p></div></header><div class="wr-b"><p class="wr-none">아직 본 시험이 없습니다.</p></div></article>';
-  const a = r.E[0].day, b = r.E.at(-1).day, when = long(a) + (a === b ? '' : ' – ' + long(b)), from = Math.max(0, r.E.length - 14), X = r.E.slice(from).map((e, i) => from + i);
-  const cells = t => X.map(x => { const L = t.L.filter(i => i.x === x); return '<span>' + (L.length ? L.map(i => '<i class="' + (i.ok ? 'y' : 'n') + '"></i>').join('') : '<i></i>') + '</span>'; }).join('');
-  const say = t => t.type + ' ' + t.L.map(i => md(i.day) + (i.ok ? ' 맞음' : ' 틀림')).join(', '), miss = o => '<b class="num">' + o.miss + '</b>/' + o.n;
+  const a = r.E[0].day, b = r.E.at(-1).day, when = long(a) + (a === b ? '' : ' – ' + long(b)), from = Math.max(0, r.E.length - 14), X = recent(r);
+  const miss = o => '<b class="num">' + o.miss + '</b>/' + o.n;
   const one = '<article class="wr"><header class="wr-hd"><div class="wr-t"><div><h1>' + esc(r.name) + '</h1><p>' + esc(r.groups.join(' · ')) + '</p></div><p>약점보고서<br>' + when + '</p></div><div class="wr-g">' + chart(r.E) + '<dl>' + Object.entries(r.n).map(([k, v]) => '<div class="' + TONE[k] + '"><dt>' + k + '</dt><dd class="num">' + v + '</dd></div>').join('') + '</dl></div></header><div class="wr-b">'
-    + '<table class="wr-tb"><tbody>' + r.rows.map(t => '<tr><th scope="row">' + esc(t.type) + '</th><td><span class="wr-sp" role="img" aria-label="' + esc(say(t)) + '" style="--n:' + X.length + '">' + cells(t) + '</span></td><td class="s ' + (TONE[t.st] || '') + '">' + t.st + '</td></tr>').join('') + '</tbody></table>'
+    + '<table class="wr-tb"><tbody>' + r.rows.map(t => '<tr><th scope="row">' + esc(t.type) + '</th><td><span class="wr-sp" role="img" aria-label="' + esc(say(t)) + '" style="--n:' + X.length + '">' + cells(t, X) + '</span></td><td class="s ' + (TONE[t.st] || '') + '">' + t.st + '</td></tr>').join('') + '</tbody></table>'
     + r.two.map(({t, L}) => '<section><h2>' + esc(t.type) + '<span class="' + TONE[t.st] + '">' + t.st + '</span></h2><div class="wr-pr">' + L.map(i => '<figure>' + mark(i) + crop(i) + '</figure>').join('') + '</div></section>').join('') + '</div></article>';
   if (!r.asks.length && !r.el.length) return one;
   const types = [...group(r.asks, k => k.type)], subs = new Set(r.el.flatMap(e => e.S.map(s => s.s))).size;

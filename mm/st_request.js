@@ -7,7 +7,7 @@ import {original} from './st_papers.js';
 export const sheet = (op, data = {}) => rpc('mm_sheet', op, data);
 const nos = ns => ns.join('·') + '번';
 const HOW = [['pdf', 'PDF만 필요해요'], ['print', '다음 시간에 출력해 주세요']];
-const STATE = {wait: '선생님께 보냄', making: '만드는 중', check: '선생님이 확인 중', sent: '도착'};
+export const STATE = {wait: '선생님께 보냄', making: '만드는 중', check: '선생님이 확인 중', sent: '도착'};
 
 /* ───────── 도착 알림(요청 탭 숫자) ───────── */
 let last = null, lastAt = 0;

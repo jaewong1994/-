@@ -81,6 +81,7 @@ export async function studentScreen(view, path, alive) {
   if (page === 'more') return more(view, s);
   if (page === 'nickname') return nickname(view, s);
   if (page === 'schedule') return schedule(view, alive);
+  if (page === 'growth') { const m = await import('./st_growth.js'); return alive() && m.screen(view, alive); }
   if (page === 'report') return id === 'weak' ? weakReport(view, alive) : report(view, s, alive);
   if (page === 'city' && id === 'name') return cityRename(view, s, alive);
   return city(view, s, alive);
@@ -265,7 +266,7 @@ function more(view, s) {
   const item = (to, label, side = '') => '<a class="li h44 st-link" href="#' + to + '"><span class="grow">' + label + '</span><span class="lab">' + side + '</span><span class="chev">›</span></a>';
   view.innerHTML = '<header class="hd"><span class="lab">더보기</span><div class="st-nickname">' + esc(s.nickname) + '</div><div class="lab">' + esc([me.name, (s.groups || []).join(' · ')].filter(Boolean).join(' · ')) + '</div>'
     + '<a class="btn ol h40 st-a st-gap" href="#nickname">닉네임 바꾸기</a></header>'
-    + '<section class="sec st-flush">' + item('report', '내 성적 보고서', '응시 ' + N(done.length) + '회') + item('notes', '오답노트') + item('recovery', '리커버리 받은 문제지', N(done.filter(e => e.wrong?.length).length) + '번')
+    + '<section class="sec st-flush">' + item('growth', '내 성장') + item('report', '내 성적 보고서', '응시 ' + N(done.length) + '회') + item('notes', '오답노트') + item('recovery', '리커버리 받은 문제지', N(done.filter(e => e.wrong?.length).length) + '번')
     + item('stats', '공부 기록 · 달력') + item('rank', '순공 순위') + item('schedule', '일정 · 디데이') + '</section>'
     + '<section class="sec"><div class="sec-t">홈 화면에 추가</div><p class="lab st-note">' + (ios ? '사파리 아래쪽 공유 단추 → ‘홈 화면에 추가’를 누르면 앱처럼 열려요.' : '브라우저 메뉴 → ‘홈 화면에 추가’(또는 ‘앱 설치’)를 누르면 앱처럼 열려요. 아이폰은 사파리 공유 단추 → ‘홈 화면에 추가’예요.')
     + ' 사파리는 7일 넘게 안 열면 로그인을 지울 수 있어서, 홈 화면 앱으로 쓰면 로그인이 오래 남아요.</p></section>'

@@ -80,7 +80,7 @@ export function causeTable(r, on) {   // 문항 × 까닭. 칸을 누르면 그 
 }
 
 /* ───────── 상담: 학생 한 명의 약점 ───────── */
-const STEP = {wait: '기다림', hold: '단원 정해야 함', making: '만드는 중', check: '확인할 것', sent: '보냄'};
+export const STEP = {wait: '기다림', hold: '단원 정해야 함', making: '만드는 중', check: '확인할 것', sent: '보냄'};
 export function weakness(box, id, {say, write, alive}) {
   let R = null, span = 5, f = {unit: '', cause: null}, shown = '', how = 'pdf';
   const asked = new Map();   // 학습지 요청이 어디까지 왔는지
@@ -109,7 +109,7 @@ export function weakness(box, id, {say, write, alive}) {
     const third = (from, to) => { const L = all.filter(i => i.n > from && i.n <= to), z = L.filter(i => i.miss?.ans === '').length; return row(from + 1 + '~' + to + '번', L, z ? ' <em>빈칸 ' + z + '</em>' : ''); };
     const lv = [['적음', [0, 1]], ['보통', [2]], ['많음', [3]]].map(([t, v]) => row(t, all.filter(i => v.includes(i.calc)))).join('');
     const L = M.filter(i => (f.cause == null || (i.miss.cause || '') === f.cause) && (!f.unit || (i.unit || '단원 없음') === f.unit)).reverse(), todo = plans(M), want = wanted(M), wait = [...asked].filter(([k, s]) => s !== 'sent' && find(k));
-    box.innerHTML = '<div class="in-hd">' + seg([['3', '최근 3회'], ['5', '5회'], ['0', '전체']], String(span), 'inspan') + '<button type="button" class="tb ghost h40" data-do="inwith">' + (document.body.classList.contains('in-with') ? '돌아가기' : '학생과 같이 보기') + '</button><button type="button" class="tb ghost h40 in-staff" data-do="inweak">약점보완 번호 복사</button><a class="tb ghost h40 in-staff wr-link" href="#report/weak/' + esc(id) + '">약점보고서</a></div>'
+    box.innerHTML = '<div class="in-hd">' + seg([['3', '최근 3회'], ['5', '5회'], ['0', '전체']], String(span), 'inspan') + '<button type="button" class="tb ghost h40" data-do="inwith">' + (document.body.classList.contains('in-with') ? '돌아가기' : '학생과 같이 보기') + '</button><button type="button" class="tb ghost h40 in-staff" data-do="inweak">약점보완 번호 복사</button><a class="tb ghost h40 in-staff wk-link" href="#counsel/' + esc(id) + '/weak">약점 자세히</a><a class="tb ghost h40 in-staff wr-link" href="#report/weak/' + esc(id) + '">약점보고서</a></div>'
       + '<dl class="kpi-line in-kpi">' + kpi('평균', avg(C.map(r => r.pct)), '점') + kpi('틀린 문항', M.length, '/ ' + all.length) + kpi('계산 정확도', M.length && open === M.length ? '–' : Math.round(100 - 100 * calc / Math.max(1, solved)), M.length && open === M.length ? '' : '%') + kpi('시간 모자람', late, '문항', late ? 'warn' : '') + '</dl>'
       + (M.length ? '<section><h2 class="h2">틀린 까닭</h2><div class="in-bar">' + parts.map(([k, c]) => '<button type="button" data-do="incause:' + k + '" aria-pressed="' + (f.cause === k && !f.unit) + '" style="flex:' + c + ';background:' + color(k) + '">' + (c / M.length > 0.13 ? label(k) + ' ' : '') + c + '</button>').join('') + '</div><p class="in-key">' + parts.map(([k, c, d]) => '<span><i style="background:' + color(k) + '"></i>' + label(k) + ' ' + n(c) + (d ? ' <span class="num ' + (d > 0 ? 'is-bad' : 'is-ok') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</span>' : '') + '</span>').join('') + '</p></section>'
         + '<section><h2 class="h2">단원별</h2>' + matrix(M, all, f) + '</section>' : '')
