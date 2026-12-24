@@ -214,14 +214,16 @@ function join(mode) {
       ? '<form id="join-code" class="form"><label>선생님께 받은 코드 6자리<input name="code" class="code-in num" maxlength="7" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="AB3 K7Q" required></label>'
         + '<button class="btn xl full" type="submit">코드 확인</button><p class="lab">선생님이 명단에서 내 이름을 눌러 ‘코드’를 주면 10분 동안 한 번만 쓸 수 있어요. 확인하면 새 비밀번호를 정해요.</p></form>'
       : '<form id="join" class="form"><label>이름<input name="name" autocomplete="name" maxlength="40" required></label><label>휴대전화<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13" required></label>'
-        + '<button class="btn xl full" type="submit">가입 신청</button><p class="lab">선생님이 승인하면 닉네임과 비밀번호를 정하고 바로 시작해요. 이미 가입했다면 <a href="#signin">로그인</a>하세요.</p></form>')
+        + '<button class="btn xl full" type="submit">가입 신청</button><p class="lab">이미 가입했다면 <a href="#signin">로그인</a>하세요.</p></form>')
     + '</div>');
   events(el, {go});
   form('join', async b => {
     const phone = b.phone.replace(/[^0-9]/g, ''), name = b.name.trim();
     if (!/^010\d{8}$/.test(phone)) throw Error('휴대전화는 010으로 시작하는 11자리예요.');
     const r = await api('apply', {name, phone});
-    applySet({ticket: r.ticket, name, until: Date.now() + 7 * 864e5}); go('wait');
+    const t = {ticket: r.ticket, name, until: Date.now() + 7 * 864e5}; applySet(t);
+    const a = (await api('status', {ticket: r.ticket}).catch(() => ({}))).application;   // 반 명단에 있는 학생은 바로 승인된다 → 기다리는 화면을 건너뛴다
+    if (a?.status === 'approved') { applySet({...t, approved: true, existing: a.existing, nickname: a.nickname, groups: a.groups}); go('finish'); } else go('wait');
   });
   form('join-code', async b => {
     const r = await api('redeem', {code: b.code}, 'mm-public');   // 로그인 전 → Edge mm-public
@@ -252,7 +254,7 @@ function finish() {
   const el = entry('<div class="entry-form"><h1 class="h1">' + (existing ? '새 비밀번호 정하기' : '가입 마무리') + '</h1>'
     + '<p><b>' + esc(b.name) + '</b> 학생' + (b.groups?.length ? ' · ' + b.groups.map(esc).join(' · ') : '') + (existing && b.nickname ? ' · 닉네임 <b>' + esc(b.nickname) + '</b>' : '') + '</p>'
     + '<form id="finish" class="form">'
-    + (existing ? '' : '<label>닉네임 (순위에 보여요, 2~12자)<input name="nickname" minlength="2" maxlength="12" pattern="[가-힣A-Za-z0-9_]{2,12}" required autocomplete="off"></label>')
+    + (existing ? '' : '<label>닉네임 (순위에 보여요, 2~12자)<input name="nickname" minlength="2" maxlength="12" pattern="[가-힣A-Za-z0-9_]{2,12}" required autocomplete="off"></label><label>학교<input name="school" minlength="2" maxlength="30" placeholder="예: ○○고" required autocomplete="organization"></label>')
     + '<label>비밀번호 (6자 이상)<input name="password" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label>'
     + '<label>비밀번호 한 번 더<input name="again" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label>' + keepBox()
     + '<button class="btn xl full" type="submit">' + (existing ? '바꾸고 시작' : '시작하기') + '</button>'
@@ -260,7 +262,7 @@ function finish() {
   events(el, {go});
   form('finish', async v => {
     if (v.password !== v.again) throw Error('두 비밀번호가 달라요.');
-    const t = await api('finish', {ticket: b.ticket, nickname: v.nickname || '', password: v.password});
+    const t = await api('finish', {ticket: b.ticket, nickname: v.nickname || '', school: v.school || '', password: v.password});
     applySet(null); await signedIn(t, !!v.keep);
   });
 }

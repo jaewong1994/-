@@ -67,7 +67,7 @@ export async function render(view, page, ctx) {
 
   function merge(ros) {
     const m = new Map(ros.map(r => [r.id, r]));
-    S.students = S.list.map(p => { const r = m.get(p.id); return {...p, phone: r?.phone || '', nickname: r?.nickname || '', joined: !!r?.active}; });
+    S.students = S.list.map(p => { const r = m.get(p.id); return {...p, phone: r?.phone || '', nickname: r?.nickname || '', school: r?.school || '', joined: !!r?.active}; });
     S.rosterKey = JSON.stringify(ros);
   }
   async function load() {
@@ -185,7 +185,7 @@ export async function render(view, page, ctx) {
     const p = person(S.sel); if (!p) return '';
     const d = S.devices[p.id], on = p.status === 'active';
     const joined = d ? d.joined : p.joined;
-    const sub = [p.groups.map(esc).join(' · '), STATUS[p.status], joined ? '가입함' : '아직 가입 안 함'].filter(Boolean).join(' · ');
+    const sub = [p.groups.map(esc).join(' · '), esc(p.school || ''), STATUS[p.status], joined ? '가입함' : '아직 가입 안 함'].filter(Boolean).join(' · ');
     const row = (k, v, act) => '<div class="p2-kv"><span class="lab">' + k + '</span><span class="p2-v">' + v + '</span><span class="p2-act">' + act + '</span></div>';
     let h = sideHead(esc(p.name) + (p.nickname ? ' <small>' + esc(p.nickname) + '</small>' : ''), sub);
     h += '<div class="p2-do">' + (on ? tb(S.code?.person === p.id ? '새 비밀번호 코드' : '비밀번호 코드', 'code', 'h40') : '') + (S.confirm === 'reset' ? '' : tb('로그인 끊기', 'ask:reset', 'ghost h40')) + '</div>';
