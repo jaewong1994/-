@@ -37,11 +37,11 @@
   },
   {
     "name": "index.html",
-    "sha256": "46e7b380ef71a4ed440a62e88fb2443bd63f276e0958f9f3270d6d4060fdc74f"
+    "sha256": "e70c7856773844b8b267a7e72b3abfa70b93bd35645d01f36eef41d7277e0d4f"
   },
   {
     "name": "latest.html",
-    "sha256": "46e7b380ef71a4ed440a62e88fb2443bd63f276e0958f9f3270d6d4060fdc74f"
+    "sha256": "e70c7856773844b8b267a7e72b3abfa70b93bd35645d01f36eef41d7277e0d4f"
   },
   {
     "name": "learning/assets/AccessGate-iZ7F1I7U.js",
@@ -425,7 +425,7 @@
   },
   {
     "name": "mm/index.html",
-    "sha256": "46e7b380ef71a4ed440a62e88fb2443bd63f276e0958f9f3270d6d4060fdc74f"
+    "sha256": "e70c7856773844b8b267a7e72b3abfa70b93bd35645d01f36eef41d7277e0d4f"
   },
   {
     "name": "mm/join-card.html",
@@ -477,7 +477,7 @@
   },
   {
     "name": "mm/st_exam.js",
-    "sha256": "4658b3edd0282c45a92254931685ec75739b6714760797e32b2adbff4dc310b2"
+    "sha256": "f48799310f1d2bc19e5113b1644868ac7fb5317f0eccd12c7b8d61ca211341d4"
   },
   {
     "name": "mm/st_media.js",
@@ -509,7 +509,7 @@
   },
   {
     "name": "mm/student.js",
-    "sha256": "47c1bfcc8c414a9251a06887f34d42f3582a7e56273c749aef4c0db177dbee70"
+    "sha256": "2f4051700cca0893b7af1e4c352e5c9e31362cfe16c55345a049fd964fa7d8aa"
   },
   {
     "name": "mm/tc1.css",
@@ -537,7 +537,7 @@
   },
   {
     "name": "mm/tc_insight.js",
-    "sha256": "a836739de7ef8038aa3289d7227b4fdaab67e29a7e18c4db6f42d21a66e1d82d"
+    "sha256": "ac5edee1640143d57a0e767e8596d7c779f70f781a5b582ed4e5ac1e2072d5c0"
   },
   {
     "name": "mm/tc_people.js",
@@ -553,7 +553,7 @@
   },
   {
     "name": "mm/tc_report.js",
-    "sha256": "54725d606dfbd18d6601bdfe654e59a3234a210092ef7b00cf733039f64bbea4"
+    "sha256": "78b6200cf497a227d1babfec68b5c13cecec1aa75d53131a0021bb65b0179df0"
   },
   {
     "name": "mm/tc_schedule.js",
@@ -578,6 +578,14 @@
   {
     "name": "mm/v2.css",
     "sha256": "cab644332b474d20d425276b9036ee906bb6ef733ba2fc9fc18001e910b6a0ed"
+  },
+  {
+    "name": "mm/weak.css",
+    "sha256": "69d61ba84fa609e8613d771a835fee34220c108bedf42b1f35694640b59f69b0"
+  },
+  {
+    "name": "mm/weak.js",
+    "sha256": "a41cd4e5a0cb718854c0cd7fa5add0b90ed54cc8009fc35c7e5c3f6dcaf9886a"
   },
   {
     "name": "mobile-ui.css",

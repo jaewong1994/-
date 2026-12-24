@@ -2,19 +2,22 @@
 // 쓰는 값: 시험별 점수·등수·틀린 문항·고친 문항(mm_followup report), 문항 유형(mm_notebook assets). 순공·상담 메모는 강사가 읽는 서버 통로가 없어 넣지 않는다.
 import {esc, say, go, who} from './school.js';
 import * as D from './tc_exam_data.js';
+import * as W from './weak.js';
+import {counsel} from './tc_counsel.js';
 
 const RANGES = [[5, '최근 5회'], [10, '최근 10회'], [20, '최근 20회']];
 const PARTS = [['scores', '시험 점수·등수'], ['kinds', '유형별 정답률'], ['recovery', '리커버리'], ['note', '선생님 한마디']];
 let st = null;
 
 export async function render(view, page, ctx) {
-  const [, a] = page.split('/');
+  const [, a, b] = page.split('/');
+  if (a === 'weak') return weak(view, b || '', ctx);
   if (/^[0-9a-f-]{36}$/.test(a || '')) { go('exam/' + a); return; }   // 예전 주소 #report/<시험> = 응시 결과
   const base = await D.loadBase();
   if (!ctx.alive()) return;
   const classes = D.latestByClass(base.exams).map(x => ({key: x.owner + '|' + x.group, owner: x.owner, group: x.group, teacher: x.teacher, mine: x.mine}));
   st = {base, classes, key: st?.key && classes.some(c => c.key === st.key) ? st.key : classes[0]?.key, range: st?.range || 5, at: 0, parts: st?.parts || new Set(PARTS.map(p => p[0])), notes: st?.notes || new Map(), data: null};
-  if (!classes.length) { view.innerHTML = '<div class="x"><div class="pc-title"><h1>성적 보고서</h1></div><p class="lab">등록한 시험이 없습니다. <a class="x-link" href="#exam">시험</a>을 올리고 학생이 내면 보고서를 만들 수 있습니다.</p></div>'; return; }
+  if (!classes.length) { view.innerHTML = '<div class="x"><div class="pc-title"><h1>성적 보고서</h1><nav class="in-seg wr-tabs" aria-label="보고서 종류"><a href="#report/weak">약점보고서</a><a href="#report" aria-current="page">성적 보고서</a></nav></div><p class="lab">등록한 시험이 없습니다. <a class="x-link" href="#exam">시험</a>을 올리고 학생이 내면 보고서를 만들 수 있습니다.</p></div>'; return; }
   await load(view, ctx);
   view.onclick = async e => {
     const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
@@ -92,7 +95,7 @@ function paper(p, edit) {
 }
 function draw(view) {
   const {cls, results, people} = st.data, p = people[st.at], split = st.classes.some(c => !c.mine);
-  view.innerHTML = '<div class="x"><div class="pc-title x-noprint"><h1>성적 보고서</h1><span class="sum">반의 최근 시험 결과로 학생별 보고서를 만들어 인쇄하거나 PDF로 저장합니다</span></div>'
+  view.innerHTML = '<div class="x"><div class="pc-title x-noprint"><h1>성적 보고서</h1><nav class="in-seg wr-tabs" aria-label="보고서 종류"><a href="#report/weak">약점보고서</a><a href="#report" aria-current="page">성적 보고서</a></nav></div>'
     + '<div class="pc-body"><div class="pc-list x-noprint">'
     + '<section><h2 class="h2">만들 보고서</h2><div class="x-kv"><span class="lab">반</span><span class="x-opts">' + st.classes.map((c, i) => '<button type="button" class="x-opt' + (c.key === st.key ? ' on' : '') + '" data-do="class:' + i + '">' + esc(c.group) + (split ? ' <small>' + esc(c.teacher) + '</small>' : '') + '</button>').join('') + '</span></div>'
     + '<div class="x-kv"><span class="lab">범위</span><span class="x-opts">' + RANGES.map(([n, l]) => '<button type="button" class="x-opt' + (n === st.range ? ' on' : '') + '" data-do="range:' + n + '">' + l + '</button>').join('') + '</span></div>'
@@ -113,4 +116,33 @@ function print(view, all) {
   const done = () => { document.body.classList.remove('x-printing'); removeEventListener('afterprint', done); draw(view); };
   addEventListener('afterprint', done);
   window.print();
+}
+
+/* ───────── 약점보고서(#report/weak, #report/weak/<학생>) ───────── */
+let grp = '';
+async function weak(view, id, ctx) {
+  const all = (await counsel('overview')).students; if (!ctx.alive()) return;
+  const G = [...new Set(all.flatMap(s => s.groups || []))].sort((a, b) => a.localeCompare(b, 'ko')), me = all.find(s => s.id === id);
+  if (grp && !G.includes(grp)) grp = ''; if (me && !(me.groups || []).includes(grp)) grp = me.groups?.[0] || ''; if (!grp && !me) grp = G[0] || '';
+  const L = all.filter(s => !grp || (s.groups || []).includes(grp)).sort((a, b) => a.name.localeCompare(b.name, 'ko')), sel = me || L[0];
+  view.innerHTML = '<div class="x"><div class="pc-title"><h1>약점보고서</h1><nav class="in-seg wr-tabs" aria-label="보고서 종류"><a href="#report/weak" aria-current="page">약점보고서</a><a href="#report">성적 보고서</a></nav></div>'
+    + (all.length ? '<div class="wr-two"><div>' + (G.length > 1 ? '<div class="in-seg" role="group" aria-label="반">' + G.map((g, i) => '<button type="button" data-do="grp:' + i + '" aria-pressed="' + (g === grp) + '">' + esc(g) + '</button>').join('') + '</div>' : '')
+      + '<ul class="wr-list">' + L.map(s => '<li><a href="#report/weak/' + esc(s.id) + '"' + (s === sel ? ' aria-current="page"' : '') + '>' + esc(s.name) + '</a></li>').join('') + '</ul></div>'
+      + '<div><p class="x-acts"><button type="button" class="tb" data-do="one" disabled>인쇄 · PDF</button><button type="button" class="tb ghost" data-do="all">' + esc(grp || '모두') + ' ' + L.length + '명 인쇄 · PDF</button></p><div class="wr-sheet" id="wr-sheet"></div></div></div>' : '<p class="lab">재원 학생이 없습니다.</p>') + '</div>';
+  let d = null;
+  view.onchange = view.oninput = null;
+  view.onclick = async e => {
+    const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; const [op, v] = b.dataset.do.split(':');
+    if (op === 'grp') { grp = G[v]; if (id) go('report/weak'); else weak(view, '', ctx); return; }
+    b.disabled = true;
+    try {
+      const S = op === 'one' ? [d] : (await Promise.all(L.map(s => W.load(s.id)))).filter(x => x.exams.length);
+      if (!S.length) throw Error('시험을 본 학생이 없습니다.'); await W.print(S);
+    } catch (err) { say(err.message, {err: true}); } finally { b.disabled = false; }
+  };
+  if (!sel) return;
+  const box = view.querySelector('#wr-sheet');
+  try { d = await W.load(sel.id); } catch (err) { if (ctx.alive() && box.isConnected) box.innerHTML = '<p class="x-p">' + esc(err.message) + '</p>'; return; }
+  if (!ctx.alive() || !box.isConnected) return;
+  box.innerHTML = W.html(W.read(d)); view.querySelector('[data-do=one]').disabled = !d.exams.length; await W.paint(box, d);
 }

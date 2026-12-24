@@ -13,7 +13,7 @@ export function omr(view, e, s) {
   const key = 'mm.omr.' + s.id + '.' + e.id;
   let stored; try { stored = JSON.parse(sessionStorage.getItem(key)); } catch {}
   const answers = Array.isArray(stored) && stored.length === e.items.length ? stored : Array(e.items.length).fill('');
-  let minutes = ''; const late = new Set();   // 걸린 시간(분), 시간이 없어 못 푼 문항
+  const late = new Set();   // 시간이 없어 못 푼 문항(시험은 미리 정한 시간을 다 쓰므로 걸린 시간은 묻지 않는다)
   let pad = -1;   // 숫자판이 열린 문항
   view.innerHTML = head(e.title, esc(e.group), 'exam', '시험', true)
     + '<p class="lab st-sub">종이 시험지에 푼 답을 옮겨 적어요 · 제출은 한 번만</p>'
@@ -52,20 +52,18 @@ export function omr(view, e, s) {
     check() {
       if (answers.some(a => a !== '' && !/^-?\d{1,6}$/.test(a))) throw Error('단답 숫자 입력을 마쳐 주세요.');
       const blank = answers.filter(a => a === '').length;
-      ask.innerHTML = '<h2 class="title-17">답을 낼까요?</h2><p>' + N((answers.length - blank) + ' / ' + answers.length) + '문항 입력' + (blank ? ' · 빈칸 ' + N(blank) + '문항은 오답으로 채점돼요.' : '') + '</p><label class="st-min">걸린 시간 <input id="omr-min" inputmode="numeric" maxlength="3" autocomplete="off" value="' + esc(minutes) + '"> 분</label>'
+      ask.innerHTML = '<h2 class="title-17">답을 낼까요?</h2><p>' + N((answers.length - blank) + ' / ' + answers.length) + '문항 입력' + (blank ? ' · 빈칸 ' + N(blank) + '문항은 오답으로 채점돼요.' : '') + '</p>'
         + (blank ? '<p class="st-min-q">시간이 없어 못 푼 문항</p><div class="st-tgs">' + answers.map((a, i) => a === '' ? '<button type="button" class="st-tg" data-do="late:' + (i + 1) + '" aria-pressed="' + late.has(i + 1) + '">' + (i + 1) + '번</button>' : '').join('') + '</div>' : '')
         + '<p class="lab">한 번 내면 고칠 수 없어요.</p><div class="btn-pair">'
         + button('돌아가기', 'close', 'btn ol h40') + button('제출', 'send', 'btn h40') + '</div>';
-      ask.querySelector('#omr-min').oninput = e => { minutes = e.target.value = e.target.value.replace(/\D/g, ''); };
       ask.showModal();
     },
     close() { ask.close(); },
     late(n, b) { late.has(+n) ? late.delete(+n) : late.add(+n); b.setAttribute('aria-pressed', String(late.has(+n))); },
     async send() {
-      if (minutes && !(+minutes >= 1 && +minutes <= 300)) throw Error('걸린 시간을 1~300분으로 적어 주세요.');
       await classroom('submit', {exam: e.id, answers});
       const un = [...late].filter(n => answers[n - 1] === '');
-      if (minutes || un.length) await rpc('mm_insight', 'extra', {exam: e.id, minutes: minutes || null, unfinished: un}).catch(() => say('답은 냈지만 걸린 시간은 저장하지 못했어요.'));
+      if (un.length) await rpc('mm_insight', 'extra', {exam: e.id, minutes: null, unfinished: un}).catch(() => say('답은 냈지만 시간이 없어 못 푼 문항은 저장하지 못했어요.'));
       sessionStorage.removeItem(key); ask.close(); go('result/' + e.id); },
   });
 }

@@ -84,7 +84,7 @@ export async function studentScreen(view, path, alive) {
   if (page === 'more') return more(view, s);
   if (page === 'nickname') return nickname(view, s);
   if (page === 'schedule') return schedule(view, alive);
-  if (page === 'report') return report(view, s, alive);
+  if (page === 'report') return id === 'weak' ? weakReport(view, alive) : report(view, s, alive);
   if (page === 'city' && id === 'name') return cityRename(view, s, alive);
   return city(view, s, alive);
 }
@@ -295,6 +295,13 @@ async function schedule(view, alive) {
   form('my-event', v => { addMyEvent(v.title, v.day); say('일정을 넣었어요.'); go('schedule'); });
 }
 
+/* ───────── 약점보고서(강사 화면과 같은 지면) ───────── */
+async function weakReport(view, alive) {
+  const W = await import('./weak.js'), d = await W.load(); if (!alive()) return;
+  view.innerHTML = head('약점보고서', '', 'report', '내 성적 보고서') + '<div id="wr-mine">' + W.html(W.read(d)) + '</div>';
+  await W.paint(view.querySelector('#wr-mine'), d);
+}
+
 /* ───────── 내 성적 보고서(이 화면에서 모아 보는 요약) ───────── */
 async function report(view, s, alive) {
   const [note, week] = await Promise.all([soft(nb('list'), null), soft(classroom('study-board', {period: 'week'}), [])]); if (!alive()) return;
@@ -303,7 +310,7 @@ async function report(view, s, alive) {
   const mine = week.find(r => r.id === s.id), kv = (k, v) => '<div class="kv"><span>' + k + '</span><span class="num">' + v + '</span></div>';
   view.innerHTML = head('내 성적 보고서', esc(dateLabel(kstToday())), 'more', '더보기')
     + (done.length ? '<section class="sec first">' + kv('응시', done.length + '회') + kv('평균 (100점으로)', avg) + kv('가장 높은 점수', Math.max(...pct)) + kv('틀린 문항', wrongs + '문항') + kv('리커버리로 고친 문항', fixed + '문항')
-      + kv('이번 주 순공', hm(mine?.seconds || 0) + (mine ? ' · ' + mine.rank + '위' : '')) + kv('누적 순공', hm(s.seconds)) + '</section>'
+      + kv('이번 주 순공', hm(mine?.seconds || 0) + (mine ? ' · ' + mine.rank + '위' : '')) + kv('누적 순공', hm(s.seconds)) + '<a class="btn ol md st-a st-gap" href="#report/weak">약점보고서</a></section>'
       + (note?.weak?.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">많이 틀린 유형</span><span class="lab">담긴 문항 / 푼 문항</span></div>' + note.weak.map((w, i) => '<div class="li h34' + (i === note.weak.length - 1 ? ' last' : '') + '"><span class="grow">' + esc(w.kind) + '</span>' + N(w.misses + ' / ' + w.total) + '</div>').join('') + '</section>' : '')
       + (note ? '<section class="sec">' + kv('오답노트에 담긴 문항', note.items.length) + kv('다시 풀어 맞힌 문항', note.items.filter(r => r.solved).length) + '<a class="btn ol md st-a st-gap" href="#notes">오답노트 열기</a></section>' : '')
       : '<section class="sec first">' + empty('시험을 한 번 내면 여기에 성적이 모여요.') + '</section>')

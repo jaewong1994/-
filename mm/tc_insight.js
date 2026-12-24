@@ -57,13 +57,13 @@ export function home(R) {   // {top: 반별 평균, body: 먼저 볼 학생 + �
 export const setGroup = g => { group = g; };
 export const seg = (L, on, op) => '<div class="in-seg" role="group">' + L.map(([k, l]) => '<button type="button" data-do="' + op + ':' + esc(k) + '" aria-pressed="' + (k === on) + '">' + esc(l) + '</button>').join('') + '</div>';
 
-/* ───────── 시험 결과: 걸린 시간과 문항별 까닭 ───────── */
+/* ───────── 시험 결과: 문항별 까닭 ───────── */
 const who = s => s.name + '|' + (s.nickname || '');
-export async function attach(r, exams) {   // 결과의 학생마다 minutes·why(문항 → 까닭)를 붙인다. 실패하면 결과는 전처럼 나온다
+export async function attach(r, exams) {   // 결과의 학생마다 why(문항 → 까닭)를 붙인다. 실패하면 결과는 전처럼 나온다
   let L = null; try { L = await insight('exam', {exams}); } catch { /* 남의 시험 등 */ }
   const by = new Map((L || []).map(x => [who(x), x]));
-  for (const s of r.students) { const x = by.get(who(s)); s.id = x?.student || null; s.minutes = x?.minutes ?? null; s.why = new Map((x?.misses || []).map(m => [m.n, m])); }
-  r.timed = r.students.some(s => s.minutes != null); r.why = !!L && r.students.some(s => s.wrong.length);
+  for (const s of r.students) { const x = by.get(who(s)); s.id = x?.student || null; s.why = new Map((x?.misses || []).map(m => [m.n, m])); }
+  r.why = !!L && r.students.some(s => s.wrong.length);
 }
 export const cross = (s, it) => { const m = s.why?.get(it.n); return '<td class="q x"' + (m?.cause ? ' style="color:' + color(m.cause) + '"' : '') + ' title="' + it.n + '번' + (m ? ' ' + esc(answer(it.format, m.ans)) + ' · ' + label(m.cause) : ' 틀림') + '">✕</td>'; };
 export function causeTable(r, on) {   // 문항 × 까닭. 칸을 누르면 그 학생들이 바로 아래에 나온다
@@ -104,16 +104,16 @@ export function weakness(box, id, {say, write, alive}) {
     const solved = all.filter(i => !(i.miss && (i.miss.ans === '' || i.miss.cause === '시간'))).length, late = count(M, '시간'), calc = count(M, '계산'), open = count(M, ''), n = v => '<span class="num">' + v + '</span>';
     const kpi = (t, v, u, cls = '') => '<div><dt>' + t + '</dt><dd class="' + cls + '">' + v + '<small>' + u + '</small></dd></div>';
     const parts = [...KEYS, ''].map(k => [k, count(M, k), prev.length === C.length && k ? count(M, k) - count(PM, k) : 0]).filter(p => p[1]);
-    const timed = C.filter(r => r.minutes), top = Math.max(1, ...timed.map(r => r.minutes)), rate = L => L.length ? Math.round(100 * L.filter(i => !i.miss).length / L.length) : null;
+    const rate = L => L.length ? Math.round(100 * L.filter(i => !i.miss).length / L.length) : null;
     const len = Math.max(...C.map(r => r.items.length)), a = Math.round(len * 0.4), b = Math.round(len * 0.7), row = (t, L, x = '') => L.length ? '<div class="in-b"><span>' + t + '</span><i><b style="width:' + rate(L) + '%"></b></i><span class="num">' + rate(L) + '%' + x + '</span></div>' : '';
     const third = (from, to) => { const L = all.filter(i => i.n > from && i.n <= to), z = L.filter(i => i.miss?.ans === '').length; return row(from + 1 + '~' + to + '번', L, z ? ' <em>빈칸 ' + z + '</em>' : ''); };
     const lv = [['적음', [0, 1]], ['보통', [2]], ['많음', [3]]].map(([t, v]) => row(t, all.filter(i => v.includes(i.calc)))).join('');
     const L = M.filter(i => (f.cause == null || (i.miss.cause || '') === f.cause) && (!f.unit || (i.unit || '단원 없음') === f.unit)).reverse(), todo = plans(M), want = wanted(M), wait = [...asked].filter(([k, s]) => s !== 'sent' && find(k));
-    box.innerHTML = '<div class="in-hd">' + seg([['3', '최근 3회'], ['5', '5회'], ['0', '전체']], String(span), 'inspan') + '<button type="button" class="tb ghost h40" data-do="inwith">' + (document.body.classList.contains('in-with') ? '돌아가기' : '학생과 같이 보기') + '</button><button type="button" class="tb ghost h40 in-staff" data-do="inweak">약점보완 번호 복사</button></div>'
+    box.innerHTML = '<div class="in-hd">' + seg([['3', '최근 3회'], ['5', '5회'], ['0', '전체']], String(span), 'inspan') + '<button type="button" class="tb ghost h40" data-do="inwith">' + (document.body.classList.contains('in-with') ? '돌아가기' : '학생과 같이 보기') + '</button><button type="button" class="tb ghost h40 in-staff" data-do="inweak">약점보완 번호 복사</button><a class="tb ghost h40 in-staff wr-link" href="#report/weak/' + esc(id) + '">약점보고서</a></div>'
       + '<dl class="kpi-line in-kpi">' + kpi('평균', avg(C.map(r => r.pct)), '점') + kpi('틀린 문항', M.length, '/ ' + all.length) + kpi('계산 정확도', M.length && open === M.length ? '–' : Math.round(100 - 100 * calc / Math.max(1, solved)), M.length && open === M.length ? '' : '%') + kpi('시간 모자람', late, '문항', late ? 'warn' : '') + '</dl>'
       + (M.length ? '<section><h2 class="h2">틀린 까닭</h2><div class="in-bar">' + parts.map(([k, c]) => '<button type="button" data-do="incause:' + k + '" aria-pressed="' + (f.cause === k && !f.unit) + '" style="flex:' + c + ';background:' + color(k) + '">' + (c / M.length > 0.13 ? label(k) + ' ' : '') + c + '</button>').join('') + '</div><p class="in-key">' + parts.map(([k, c, d]) => '<span><i style="background:' + color(k) + '"></i>' + label(k) + ' ' + n(c) + (d ? ' <span class="num ' + (d > 0 ? 'is-bad' : 'is-ok') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</span>' : '') + '</span>').join('') + '</p></section>'
         + '<section><h2 class="h2">단원별</h2>' + matrix(M, all, f) + '</section>' : '')
-      + '<div class="in-two"><section><h2 class="h2">시간</h2>' + (timed.length ? '<div class="in-min">' + timed.slice(-10).map(r => '<div><span class="num">' + r.minutes + '분</span><i style="height:' + Math.round(70 * r.minutes / top) + 'px"></i><span class="num lab">' + md(r.day) + '</span></div>').join('') + '</div>' : '') + third(0, a) + third(a, b) + third(b, len) + '</section>'
+      + '<div class="in-two"><section><h2 class="h2">번호별 정답률</h2>' + third(0, a) + third(a, b) + third(b, len) + '</section>'
       + (lv ? '<section><h2 class="h2">계산량별 정답률</h2>' + lv + '</section>' : '') + '</div>'
       + (M.length ? '<section><div class="sec-hd"><h2 class="h2">틀린 문항 ' + L.length + '</h2>' + (f.cause != null || f.unit ? '<button type="button" class="x-link" data-do="incause:*">모두 보기</button>' : '') + '</div><ul class="in-list">' + L.map(i => { const k = i.exam + '/' + i.n;
         return '<li><span class="num lab">' + md(i.day) + ' ' + i.n + '번</span><button type="button" class="in-t" data-do="inopen:' + k + '" aria-expanded="' + (shown === k) + '">' + esc(i.type || i.unit || i.title) + '' + (asked.has(k) ? ' <span class="lab">학습지 ' + STEP[asked.get(k)] + '</span>' : '') + '</button><span class="num in-a"><span class="is-bad">' + esc(answer(i.format, i.miss.ans)) + '</span> → ' + esc(answer(i.format, i.key)) + '</span>'
