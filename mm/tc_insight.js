@@ -109,7 +109,7 @@ export function weakness(box, id, {say, write, alive}) {
     const third = (from, to) => { const L = all.filter(i => i.n > from && i.n <= to), z = L.filter(i => i.miss?.ans === '').length; return row(from + 1 + '~' + to + '번', L, z ? ' <em>빈칸 ' + z + '</em>' : ''); };
     const lv = [['적음', [0, 1]], ['보통', [2]], ['많음', [3]]].map(([t, v]) => row(t, all.filter(i => v.includes(i.calc)))).join('');
     const L = M.filter(i => (f.cause == null || (i.miss.cause || '') === f.cause) && (!f.unit || (i.unit || '단원 없음') === f.unit)).reverse(), todo = plans(M), want = wanted(M), wait = [...asked].filter(([k, s]) => s !== 'sent' && find(k));
-    box.innerHTML = '<div class="in-hd">' + seg([['3', '최근 3회'], ['5', '5회'], ['0', '전체']], String(span), 'inspan') + '<button type="button" class="tb ghost h40" data-do="inwith">' + (document.body.classList.contains('in-with') ? '돌아가기' : '학생과 같이 보기') + '</button></div>'
+    box.innerHTML = '<div class="in-hd">' + seg([['3', '최근 3회'], ['5', '5회'], ['0', '전체']], String(span), 'inspan') + '<button type="button" class="tb ghost h40" data-do="inwith">' + (document.body.classList.contains('in-with') ? '돌아가기' : '학생과 같이 보기') + '</button><button type="button" class="tb ghost h40 in-staff" data-do="inweak">약점보완 번호 복사</button></div>'
       + '<dl class="kpi-line in-kpi">' + kpi('평균', avg(C.map(r => r.pct)), '점') + kpi('틀린 문항', M.length, '/ ' + all.length) + kpi('계산 정확도', M.length && open === M.length ? '–' : Math.round(100 - 100 * calc / Math.max(1, solved)), M.length && open === M.length ? '' : '%') + kpi('시간 모자람', late, '문항', late ? 'warn' : '') + '</dl>'
       + (M.length ? '<section><h2 class="h2">틀린 까닭</h2><div class="in-bar">' + parts.map(([k, c]) => '<button type="button" data-do="incause:' + k + '" aria-pressed="' + (f.cause === k && !f.unit) + '" style="flex:' + c + ';background:' + color(k) + '">' + (c / M.length > 0.13 ? label(k) + ' ' : '') + c + '</button>').join('') + '</div><p class="in-key">' + parts.map(([k, c, d]) => '<span><i style="background:' + color(k) + '"></i>' + label(k) + ' ' + n(c) + (d ? ' <span class="num ' + (d > 0 ? 'is-bad' : 'is-ok') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</span>' : '') + '</span>').join('') + '</p></section>'
         + '<section><h2 class="h2">단원별</h2>' + matrix(M, all, f) + '</section>' : '')
@@ -148,6 +148,9 @@ export function weakness(box, id, {say, write, alive}) {
       say('학습지 요청에 넣었습니다. 오늘 화면에서 만듭니다.', {err: false, undo: async () => { await insight('sheet-undo', {ids}); await sync(); }});
     },
     inwith: () => { document.body.classList.toggle('in-with'); draw(); scrollTo(0, 0); },
+    inweak: async () => {   // 세션에 붙여 넣을 말. 번호만 들어가고 이름은 넣지 않는다
+      try { const t = '약점보완 ' + (await rpc('mm_weakness', 'code', {student: id})).code; await navigator.clipboard.writeText(t).then(() => say(t + ' 복사함'), () => say(t)); } catch (err) { say(err.message, {err: true}); }
+    },
     inwrite: () => write({body: picked.size ? '문항: ' + [...picked.values()].map(i => md(i.day) + ' ' + i.n + '번 ' + (i.type || i.unit || '') + (i.miss.cause ? '(' + label(i.miss.cause) + ')' : '')).join(', ') + '\n' : '', todo: [...done].join(', ').slice(0, 200)}),
   };
   const marks = d => { asked.clear(); for (const a of d.asks || []) asked.set(a.exam + '/' + a.n, a.state); };

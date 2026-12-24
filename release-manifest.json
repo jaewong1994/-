@@ -525,7 +525,7 @@
   },
   {
     "name": "mm/tc_exam.js",
-    "sha256": "7d400e2ed6eefb9c441edf15f85f10b63d4134df420548274b073beb0076ce08"
+    "sha256": "0bdad3dbac7bb070668b21ebb3454aadce591b4c7c5f5cc7e30802771d7167d3"
   },
   {
     "name": "mm/tc_exam_data.js",
@@ -537,7 +537,7 @@
   },
   {
     "name": "mm/tc_insight.js",
-    "sha256": "563e42a99a88a23020c520041e9ed0ea3c51c658c8fdf4eacb5b0f415ab475b9"
+    "sha256": "a836739de7ef8038aa3289d7227b4fdaab67e29a7e18c4db6f42d21a66e1d82d"
   },
   {
     "name": "mm/tc_people.js",
