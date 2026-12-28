@@ -370,7 +370,7 @@
 .st-req-sheet .why label{display:flex;align-items:center;gap:10px;min-height:44px}
 .st-req-sheet .why input{width:20px;height:20px;margin:0;accent-color:#C4500F}
 
-.st-min{display:flex;align-items:center;gap:8px;margin:14px 0 6px}.st-min input{width:72px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:16px var(--mono);text-align:right}.st-min-q{margin:12px 0 6px}
+.st-min-q{margin:12px 0 6px}
 
 /* 수업: 문제로 찾아 보기(C안). 문제 한 줄 꼴은 첫 화면·수업 탭·영상 옆이 같다 */
 .vx-r{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:52px;padding:12px var(--pad-x);border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:400 14px/1.45 var(--font);text-align:left;text-decoration:none}
