@@ -24,7 +24,7 @@ export function omr(view, e, s) {
       + '</div><span class="omr-pt">' + q.points + '점</span></div>').join('') + '</div>'
     + '<div class="omr-foot st-foot"><div class="row sp base"><span class="lab"><span class="num" id="omr-count"></span> 입력</span><span class="lab is-me" id="omr-blank"></span></div>'
     + button('제출하기', 'check', 'btn xl full') + '<div class="row sp base st-gap"><span class="lab">내면 바로 채점해요 · 늦게 내도 순위에 들어가요</span><a id="omr-paper" class="link-s" target="_blank" rel="noopener" hidden>시험지 PDF</a></div></div>'
-    + '<div class="st-pad" id="omr-pad" hidden></div><dialog class="st-dialog" id="omr-ask"></dialog>';
+    + '<div id="omr-room"></div><div class="st-pad" id="omr-pad" hidden></div><dialog class="st-dialog" id="omr-ask"></dialog>';
   fileLink(e.owner + '/' + e.id + '/paper.pdf').then(u => { const a = view.querySelector('#omr-paper'); if (a) { a.href = u; a.hidden = false; } }).catch(() => {});
   const ask = view.querySelector('#omr-ask'), padEl = view.querySelector('#omr-pad');
   function update() {
@@ -33,11 +33,14 @@ export function omr(view, e, s) {
     view.querySelector('#omr-count').textContent = (answers.length - blanks.length) + ' / ' + answers.length;
     view.querySelector('#omr-blank').textContent = blanks.length ? (blanks.length <= 4 ? dots(blanks) + '번' : blanks.length + '문항') + ' 빈칸은 오답으로 채점' : '';
   }
+  const next = i => e.items.findIndex((q, k) => k > i && q.format !== 'choice');   // 다음 단답 문항
+  // 숫자판이 아래 문항을 덮지 않게, 열려 있는 동안 화면 아래를 비우고 지금 문항을 숫자판 위로 올린다
+  function room(row) { const h = padEl.hidden ? 0 : padEl.offsetHeight; view.querySelector('#omr-room').style.height = h + 'px'; view.querySelector('.omr-foot').style.display = h ? 'none' : ''; if (h) { row.style.scrollMarginBottom = h + 64 + 'px'; row.scrollIntoView({block: 'nearest'}); } }
   function keypad(i) {
     pad = i;
     padEl.innerHTML = '<div class="row sp base"><b>' + (i + 1) + '번 단답</b><output class="num st-pad-v">' + esc(answers[i] || '—') + '</output></div><div class="st-keys">'
-      + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => button(v, 'digit:' + v)).join('') + button('±', 'sign') + button('0', 'digit:0') + button('지우기', 'del') + '</div>' + button('확인', 'done', 'btn h40 full');
-    padEl.hidden = false;
+      + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => button(v, 'digit:' + v)).join('') + button('±', 'sign') + button('0', 'digit:0') + button('지우기', 'del') + '</div>' + (next(i) < 0 ? button('확인', 'done', 'btn h40 full') : '<div class="btn-pair">' + button('확인', 'done', 'btn ol h40') + button((next(i) + 1) + '번으로', 'next', 'btn h40') + '</div>');
+    padEl.hidden = false; room(view.querySelector('[data-do="key:' + i + '"]').closest('.omr-row'));
     const b = view.querySelector('[data-do="key:' + i + '"]'); b.textContent = answers[i] || '숫자 입력'; b.classList.toggle('empty', !answers[i]);
     update();
   }
@@ -48,7 +51,8 @@ export function omr(view, e, s) {
     digit(n) { const a = answers[pad]; if (a.replace('-', '').length < 6) answers[pad] = (a + n).replace(/^(-?)0+(?=\d)/, '$1'); keypad(pad); },
     sign() { const a = answers[pad]; answers[pad] = a.startsWith('-') ? a.slice(1) : '-' + a; keypad(pad); },
     del() { answers[pad] = answers[pad].slice(0, -1); keypad(pad); },
-    done() { if (answers[pad] === '-') answers[pad] = ''; keypad(pad); padEl.hidden = true; pad = -1; },
+    done() { if (answers[pad] === '-') answers[pad] = ''; keypad(pad); padEl.hidden = true; room(); pad = -1; },
+    next() { if (answers[pad] === '-') answers[pad] = ''; keypad(pad); keypad(next(pad)); },
     check() {
       if (answers.some(a => a !== '' && !/^-?\d{1,6}$/.test(a))) throw Error('단답 숫자 입력을 마쳐 주세요.');
       const blank = answers.filter(a => a === '').length;
