@@ -58,6 +58,12 @@ export async function openFile(path) {   // 팝업 차단을 피하려고 창을
   try { const u = await fileLink(path); if (w) w.location = u; else location.href = u; } catch (e) { w?.close(); throw e; }
 }
 
+// 빠른정답 한 장을 새 창에 연다. rows: [{n, format, answer}]
+export async function openAnswers(title, rows) {
+  const w = window.open('', '_blank');
+  try { const m = await import('./st_papers.js'), bytes = await m.answerPDF(title, rows); if (w) w.location = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'})); else m.saveBlob(bytes, title + ' 빠른정답.pdf'); } catch (e) { w?.close(); throw e; }
+}
+
 // 시험 목록 + 반 + 세션 접수 + 명단. 세션 접수 함수가 아직 없으면 intake.off에 이유를 둔다.
 export async function loadBase({roster = true} = {}) {
   const [exams, groups, intake, people] = await Promise.all([

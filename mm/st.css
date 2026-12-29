@@ -103,6 +103,8 @@
 .st-more-rank{width:100%;min-height:44px;border:0;border-top:1px solid var(--dark-line);background:none;color:var(--dot-off);font:500 13px var(--font)}
 .st-score{gap:8px}
 .st-items{margin-top:10px;row-gap:4px}
+.st-ans{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px;row-gap:10px;text-align:center}
+.st-ans>div{display:flex;flex-direction:column;gap:2px}.st-ans .no{font:500 11px var(--mono);color:var(--mute)}.st-ans b{font-size:16px}.st-ans .my{font-size:11px;color:var(--accent)}
 .st-wrong{border-bottom:1px solid var(--line-soft);padding-bottom:10px}
 .st-crop{display:block;width:100%;height:auto;border-radius:var(--r-field);background:var(--paper)}
 

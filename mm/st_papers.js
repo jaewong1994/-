@@ -71,6 +71,22 @@ function bigView(r, from) {
   c.style.width = fit + 'px'; sharp().catch(() => d.close());
 }
 export function saveBlob(bytes, name) { const url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'})); const a = Object.assign(document.createElement('a'), {href: url, download: name}); a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+// 빠른정답 한 장(A4). 한글 글꼴을 PDF에 싣지 않으려고 캔버스에 그려 넣는다. rows: [{n, format, answer}]
+export async function answerPDF(title, rows) {
+  const {PDFDocument} = await pdflib(), k = 3, c = document.createElement('canvas'), g = c.getContext('2d'), F = '"Gothic A1", sans-serif';
+  c.width = 595 * k; c.height = 842 * k;
+  await Promise.all(['700 20px ' + F, '500 12px ' + F].map(f => document.fonts.load(f, title + '빠른정답0123456789①'))).catch(() => {});
+  g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, 595, 842); g.fillStyle = '#111'; g.textBaseline = 'alphabetic';
+  let size = 18; do g.font = '700 ' + size + 'px ' + F; while (g.measureText(title).width > 440 && --size > 10);
+  g.fillText(title, 40, 62); g.font = '700 13px ' + F; g.textAlign = 'right'; g.fillText('빠른정답', 555, 62); g.fillRect(40, 74, 515, 1.2);
+  const cols = 5, w = 515 / cols, rowsN = Math.ceil(rows.length / cols), h = Math.min(38, 690 / rowsN); g.textAlign = 'center';
+  rows.forEach((r, i) => {
+    const x = 40 + i % cols * w, y = 92 + Math.floor(i / cols) * h; g.fillStyle = '#eef0f2'; g.fillRect(x, y, 34, h); g.strokeStyle = '#8b929b'; g.lineWidth = .6; g.strokeRect(x, y, w, h);
+    g.fillStyle = '#444'; g.font = '500 12px ' + F; g.fillText(r.n, x + 17, y + h / 2 + 4.5); g.fillStyle = '#111'; g.font = '700 ' + (r.format === 'choice' ? 17 : 15) + 'px ' + F; g.fillText(r.format === 'choice' ? '①②③④⑤'[r.answer - 1] : String(r.answer).replace('-', '−'), x + 34 + (w - 34) / 2, y + h / 2 + 5.5);
+  });
+  const out = await PDFDocument.create(), page = out.addPage([595, 842]); page.drawImage(await out.embedPng(c.toDataURL('image/png')), {x: 0, y: 0, width: 595, height: 842});
+  return out.save();
+}
 export async function notebookPDF(rows) {
   const {PDFDocument, rgb} = await pdflib(), out = await PDFDocument.create(); let page, col = 0, y = 0;
   for (const row of rows) {

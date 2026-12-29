@@ -1,6 +1,6 @@
 // 강사 PC · 시험. #exam = 장부(세션에서 온 시험·등록한 시험·반별 최근 시험), #exam/<시험> = 결과와 문항 자료,
 // #exam/intake/<접수> = 세션에서 온 시험 하나, #publish = 폴더 직접 올리기, #assets/<시험> = 결과 화면의 문항 자료 자리.
-import {esc, say, go, session, classroom, form, ask, navCounts} from './school.js';
+import {esc, say, go, session, classroom, rpc, form, ask, navCounts} from './school.js';
 import {deliverFile} from './tc_recovery.js';
 import * as D from './tc_exam_data.js';
 import * as IN from './tc_exam_intake.js';
@@ -137,9 +137,9 @@ function draw(view, ctx) {
 
 /* ───────── 결과: 등수·닉네임 순위·문항 정답률·틀린 학생·안 낸 학생 + 문항별 손풀이·리커버리 ───────── */
 async function result(view, id, ctx, toAssets) {
-  let r, base, asks = [], sib = [];
+  let r, base, asks = [], sib = [], key = null;
   const v = {st: '', sort: 'rank', dir: 1, q: 0, all: false, why: null};
-  const pull = async () => { base = await D.loadBase(); [r, asks] = await Promise.all([D.loadResult(id, base), D.followup('requests').catch(() => [])]);
+  const pull = async () => { base = await D.loadBase(); [r, asks, key] = await Promise.all([D.loadResult(id, base), D.followup('requests').catch(() => []), rpc('mm_exam_key', 'answers', {exam: id}).catch(() => null)]);
     // 같은 접수에서 여러 반에 나간 시험: 반을 바꿔 보거나 한 표로 모아 본다
     const me = base.exams.find(x => x.id === id); sib = me ? base.exams.filter(x => x.owner === me.owner && (x.id === id || (me.intake ? x.intake === me.intake : x.title === me.title && x.count === me.count && x.day === me.day))).sort((a, b) => a.group.localeCompare(b.group, 'ko')) : [];
     if (new Set(sib.map(x => x.group)).size < sib.length) sib = [];
@@ -147,7 +147,7 @@ async function result(view, id, ctx, toAssets) {
     if (v.all) { const R = await Promise.all(sib.map(x => x.id === id ? r : D.loadResult(x, base))), one = r;
       r = D.grade(id, {title: one.title, group: sib.map(x => x.group).join(' · '), students: R.flatMap(x => x.students)}, one.hasAssets ? {items: one.items, mine: one.mine, owner: one.owner} : null, null, me);
       r.missing = R.flatMap(x => x.missing); r.known = R.every(x => x.known); }
-    await attach(r, v.all ? sib.map(x => x.id) : [id]);
+    r.key = key; await attach(r, v.all ? sib.map(x => x.id) : [id]);
   };
   try { await pull(); } catch { if (!ctx.alive()) return; view.innerHTML = '<div class="x"><a class="back" href="#exam">‹ 시험</a><p class="x-p">이 시험을 열 수 없습니다. 시험 목록에서 다시 고르세요.</p></div>'; return; }
   if (!ctx.alive()) return;
@@ -178,6 +178,8 @@ async function result(view, id, ctx, toAssets) {
         if (!await ask({title: n + '번 ' + D.KIND[kind] + ' 파일을 뺄까요?', body: '학생 화면에서 이 파일이 사라집니다.', rows: [['처음 올린 PDF', '있으면 그 파일로 돌아감'], ['되돌리기', '다시 올리면 됨']], ok: '빼기', danger: true})) return;
         await D.detachAsset(id, Number(n), kind); say(n + '번 ' + D.KIND[kind] + '를 뺐습니다.'); await again();
       } else if (op === 'paper') await D.openFile(r.owner + '/' + id + '/paper.pdf');
+      else if (op === 'solutions') await D.openFile(r.owner + '/' + id + '/solutions.pdf');
+      else if (op === 'quick') await D.openAnswers(r.title, r.key.items);
       else if (op === 'refresh') await again();
     } catch (err) { say(err.message); } finally { b.disabled = false; }
   };
@@ -261,7 +263,7 @@ function resultHtml(r, asks = [], v = {st: '', sort: 'rank', dir: 1, q: 0}, pick
     + '<td>' + (s.wrong.length ? (s.printed ? '출력함' : '<span class="is-warn">출력 대기</span>') : '—') + '</td></tr>').join('');
   return '<div class="x"><a class="back" href="#exam">‹ 시험</a>'
     + '<div class="pc-title"><h1>' + esc(r.title) + '</h1><span class="sum">' + sum + '</span>'
-    + '<span class="x-acts x-right"><a class="tb ghost" href="#exam/' + esc(id) + '/tags">문항 태그</a>' + (r.owner ? '<button class="tb ghost" data-do="paper">시험지 PDF</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
+    + '<span class="x-acts x-right"><a class="tb ghost" href="#exam/' + esc(id) + '/tags">문항 태그</a>' + (r.owner ? '<button class="tb ghost" data-do="paper">시험지 PDF</button>' : '') + (r.key ? '<button class="tb ghost" data-do="quick">빠른정답 PDF</button>' : '') + (r.owner && r.key?.solutions ? '<button class="tb ghost" data-do="solutions">해설 PDF</button>' : '') + '<button class="tb ghost" data-do="refresh">새로고침</button></span></div>'
     + kpiHtml(r, asks, jobs)
     + '<div class="pc-body"><div class="pc-main">'
     + '<section><h2 class="h2">학생별 결과</h2><div class="x-tools">' + pickClass + '<select id="x-st" aria-label="상태로 거르기"><option value="">상태 전체</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (v.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'

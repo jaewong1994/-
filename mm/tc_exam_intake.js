@@ -1,7 +1,7 @@
 // 세션에서 온 시험(접수 장부): 목록·확인 필요·정답 고치기·자동 대조·반 배정. 세션자동등록/web/exam.js를 A안 클래스로 옮겼다.
 // 서버: RPC mm_intake_staff(list·fix-answer·accept·withdraw·unassign), Edge mm-intake(assign·preview). 학생에게 보이는 것은 [배정] 한 곳뿐이다.
 import {esc, say} from './school.js';
-import {CIRCLE, when, dayShort, ymd, weekStart, intakeStaff, intakeEdge} from './tc_exam_data.js';
+import {CIRCLE, when, dayShort, ymd, weekStart, intakeStaff, intakeEdge, openAnswers} from './tc_exam_data.js';
 
 const STATUS = {uploading: '올리는 중', passed: '배정 전', needs_check: '확인 필요', assigned: '배정됨', rejected: '올리기 실패', withdrawn: '거둠'};
 const FORMAT = {choice: '객관식', short: '단답'};
@@ -211,7 +211,7 @@ export function detail() {
   const j = st.list.intakes.find(x => x.id === st.sel);
   if (!j) return '';
   const meta = [j.kind, pages(j), j.items.length + '문항', j.total + '점', '세션에서 ' + when(j.createdAt), j.mine === false ? '올린 강사 ' + j.ownerName : '', j.revision > 1 ? j.revision + '판' : ''].filter(Boolean).join(' · ');
-  const pdf = j.status === 'uploading' || j.status === 'rejected' ? '' : '<button class="tb ghost" data-do="pdf:paper.pdf">시험지 PDF</button><button class="tb ghost" data-do="pdf:solutions.pdf">해설 PDF</button>';
+  const pdf = j.status === 'uploading' || j.status === 'rejected' ? '' : '<button class="tb ghost" data-do="pdf:paper.pdf">시험지 PDF</button><button class="tb ghost" data-do="quick">빠른정답 PDF</button><button class="tb ghost" data-do="pdf:solutions.pdf">해설 PDF</button>';
   const again = ['passed', 'uploading'].includes(j.status) ? '<button class="tb ghost" data-do="ask:withdraw:' + j.id + '">세션에 다시 요청</button>' : '';
   const notes = [];
   if (j.overrideNote && j.status !== 'withdrawn') notes.push('승인 사유 · ' + esc(j.overrideNote));
@@ -274,6 +274,7 @@ export const actions = {
   },
   ask: (io, kind, id, exam) => { st.ask = kind ? {kind, id, exam} : null; io.redraw(); },
   pdf: (io, file) => preview(st.sel, file),
+  quick: () => { const j = st.list.intakes.find(x => x.id === st.sel); return openAnswers(j.title, j.items.map((q, i) => ({n: i + 1, format: q.format, answer: q.answer}))); },
   assign: (io, how) => { if (how === 'no') { st.confirm = null; io.redraw(); return; } return assign(io, how === 'yes'); },
 };
 export const submits = {

@@ -465,7 +465,7 @@
   },
   {
     "name": "mm/st.css",
-    "sha256": "ed12e8e95794e0cc5eac0143f2fef21bb869ea5996777e4db074b71bd43f5dbe"
+    "sha256": "61e835bb9928d7c9345d03b641b52790f875a3b0b490cc4ef58a3624ff81be98"
   },
   {
     "name": "mm/st_books.js",
@@ -477,7 +477,7 @@
   },
   {
     "name": "mm/st_exam.js",
-    "sha256": "f48799310f1d2bc19e5113b1644868ac7fb5317f0eccd12c7b8d61ca211341d4"
+    "sha256": "a750f1ae6b1ba2943736ae0b2be458ce3b30f946c7da9d32b4547c6ea22ae95a"
   },
   {
     "name": "mm/st_growth.js",
@@ -489,7 +489,7 @@
   },
   {
     "name": "mm/st_papers.js",
-    "sha256": "b027a9693d4a2ec6f19cc81d312310aa4d35f6f2dde70bcbdcbcc8bf23d84c0f"
+    "sha256": "c056ae00f19e14ec18de072e335a30d261438c19943ca9258549eea519ef5095"
   },
   {
     "name": "mm/st_request.js",
@@ -529,15 +529,15 @@
   },
   {
     "name": "mm/tc_exam.js",
-    "sha256": "0bdad3dbac7bb070668b21ebb3454aadce591b4c7c5f5cc7e30802771d7167d3"
+    "sha256": "d013b048aeced559eb6cd6d4b10efd77e1866a510e5173039d3e41dd309d9f70"
   },
   {
     "name": "mm/tc_exam_data.js",
-    "sha256": "57acd52bfdc622e880855a3a13304a92cd2ac71734a3aadd00a288304f373b58"
+    "sha256": "d8fbfc51813b77ed0854521ae99fb1fea910b436265dcbd059bfe6952c5c9cfc"
   },
   {
     "name": "mm/tc_exam_intake.js",
-    "sha256": "d6ca9b5518786fe985b9f240c2ea5dad82de768ff683f73b1c0a1e5db867bd28"
+    "sha256": "dda19556e2bd22ef977040dc016679905d7173e404650129c4267daaa69c506e"
   },
   {
     "name": "mm/tc_insight.js",

@@ -2,7 +2,7 @@
 // 점수·등수·정답률은 서버 값을 그대로 보여 준다(다시 계산하지 않는다).
 import {esc, say, go, button, events, classroom, fileLink, rpc} from './school.js';
 import {N, day, md, shown, nb, followup, total, head, empty} from './st_util.js';
-import {original, notebookPDF, saveBlob} from './st_papers.js';
+import {original, notebookPDF, answerPDF, saveBlob} from './st_papers.js';
 import {sheet, recoverSheet} from './st_request.js';
 
 const dots = list => list.join('·');
@@ -71,7 +71,7 @@ export function omr(view, e, s) {
 /* ───────── 결과 ───────── */
 let showAll = '';
 export async function result(view, e, s, alive) {
-  const [b, marks, reqs, mineX] = await Promise.all([classroom('board', {exam: e.id}), nb('marks', {exam: e.id}).catch(() => null), followup('requests').catch(() => []), sheet('exam', {exam: e.id}).catch(() => null)]);
+  const [b, marks, reqs, mineX, key] = await Promise.all([classroom('board', {exam: e.id}), nb('marks', {exam: e.id}).catch(() => null), followup('requests').catch(() => []), sheet('exam', {exam: e.id}).catch(() => null), rpc('mm_exam_key', 'answers', {exam: e.id}).catch(() => null)]);
   const asked = new Map(reqs.filter(q => q.exam === e.id).map(q => [q.n, q]));
   if (!alive()) return;
   const wrong = new Set(e.wrong || []), n = e.items.length, mine = b.ranks.find(r => r.id === s.id);
@@ -93,6 +93,8 @@ export async function result(view, e, s, alive) {
       + (b.items || []).map((r, i) => '<div class="st-wrong"><div class="li h44 last"><b class="num st-wn">' + r.n + '번</b><span class="lab grow">정답률 ' + N(b.rates[r.n - 1]) + '%</span>' + (marks ? tg(r.n, 'careless', '계산 실수') : '') + '<button type="button" class="st-tg" data-do="clip:' + r.n + '">개념서에 담기</button></div><canvas class="st-crop" data-i="' + i + '"></canvas>' + state(r.n) + '</div>').join('')
       + (left.length ? '<button type="button" class="btn full st-act st-gap" data-do="left">' + dots(left) + '번 리커버리 요청</button>' : (e.wrong || []).some(k => asked.has(k)) ? '<a class="btn ol full st-a st-gap" href="#requests">보낸 요청 보기</a>' : '')
       + '<button type="button" class="btn ol full st-gap" data-do="bulk">틀린 문항 개념 일괄 담기</button></section>' : '')
+    + (key ? '<section class="sec" id="st-key"><div class="sec-hd"><span class="sec-t">정답</span></div><div class="st-ans">' + key.items.map(q => '<div><span class="no">' + q.n + '</span><b>' + esc(shown(q.answer, q.format)) + '</b>' + (wrong.has(q.n) ? '<span class="my">' + (q.mine ? '내 답 ' + esc(shown(q.mine, q.format)) : '빈칸') + '</span>' : '') + '</div>').join('') + '</div>'
+      + '<div class="btn-pair st-gap">' + (key.solutions ? button('해설 PDF', 'solutions', 'btn dk') : '') + button('빠른정답 PDF', 'quick', 'btn ol') + '</div></section>' : '')
     + '<section class="sec"><div class="sec-hd"><span class="sec-t">문항별 · 반 정답률</span><span class="lab">' + (wrong.size ? '틀린 문항 ' + N(dots([...wrong])) + '번' : '전부 정답') + '</span></div>'
     + '<div class="items st-items">' + e.items.map((_, i) => '<div class="item' + (wrong.has(i + 1) ? ' bad' : '') + '"><span class="no">' + (i + 1) + '</span><span class="mk">' + (wrong.has(i + 1) ? '×' : '○') + '</span><span class="rt">' + (b.rates?.[i] ?? '') + '</span></div>').join('') + '</div></section>'
     + (marks && right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">찍어서 맞힌 문항</span><span class="lab">누르면 오답노트에 담아요</span></div><div class="st-tgs">' + right.map(k => tg(k, 'guess', k + '번')).join('') + '</div></section>' : '')
@@ -105,6 +107,8 @@ export async function result(view, e, s, alive) {
     + '<section class="sec"><div class="btn-pair">' + (wrong.size ? '<a class="btn dk st-a" href="#recovery/' + e.id + '">리커버리 ' + wrong.size + '문항</a>' : '') + '<a class="btn ol st-a" href="#notes">오답노트</a></div></section>';
   events(view, {
     all() { showAll = e.id; go('result/' + e.id); },
+    async solutions() { await openFile(e.owner + '/' + e.id + '/solutions.pdf', alive); },
+    async quick() { saveBlob(await answerPDF(e.title, key.items), e.title + ' 빠른정답.pdf'); },
     async like(target) { await classroom('like', {exam: e.id, target}); go('result/' + e.id); },
     async clip(k) { const m = await import('./st_books.js'); await m.clipItem(e.id, +k, e.title + ' ' + k + '번'); },
     async bulk() { const m = await import('./st_save.js'); await m.bulkSheet(e); },
