@@ -55,14 +55,16 @@ export function omr(view, e, s) {
     next() { if (answers[pad] === '-') answers[pad] = ''; keypad(pad); keypad(next(pad)); },
     check() {
       if (answers.some(a => a !== '' && !/^-?\d{1,6}$/.test(a))) throw Error('단답 숫자 입력을 마쳐 주세요.');
-      const blank = answers.filter(a => a === '').length;
-      ask.innerHTML = '<h2 class="title-17">답을 낼까요?</h2><p>' + N((answers.length - blank) + ' / ' + answers.length) + '문항 입력' + (blank ? ' · 빈칸 ' + N(blank) + '문항은 오답으로 채점돼요.' : '') + '</p>'
-        + (blank ? '<p class="st-min-q">시간이 없어 못 푼 문항</p><div class="st-tgs">' + answers.map((a, i) => a === '' ? '<button type="button" class="st-tg" data-do="late:' + (i + 1) + '" aria-pressed="' + late.has(i + 1) + '">' + (i + 1) + '번</button>' : '').join('') + '</div>' : '')
+      const blanks = answers.map((a, i) => a === '' ? i + 1 : 0).filter(Boolean);
+      ask.innerHTML = '<h2 class="title-17">' + (blanks.length ? (blanks.length <= 4 ? dots(blanks) + '번이' : N(blanks.length) + '문항이') + ' 비어 있어요' : '답을 낼까요?') + '</h2>'
+        + '<div class="st-ans omr-check">' + e.items.map((q, i) => '<button type="button" data-do="fix:' + i + '" aria-label="' + (i + 1) + '번 ' + (esc(answers[i]) || '빈칸') + ' 고치기"' + (answers[i] ? '' : ' class="none"') + '><span class="no">' + (i + 1) + '</span><b>' + (answers[i] ? shown(answers[i], q.format) : '빈칸') + '</b></button>').join('') + '</div>'
+        + (blanks.length ? '<p class="st-min-q">시간이 없어 못 푼 문항</p><div class="st-tgs">' + blanks.map(n => '<button type="button" class="st-tg" data-do="late:' + n + '" aria-pressed="' + late.has(n) + '">' + n + '번</button>').join('') + '</div>' : '')
         + '<p class="lab">한 번 내면 고칠 수 없어요.</p><div class="btn-pair">'
-        + button('돌아가기', 'close', 'btn ol h40') + button('제출', 'send', 'btn h40') + '</div>';
+        + (blanks.length ? button('빈칸인 채 제출', 'send', 'btn ol h40') + button(blanks[0] + '번 입력하기', 'fix:' + (blanks[0] - 1), 'btn h40') : button('돌아가기', 'close', 'btn ol h40') + button('제출', 'send', 'btn h40')) + '</div>';
       ask.showModal();
     },
     close() { ask.close(); },
+    fix(i) { ask.close(); if (e.items[i].format === 'choice') view.querySelectorAll('.omr-row')[i].scrollIntoView({block: 'center'}); else keypad(+i); },
     late(n, b) { late.has(+n) ? late.delete(+n) : late.add(+n); b.setAttribute('aria-pressed', String(late.has(+n))); },
     async send() {
       await classroom('submit', {exam: e.id, answers});

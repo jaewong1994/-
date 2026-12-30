@@ -465,7 +465,7 @@
   },
   {
     "name": "mm/st.css",
-    "sha256": "61e835bb9928d7c9345d03b641b52790f875a3b0b490cc4ef58a3624ff81be98"
+    "sha256": "2cb7de0c4db3dba3c36c8f6db58ac47de9ba95113e9ec8a57691d2a22b4f7eea"
   },
   {
     "name": "mm/st_books.js",
@@ -477,7 +477,7 @@
   },
   {
     "name": "mm/st_exam.js",
-    "sha256": "d7110c3fab045cad05f04084e0bdc56d37e5e0cb914263e5428b993f04a43a7e"
+    "sha256": "b9c6a07b0845a2859964da1dd5ce782ef38231a48a0be1dfd75c5d3c988364b3"
   },
   {
     "name": "mm/st_growth.js",
