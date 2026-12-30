@@ -23,9 +23,8 @@ export function omr(view, e, s) {
         : '<span class="lab">단답</span><button type="button" class="omr-in st-key' + (answers[i] ? '' : ' empty') + '" data-do="key:' + i + '" aria-label="' + (i + 1) + '번 답">' + esc(answers[i] || '숫자 입력') + '</button>')
       + '</div><span class="omr-pt">' + q.points + '점</span></div>').join('') + '</div>'
     + '<div class="omr-foot st-foot"><div class="row sp base"><span class="lab"><span class="num" id="omr-count"></span> 입력</span><span class="lab is-me" id="omr-blank"></span></div>'
-    + button('제출하기', 'check', 'btn xl full') + '<div class="row sp base st-gap"><span class="lab">내면 바로 채점해요 · 늦게 내도 순위에 들어가요</span><a id="omr-paper" class="link-s" target="_blank" rel="noopener" hidden>시험지 PDF</a></div></div>'
+    + button('제출하기', 'check', 'btn xl full') + '<div class="row sp base st-gap"><span class="lab">내면 바로 채점해요 · 늦게 내도 순위에 들어가요</span></div></div>'
     + '<div id="omr-room"></div><div class="st-pad" id="omr-pad" hidden></div><dialog class="st-dialog" id="omr-ask"></dialog>';
-  fileLink(e.owner + '/' + e.id + '/paper.pdf').then(u => { const a = view.querySelector('#omr-paper'); if (a) { a.href = u; a.hidden = false; } }).catch(() => {});
   const ask = view.querySelector('#omr-ask'), padEl = view.querySelector('#omr-pad');
   function update() {
     sessionStorage.setItem(key, JSON.stringify(answers));
@@ -100,7 +99,7 @@ export async function result(view, e, s, alive) {
       + (left.length ? '<button type="button" class="btn full st-act st-gap" data-do="left">' + dots(left) + '번 리커버리 요청</button>' : (e.wrong || []).some(k => asked.has(k)) ? '<a class="btn ol full st-a st-gap" href="#requests">보낸 요청 보기</a>' : '')
       + '<button type="button" class="btn ol full st-gap" data-do="bulk">틀린 문항 개념 일괄 담기</button></section>' : '')
     + (key ? '<section class="sec" id="st-key"><div class="sec-hd"><span class="sec-t">정답</span></div><div class="st-ans">' + key.items.map(q => '<div><span class="no">' + q.n + '</span><b>' + esc(shown(q.answer, q.format)) + '</b>' + (wrong.has(q.n) ? '<span class="my">' + (q.mine ? '내 답 ' + esc(shown(q.mine, q.format)) : '빈칸') + '</span>' : '') + '</div>').join('') + '</div>'
-      + '<div class="btn-pair st-gap">' + (key.solutions ? button('해설 PDF', 'solutions', 'btn dk') : '') + button('빠른정답 PDF', 'quick', 'btn ol') + '</div></section>' : '')
+      + button('시험지 PDF', 'paper', 'btn ol full st-gap') + '<div class="btn-pair st-gap">' + (key.solutions ? button('해설 PDF', 'solutions', 'btn dk') : '') + button('빠른정답 PDF', 'quick', 'btn ol') + '</div></section>' : '')
     + '<section class="sec"><div class="sec-hd"><span class="sec-t">문항별 · 반 정답률</span><span class="lab">' + (wrong.size ? '틀린 문항 ' + N(dots([...wrong])) + '번' : '전부 정답') + '</span></div>'
     + '<div class="items st-items">' + e.items.map((_, i) => '<div class="item' + (wrong.has(i + 1) ? ' bad' : '') + '"><span class="no">' + (i + 1) + '</span><span class="mk">' + (wrong.has(i + 1) ? '×' : '○') + '</span><span class="rt">' + (b.rates?.[i] ?? '') + '</span></div>').join('') + '</div></section>'
     + (marks && right.length ? '<section class="sec"><div class="sec-hd"><span class="sec-t">찍어서 맞힌 문항</span><span class="lab">누르면 오답노트에 담아요</span></div><div class="st-tgs">' + right.map(k => tg(k, 'guess', k + '번')).join('') + '</div></section>' : '')
@@ -113,6 +112,7 @@ export async function result(view, e, s, alive) {
     + '<section class="sec"><div class="btn-pair">' + (wrong.size ? '<a class="btn dk st-a" href="#recovery/' + e.id + '">리커버리 ' + wrong.size + '문항</a>' : '') + '<a class="btn ol st-a" href="#notes">오답노트</a></div></section>';
   events(view, {
     all() { showAll = e.id; go('result/' + e.id); },
+    async paper() { await openFile(e.owner + '/' + e.id + '/paper.pdf', alive); },
     async solutions() { await openFile(e.owner + '/' + e.id + '/solutions.pdf', alive); },
     async quick() { saveBlob(await answerPDF(e.title, key.items), e.title + ' 빠른정답.pdf'); },
     async like(target) { await classroom('like', {exam: e.id, target}); go('result/' + e.id); },
