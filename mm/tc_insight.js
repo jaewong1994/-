@@ -65,7 +65,15 @@ export async function attach(r, exams) {   // 결과의 학생마다 why(문항 
   for (const s of r.students) { const x = by.get(who(s)); s.id = x?.student || null; s.why = new Map((x?.misses || []).map(m => [m.n, m])); }
   r.why = !!L && r.students.some(s => s.wrong.length);
 }
-export const cross = (s, it) => { const m = s.why?.get(it.n); return '<td class="q x"' + (m?.cause ? ' style="color:' + color(m.cause) + '"' : '') + ' title="' + it.n + '번' + (m ? ' ' + esc(answer(it.format, m.ans)) + ' · ' + label(m.cause) : ' 틀림') + '">✕</td>'; };
+export const cross = (s, it) => { const m = s.why?.get(it.n); return '<td class="q x"' + (m?.cause ? ' style="color:' + color(m.cause) + '"' : '') + ' title="' + it.n + '번' + (m ? ' ' + esc(answer(it.format, m.ans)) + ' · ' + label(m.cause) : ' 틀림') + '">' + (s.fix ? '<button type="button" class="x-fixb" data-do="fix:' + s.fix.student + ':' + it.n + '" aria-label="' + esc(s.name) + ' ' + it.n + '번 정답 처리">✕</button>' : '✕') + '</td>'; };
+// 강사가 정답 처리한 문항: 맞은 표시에 색을 넣고, 누르면 되돌린다
+export const circle = (s, it) => s.fix?.fixed.includes(it.n) ? '<td class="q o fixed" title="' + it.n + '번 정답 처리함"><button type="button" class="x-fixb" data-do="unfix:' + s.fix.student + ':' + it.n + '" aria-label="' + esc(s.name) + ' ' + it.n + '번 정답 처리 되돌리기">○</button></td>' : '<td class="q o">○</td>';
+export async function attachFix(r, exams) {   // 학생마다 정답 처리할 자리(시험·학생)를 붙인다. 이름과 닉네임이 겹치거나 서버가 준비되지 않았으면 누르는 자리가 없다
+  const L = (await Promise.all(exams.map(exam => rpc('mm_answer_fix', 'list', {exam}).catch(() => [])))).flat(), n = {};
+  for (const x of L) n[who(x)] = (n[who(x)] || 0) + 1;
+  const one = new Map(L.map(x => [who(x), x]));
+  for (const s of r.students) s.fix = n[who(s)] === 1 ? one.get(who(s)) : null;
+}
 export function causeTable(r, on) {   // 문항 × 까닭. 칸을 누르면 그 학생들이 바로 아래에 나온다
   if (!r.why) return '';
   const C = [...KEYS, ''], T = r.items.map(it => ({it, L: r.students.filter(s => s.wrong.includes(it.n)).map(s => ({s, m: s.why.get(it.n) || {ans: '', cause: null}}))})).filter(t => t.L.length);

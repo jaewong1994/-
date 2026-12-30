@@ -4,7 +4,7 @@ import {esc, say, go, session, classroom, rpc, form, ask, navCounts} from './sch
 import {deliverFile} from './tc_recovery.js';
 import * as D from './tc_exam_data.js';
 import * as IN from './tc_exam_intake.js';
-import {tags, seg, attach, cross, causeTable} from './tc_insight.js';
+import {tags, seg, attach, attachFix, cross, circle, causeTable} from './tc_insight.js';
 
 let timer = null, st = null;
 export function leave() { clearInterval(timer); timer = null; }
@@ -147,7 +147,7 @@ async function result(view, id, ctx, toAssets) {
     if (v.all) { const R = await Promise.all(sib.map(x => x.id === id ? r : D.loadResult(x, base))), one = r;
       r = D.grade(id, {title: one.title, group: sib.map(x => x.group).join(' · '), students: R.flatMap(x => x.students)}, one.hasAssets ? {items: one.items, mine: one.mine, owner: one.owner} : null, null, me);
       r.missing = R.flatMap(x => x.missing); r.known = R.every(x => x.known); }
-    r.key = key; await attach(r, v.all ? sib.map(x => x.id) : [id]);
+    r.key = key; const E = v.all ? sib.map(x => x.id) : [id]; await Promise.all([attach(r, E), attachFix(r, E)]);
   };
   try { await pull(); } catch { if (!ctx.alive()) return; view.innerHTML = '<div class="x"><a class="back" href="#exam">‹ 시험</a><p class="x-p">이 시험을 열 수 없습니다. 시험 목록에서 다시 고르세요.</p></div>'; return; }
   if (!ctx.alive()) return;
@@ -168,6 +168,15 @@ async function result(view, id, ctx, toAssets) {
       else if (op === 'st') { v.st = rest[0]; v.q = 0; regrid(); view.querySelector('#x-grid')?.scrollIntoView({block: 'nearest'}); }
       else if (op === 'why') { const n = Number(rest[0]), k = rest[1]; v.why = v.why?.n === n && v.why.k === k ? null : {n, k}; view.querySelector('#x-why').outerHTML = causeTable(r, v.why); view.querySelector('#x-why [data-do="' + b.dataset.do + '"]')?.focus({preventScroll: true}); }
       else if (op === 'heat') { const q = Number(rest[0]); v.q = v.q === q ? 0 : q; regrid(); }
+      else if (op === 'fix' || op === 'unfix') {
+        const s = r.students.find(x => x.fix?.student === rest[0]), n = Number(rest[1]), on = op === 'fix', q = r.key?.items[n - 1]; if (!s) return;
+        const call = way => rpc('mm_answer_fix', way, {exam: s.fix.exam, student: s.fix.student, n}), my = s.why?.get(n);
+        const row = [...(on && my ? [['학생 답', D.answerText(r.items[n - 1].format, my.ans) || '빈칸']] : []), ...(q ? [['정답', D.answerText(q.format, q.answer)], ['점수', s.score + '점 → ' + (s.score + (on ? 1 : -1) * q.points) + '점']] : [])];
+        if (!await ask({title: s.name + ' ' + n + (on ? '번을 정답 처리할까요?' : '번 정답 처리를 되돌릴까요?'), rows: row, ok: on ? '정답 처리' : '되돌리기'})) return;
+        const got = await call(on ? 'accept' : 'undo'); navCounts(true);
+        say(s.name + ' ' + n + '번을 ' + (on ? '정답 처리했습니다. ' : '되돌렸습니다. ') + got.score + '점', on ? {undo: async () => { await call('undo'); navCounts(true); await again(); }} : undefined);
+        await again();
+      }
       else if (op === 'send') {
         const q = asks.find(x => x.id === rest[0]); if (!q?.recovery) return;
         await D.followup('deliver', {id: q.id, path: q.recovery}); navCounts(true);
@@ -227,7 +236,7 @@ function gridHtml(r, asks, v) {
     + r.items.map(it => '<th scope="col" class="q">' + it.n + '</th>').join('') + '</tr></thead><tbody>'
     + (L.length ? L.map(s => '<tr><td class="num">' + (s.rank == null ? '—' : (s.tie ? '공동 ' : '') + s.rank) + '</td><td>' + esc(s.nickname || '—') + '</td><th scope="row"><b>' + esc(s.name) + '</b></th><td class="num">' + (s.score ?? '—') + '</td>' + (r.timed ? '<td class="num">' + (s.minutes == null ? '—' : s.minutes + '분') + '</td>' : '')
       + '<td><span class="bd ' + (s.st === 'out' ? 'sent' : s.st) + '">' + ST[s.st] + '</span>' + (s.p && !s.p.active ? ' <span class="lab">가입 전</span>' : '') + '</td>'
-      + r.items.map(it => s.score == null ? '<td class="q o">·</td>' : s.wrong.includes(it.n) ? cross(s, it) : '<td class="q o">○</td>').join('') + '</tr>').join('')
+      + r.items.map(it => s.score == null ? '<td class="q o">·</td>' : s.wrong.includes(it.n) ? cross(s, it) : circle(s, it)).join('') + '</tr>').join('')
       : '<tr><td colspan="' + (W + N) + '" class="lab">이 조건에 맞는 학생이 없습니다.</td></tr>')
     + '</tbody>' + (sub.length ? '<tfoot><tr><td colspan="' + W + '">정답률 (보이는 낸 학생 ' + sub.length + '명)' + (T.length ? ' · 평균 ' + Math.round(T.reduce((a, s) => a + s.minutes, 0) / T.length) + '분' : '') + '</td>' + r.items.map(it => '<td class="q">' + Math.round(100 * sub.filter(s => !s.wrong.includes(it.n)).length / sub.length) + '</td>').join('') + '</tr></tfoot>' : '') + '</table></div>';
 }
@@ -267,7 +276,7 @@ function resultHtml(r, asks = [], v = {st: '', sort: 'rank', dir: 1, q: 0}, pick
     + kpiHtml(r, asks, jobs)
     + '<div class="pc-body"><div class="pc-main">'
     + '<section><h2 class="h2">학생별 결과</h2><div class="x-tools">' + pickClass + '<select id="x-st" aria-label="상태로 거르기"><option value="">상태 전체</option>' + Object.entries(ST).map(([k, l]) => '<option value="' + k + '"' + (v.st === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
-      + '<span class="lab">열 제목을 누르면 정렬 · ✕ = 틀린 문항 · 같은 점수는 같은 등수 · 학생 화면에는 닉네임만 보입니다</span></div>' + gridHtml(r, asks, v) + '</section>'
+      + '<span class="lab">열 제목을 누르면 정렬 · ✕ = 틀린 문항, 누르면 정답 처리 · 같은 점수는 같은 등수 · 학생 화면에는 닉네임만 보입니다</span></div>' + gridHtml(r, asks, v) + '</section>'
     + '<section><h2 class="h2">문항별 정답률 <span class="lab">진할수록 많이 틀림 · 누르면 그 문항을 틀린 학생만</span></h2>' + heatHtml(r, v) + '</section>' + causeTable(r, v.why)
     + '<section id="x-asks"><h2 class="h2">문항 리커버리 요청 ' + asks.filter(q => !q.material).length + '</h2>' + reqHtml(r, asks) + '</section>'
     + '<section id="x-items"><h2 class="h2">문항별 정답률 · 틀린 학생' + (r.hasAssets ? ' · 손풀이 ' + has('hand') + '/' + r.items.length + ' · 리커버리 ' + has('recovery') + '/' + r.items.length : '') + '</h2>'
