@@ -200,7 +200,16 @@ const parts = (list, id) => {
   return r.length > 1 ? '<nav class="vx-parts" aria-label="같은 회차 영상">' + r.map(x => '<a href="#videos/list/' + esc(x.v.id) + '"' + (x.v.id === id ? ' class="on" aria-current="page"' : '') + '>' + esc(partName(x, r)) + '</a>').join('') + '</nav>' : '';
 };
 /* 강의 목록: 과정마다 회차 순서. 회차를 펼치면 영상마다 어떤 문제를 풀었는지 나온다 */
-const span = items => { const n = items.map(x => x.n).filter(Boolean); if (!n.length) return ''; const a = Math.min(...n), z = Math.max(...n), k = new Set(n).size; return a === z ? a + '번' : a + '~' + z + '번' + (k < z - a + 1 ? ' 중 ' + k + '문제' : ''); };
+const range = ns => { const a = Math.min(...ns), z = Math.max(...ns), k = new Set(ns).size; return a === z ? a + '번' : a + '~' + z + '번' + (k < z - a + 1 ? ' 중 ' + k + '문제' : ''); };
+// 한 회차는 지난 숙제 해설 → 일일테스트 해설 → 진도 순서다. 시각표 제목의 '1회차 숙제:'·'1회차 일일테스트'로 가른다
+export function span(items) {
+  const out = new Map();
+  for (const x of items) {
+    const h = /^(\d+회차 숙제):/.exec(x.label || ''), t = !x.n && /^(\d+회차 일일테스트)/.exec(x.label || ''); if (!x.n && !t) continue;
+    const k = h ? h[1] + ' 해설' : t ? t[1] + ' 해설' : '진도'; if (!out.has(k)) out.set(k, []); if (x.n) out.get(k).push(x.n);
+  }
+  return [...out].map(([k, ns]) => k + (ns.length ? ' ' + range(ns) : '')).join(' · ');
+}
 function lectureList(view, list, last, alive) {
   const row = (x, name) => '<a class="vl-a" href="#videos/' + esc(x.v.id) + '" data-v="' + esc(x.v.id) + '"><b>' + esc(name) + '</b><span class="lab" data-n></span><span class="lab">' + (x.v.id === last ? '보던 영상' : esc(dateLabel(x.v.date))) + '</span></a>';
   view.innerHTML = head('수업') + tabs(last, true) + '<div class="vl">' + lectures(list).map(c => '<section><h2>' + esc(c.course || '그 밖의 수업') + '</h2>' + c.rounds.map((r, i) => {

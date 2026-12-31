@@ -455,5 +455,5 @@ main:has(.vg){overflow:visible}
 .vl{border-top:1px solid var(--line)}.vl h2{margin:0;padding:22px var(--pad-x) 8px;font:400 19px/1.3 var(--head)}
 .vl summary,.vl-a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;padding:0 var(--pad-x);border-top:1px solid var(--line);color:var(--ink);font-size:15px;text-decoration:none}
 .vl summary{grid-template-columns:auto 1fr;cursor:pointer;list-style:none}.vl summary::-webkit-details-marker{display:none}.vl summary .lab{text-align:right}.vl summary b{font-size:16px}
-.vl details[open]>summary{color:#C4500F}.vl details .vl-a{background:#fff;padding-left:calc(var(--pad-x) + 14px)}.vl-a b{font-weight:500}.vl section:last-child{border-bottom:1px solid var(--line)}
+.vl details[open]>summary{color:#C4500F}.vl details .vl-a{background:#fff;padding-left:calc(var(--pad-x) + 14px)}.vl-a b{font-weight:500}.vl-a [data-n]{padding:8px 0;line-height:1.4;word-break:keep-all}.vl section:last-child{border-bottom:1px solid var(--line)}
 @media(min-width:900px){.vg-h .vx-tabs{order:-1;flex:1 0 100%}.vg-h:has(.vx-tabs) h1{position:static;clip-path:none;margin-top:10px}.vg-h .vx-parts{display:flex}}
