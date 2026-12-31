@@ -482,3 +482,16 @@ button.in-c{cursor:pointer}button.in-c[aria-pressed=true],.in-bar button[aria-pr
 .xs-d .ask-acts .tb{height:46px;padding:0 20px;font-size:15px}
 .xs-p{padding:0 20px 24px}.xs-g{display:flex;border-bottom:1.5px solid var(--ink)}.xs-g button{all:unset;box-sizing:border-box;flex:1;text-align:center;padding:10px 0 9px;font-size:16px;font-weight:700;color:var(--ink-2);cursor:pointer}.xs-g small{display:block;font-weight:400;font-size:13px}.xs-g [aria-pressed=true]{color:#FFF;background:var(--ink)}
 .xs-r{display:flex;align-items:center;gap:12px;min-height:68px;border-bottom:1px solid var(--line-soft)}.xs-r>div{flex:1;min-width:0;line-height:1.4;font-size:15px;word-break:keep-all}.xs-r span{display:block;font-size:13px;color:var(--ink-2)}.xs-r .tb{height:44px;flex:none}
+/* 학생 화면 보기(원장) */
+.see-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 20px}
+.see-h h1{margin:0;font-size:18px;font-weight:700}
+.see-h [data-again]{margin-left:auto}
+.see-s{display:flex;gap:16px}
+.see-s button{min-height:40px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:inherit;font:inherit;opacity:.6;cursor:pointer}
+.see-s button[aria-pressed=true]{opacity:1;border-color:currentColor;font-weight:700}
+.see-b{overflow:hidden;margin:0 20px}
+.see-b iframe{display:block;border:1px solid rgba(0,0,0,.2);background:#fff;transform-origin:0 0;box-sizing:content-box}
+.see.ph .see-h{padding:6px 14px;gap:10px}
+.see.ph .see-h h1{font-size:15px}
+.see.ph .see-b{margin:0}
+.see.ph .see-b iframe{width:100%;height:100%;border:0;border-top:1px solid rgba(0,0,0,.2)}

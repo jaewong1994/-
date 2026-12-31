@@ -188,7 +188,7 @@ export async function render(view, page, ctx) {
     const sub = [p.groups.map(esc).join(' · '), esc(p.school || ''), STATUS[p.status], joined ? '가입함' : '아직 가입 안 함'].filter(Boolean).join(' · ');
     const row = (k, v, act) => '<div class="p2-kv"><span class="lab">' + k + '</span><span class="p2-v">' + v + '</span><span class="p2-act">' + act + '</span></div>';
     let h = sideHead(esc(p.name) + (p.nickname ? ' <small>' + esc(p.nickname) + '</small>' : ''), sub);
-    h += '<div class="p2-do">' + (on ? tb(S.code?.person === p.id ? '새 비밀번호 코드' : '비밀번호 코드', 'code', 'h40') : '') + (S.confirm === 'reset' ? '' : tb('로그인 끊기', 'ask:reset', 'ghost h40')) + '</div>';
+    h += '<div class="p2-do">' + (on ? tb(S.code?.person === p.id ? '새 비밀번호 코드' : '비밀번호 코드', 'code', 'h40') : '') + (S.confirm === 'reset' ? '' : tb('로그인 끊기', 'ask:reset', 'ghost h40')) + (director && joined ? '<a class="tb ghost h40 p2-a" href="#see/' + esc(p.id) + '">학생 화면 보기</a>' : '') + '</div>';
     if (S.confirm === 'reset') h += '<div class="p2-confirm"><p>' + esc(p.name) + ' 학생을 모든 기기에서 로그아웃시킵니다. 비밀번호·시험·순공 기록은 그대로 둡니다.</p><div class="p2-do">' + tb('로그인 끊기', 'reset', 'h40') + tb('취소', 'ask:', 'ghost h40') + '</div></div>';
     if (S.code?.person === p.id) h += '<div class="p2-codebox" aria-live="polite"><p class="lab">' + esc(p.name) + ' 학생 비밀번호 코드</p><p class="p2-code num" id="p2-code">' + esc(S.code.code.slice(0, 3) + ' ' + S.code.code.slice(3)) + '</p>'
       + '<p class="lab">남은 시간 <span class="num" id="p2-left"></span> · 한 번만 쓸 수 있습니다. 학생은 로그인 화면의 ‘비밀번호 다시 정하기’에 넣고 새 비밀번호를 정합니다. 다시 누르면 앞 코드는 못 씁니다.</p></div>';

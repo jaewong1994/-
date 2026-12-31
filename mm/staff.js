@@ -7,9 +7,9 @@ const ROUTES = {
   // PC
   home: ['tc_today.js'], exam: ['tc_exam.js'], publish: ['tc_exam.js'], assets: ['tc_exam.js'],
   recovery: ['tc_recovery.js'], requests: ['tc_recovery.js'], homework: ['tc_homework.js'], report: ['tc_report.js'], videos: ['tc_videos.js'],
-  students: ['tc_people.js'], counsel: ['tc_counsel.js'], schedule: ['tc_schedule.js'], team: ['tc_team.js'],
+  students: ['tc_people.js'], see: ['tc_see.js'], counsel: ['tc_counsel.js'], schedule: ['tc_schedule.js'], team: ['tc_team.js'],
 };
-const PHONE = {home: 'tc_phone.js', rates: 'tc_phone.js', study: 'tc_phone.js', more: 'tc_phone.js', students: 'tc_people.js', counsel: 'tc_counsel.js', requests: 'tc_recovery.js', homework: 'tc_homework.js', schedule: 'tc_schedule.js', team: 'tc_team.js'};
+const PHONE = {home: 'tc_phone.js', rates: 'tc_phone.js', study: 'tc_phone.js', more: 'tc_phone.js', students: 'tc_people.js', see: 'tc_see.js', counsel: 'tc_counsel.js', requests: 'tc_recovery.js', homework: 'tc_homework.js', schedule: 'tc_schedule.js', team: 'tc_team.js'};
 // 다른 크기에서 열던 주소를 맞는 화면으로 돌린다
 const TO_PHONE = {exam: 'rates', assets: 'rates', recovery: 'requests'}, TO_PC = {rates: 'exam', more: 'home', study: 'counsel'};
 let current = null;

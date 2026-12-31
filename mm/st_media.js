@@ -179,23 +179,54 @@ export function lessonStrip(h) {
   if (!h?.items?.length) return '';
   return '<section class="vx vx-home"><a class="vx-hd" href="#videos/' + esc(h.id) + '"><b>' + esc(h.title) + '</b><span class="lab">' + esc(dateLabel(h.date)) + ' · 문제 ' + N(h.count) + '개</span></a>' + links(h.id, h.items, h.at == null ? -1 : 0, h.at) + '<a class="vx-all" href="#videos/list/' + esc(h.id) + '">' + h.count + '문제 모두 보기</a></section>';
 }
-const tabs = (list, id) => list.length > 1 ? '<nav class="vx-tabs" aria-label="수업 고르기">' + list.map(v => '<a href="#videos/list/' + esc(v.id) + '"' + (v.id === id ? ' class="on" aria-current="page"' : '') + '>' + esc(v.title) + '</a>').join('') + '</nav>' : '';
-const showTab = view => { const n = view.querySelector('.vx-tabs'), a = n?.querySelector('.on'); if (a) n.scrollLeft = a.offsetLeft - 20; };
+// 제목 "BPSM 된오름 확통 2회차 3" → 반 BPSM · 과정 된오름 확통 · 2회차 · 영상 3. 회차가 없으면 제목 그대로 한 줄.
+export function lecture(v) {
+  const own = (v.classes || []).find(c => v.title.startsWith(c + ' ')) || '', m = /^(.*\S)\s+(\d+)\s*(회차|강)(?:\s+(\d+))?$/.exec(v.title.slice(own.length).trim());
+  return m ? {v, own, course: m[1], no: Number(m[2]), unit: m[3], part: Number(m[4] || 0)} : {v, own, course: '', no: 0, unit: '', part: 0};
+}
+// 과정(새 영상이 있는 것 먼저) → 회차(새 회차 먼저) → 영상 순서
+export function lectures(list) {
+  const out = new Map();
+  for (const x of [...list].sort((a, z) => new Date(z.date) - new Date(a.date)).map(lecture)) {
+    if (!out.has(x.course)) out.set(x.course, new Map());
+    const c = out.get(x.course), k = x.no ? x.no + x.unit : x.v.id; if (!c.has(k)) c.set(k, []); c.get(k).push(x);
+  }
+  return [...out].map(([course, r]) => ({course, rounds: [...r.values()].map(a => a.sort((p, q) => p.own.localeCompare(q.own) || p.part - q.part)).sort((a, z) => z[0].no - a[0].no)})).sort((a, z) => !a.course - !z.course);
+}
+const partName = (x, all) => (new Set(all.map(y => y.own)).size > 1 && x.own ? x.own + ' ' : '') + '영상 ' + (x.part || 1);
+const tabs = (id, all) => '<nav class="vx-tabs" aria-label="수업 보기"><a href="#videos/list' + (id ? '/' + esc(id) : '') + '"' + (all ? '' : ' class="on" aria-current="page"') + '>문제</a><a href="#videos/all"' + (all ? ' class="on" aria-current="page"' : '') + '>강의 목록</a></nav>';
+const parts = (list, id) => {
+  const r = lectures(list).flatMap(c => c.rounds).find(a => a.some(x => x.v.id === id)) || [];
+  return r.length > 1 ? '<nav class="vx-parts" aria-label="같은 회차 영상">' + r.map(x => '<a href="#videos/list/' + esc(x.v.id) + '"' + (x.v.id === id ? ' class="on" aria-current="page"' : '') + '>' + esc(partName(x, r)) + '</a>').join('') + '</nav>' : '';
+};
+/* 강의 목록: 과정마다 회차 순서. 회차를 펼치면 영상마다 어떤 문제를 풀었는지 나온다 */
+const span = items => { const n = items.map(x => x.n).filter(Boolean); if (!n.length) return ''; const a = Math.min(...n), z = Math.max(...n), k = new Set(n).size; return a === z ? a + '번' : a + '~' + z + '번' + (k < z - a + 1 ? ' 중 ' + k + '문제' : ''); };
+function lectureList(view, list, last, alive) {
+  const row = (x, name) => '<a class="vl-a" href="#videos/' + esc(x.v.id) + '" data-v="' + esc(x.v.id) + '"><b>' + esc(name) + '</b><span class="lab" data-n></span><span class="lab">' + (x.v.id === last ? '보던 영상' : esc(dateLabel(x.v.date))) + '</span></a>';
+  view.innerHTML = head('수업') + tabs(last, true) + '<div class="vl">' + lectures(list).map(c => '<section><h2>' + esc(c.course || '그 밖의 수업') + '</h2>' + c.rounds.map((r, i) => {
+    const t = r[0].no + r[0].unit; if (!r[0].no) return row(r[0], r[0].v.title); if (r.length === 1) return row(r[0], t);
+    return '<details' + (i === 0 || r.some(x => x.v.id === last) ? ' open' : '') + '><summary><b>' + esc(t) + '</b><span class="lab">영상 ' + N(r.length) + '개</span></summary>' + r.map(x => row(x, partName(x, r))).join('') + '</details>';
+  }).join('') + '</section>').join('') + '</div>';
+  const fill = box => box.querySelectorAll('[data-v]:not([data-ok])').forEach(async a => { a.dataset.ok = '1'; const g = await lesson('guide', {video: a.dataset.v}).catch(() => null); if (g && alive()) a.querySelector('[data-n]').textContent = span(g.items || []); });
+  view.querySelectorAll('.vl details').forEach(d => { if (d.open) fill(d); d.addEventListener('toggle', () => { if (d.open) fill(d); }); });
+  view.querySelectorAll('.vl section').forEach(s => s.querySelectorAll(':scope>.vl-a').forEach(a => fill({querySelectorAll: () => a.dataset.ok ? [] : [a]})));
+}
 export async function videos(view, path, alive) {
-  const parts = path.split('/'), listing = !parts[1] || parts[1] === 'list';
-  const [data, home] = await Promise.all([videoRpc('list'), listing && !parts[2] ? lesson('home').catch(() => null) : null]); if (!alive()) return;
+  const way = path.split('/'), all = way[1] === 'all', listing = all || !way[1] || way[1] === 'list';
+  const [data, home] = await Promise.all([videoRpc('list'), listing && !way[2] ? lesson('home').catch(() => null) : null]); if (!alive()) return;
   if (!data.videos.length) { view.innerHTML = head('수업') + '<section class="sec first">' + empty('우리 반에 올라온 영상이 아직 없어요.') + '</section>'; return; }
-  const id = listing ? parts[2] || home?.id || data.videos[0].id : parts[1], v = data.videos.find(x => x.id === id);
+  if (all) return lectureList(view, data.videos, home?.at == null ? '' : home.id, alive);
+  const id = listing ? way[2] || home?.id || data.videos[0].id : way[1], v = data.videos.find(x => x.id === id);
   if (!v) { view.innerHTML = head('수업영상', '', 'videos', '수업', true) + '<section class="sec first">' + empty('이 영상은 볼 수 없어요. 목록에서 다시 골라 주세요.') + '</section>'; return; }
   const g = await lesson('guide', {video: id}).catch(() => null); if (!alive()) return;
   const items = g?.items || [], seen = g?.at;
   if (listing && !(wide() && items.length)) {
     const now = seen == null ? -1 : itemAt(items, seen);
-    view.innerHTML = head('수업') + tabs(data.videos, id) + '<div class="vx">' + (items.length ? links(id, items, now, seen)
+    view.innerHTML = head('수업') + tabs(id) + (items.length ? '<div class="vx-now"><b>' + esc(v.title) + '</b>' + parts(data.videos, id) + '</div>' : parts(data.videos, id)) + '<div class="vx">' + (items.length ? links(id, items, now, seen)
       : '<div class="vx-plain"><b>' + esc(v.title) + '</b><span class="lab">' + esc(dateLabel(v.date)) + (v.bookmarks.length ? ' · 문항 ' + N(v.bookmarks.length) + '개' : '') + '</span><a class="btn lg" href="#videos/' + esc(id) + '">영상 보기</a></div>') + '</div>';
-    showTab(view); return;
+    return;
   }
-  if (items.length) { const pick = items.find(x => String(x.n) === parts[2] && !listing); return follow(view, v, items, alive, pick ? pick.start : seen || 0, tabs(data.videos, id)); }
+  if (items.length) { const pick = items.find(x => String(x.n) === way[2] && !listing); return follow(view, v, items, alive, pick ? pick.start : seen || 0, tabs(id) + parts(data.videos, id)); }
   view.innerHTML = head(v.title, '', 'videos/list/' + id, '수업', true)
     + '<div class="st-player"><iframe title="' + esc(v.title) + '" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'
     + '<div class="row sp base st-sub"><span class="lab">' + esc(v.classes.join(' · ')) + '</span><a class="link-s" data-external target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></div>'
@@ -246,5 +277,5 @@ function follow(view, v, items, alive, from, others) {
     side.querySelectorAll('[data-seconds]').forEach((b, i) => { b.setAttribute('aria-pressed', String(i === k)); b.classList.toggle('on', i === k); });
     if (wide()) { const y = side.children[k].offsetTop; if (y < side.scrollTop || y + 90 > side.scrollTop + side.clientHeight) side.scrollTo({top: y - 60, behavior: 'smooth'}); }
   };
-  showTab(view); tick(from, true); if (!from) hold = 0; player(view, v, alive, (t, jump) => tick(t, jump), from);
+  tick(from, true); if (!from) hold = 0; player(view, v, alive, (t, jump) => tick(t, jump), from);
 }

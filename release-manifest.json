@@ -461,11 +461,15 @@
   },
   {
     "name": "mm/school.js",
-    "sha256": "b107499dee0d33114f2c61c45ae693010e77fd15fb5241bb9e7775023641c91c"
+    "sha256": "04754725e44386c608b00b2bff34aca6e3bd9d2aa3df8cf41d8999137ce39b76"
+  },
+  {
+    "name": "mm/see.js",
+    "sha256": "921625c11866f67e80a1bb41d7d24be44869a4ca9c266a4dec85a38fdaa8686c"
   },
   {
     "name": "mm/st.css",
-    "sha256": "2cb7de0c4db3dba3c36c8f6db58ac47de9ba95113e9ec8a57691d2a22b4f7eea"
+    "sha256": "82c835b6aa38b91e74b6f4a02d8f30e733b8f4c614830889ee1c01d88f9150b9"
   },
   {
     "name": "mm/st_books.js",
@@ -485,7 +489,7 @@
   },
   {
     "name": "mm/st_media.js",
-    "sha256": "bc5505cca6a00acd11e2b4e6968b3766b1c95c842a7273d0e3474747c0f7b973"
+    "sha256": "1c734c95494f5aa6697af5e65606210f3b59a8b569ea28ce84c5700f807db491"
   },
   {
     "name": "mm/st_papers.js",
@@ -509,7 +513,7 @@
   },
   {
     "name": "mm/staff.js",
-    "sha256": "4fabc6f6f4cc3b6ce7aaf8154c545d49466ff44daff0114e83a8f0b1f8436eb3"
+    "sha256": "6bed0dec908368ea20986a6b0a698b369a16f9d10b38b9658272a493faaae9b6"
   },
   {
     "name": "mm/student.js",
@@ -521,7 +525,7 @@
   },
   {
     "name": "mm/tc2.css",
-    "sha256": "d86f58935861826d474cb4a02261f54ca5e618d39a80c8cae6a4bcdbb7714f74"
+    "sha256": "e237a2f21be332c3d22ebcd6e0c388f72f0e1966176ebe2ef8a1fb7f41420eef"
   },
   {
     "name": "mm/tc_counsel.js",
@@ -549,7 +553,7 @@
   },
   {
     "name": "mm/tc_people.js",
-    "sha256": "38a671ebcad98e63fc2a4468b6ae1a32204d3914d3327c542156ee6c7a52ee45"
+    "sha256": "9973d110f0ba52a9debd34e4d5b167a06dd0d4dafec8287d42ec30836f017dc9"
   },
   {
     "name": "mm/tc_phone.js",
@@ -566,6 +570,10 @@
   {
     "name": "mm/tc_schedule.js",
     "sha256": "01d0bae0599e37b1522f698271cc276f173b6d8c2844f0c6493a016c62bdfaca"
+  },
+  {
+    "name": "mm/tc_see.js",
+    "sha256": "9eb609daba4bab55c42b655ba4e63051ece13951476db47ab2b0fa24d8aae30e"
   },
   {
     "name": "mm/tc_sheets.js",

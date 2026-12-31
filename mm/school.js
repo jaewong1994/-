@@ -1,5 +1,6 @@
 // MM 학습실 개정판 셸 (2026-12-15): 설정·로그인·자동 로그인·가입·라우터·탭. 화면 내용은 student.js / staff.js.
 // 예전 모듈(book.js·papers.js·followup.js·accounts.js)이 쓰는 export 이름(esc·say·go·button·events·form·back·session·api·classroom·fileLink)은 그대로 둔다.
+import {SEE, SEE_ONLY, seeClient} from './see.js';   // 맨 먼저: 원장이 학생 화면을 볼 때 저장소를 가른다
 import {studentScreen, leaveScreen, clearPrivate} from './student.js';
 import {staffScreen, leaveStaff, forgetStaff} from './staff.js';
 import {kstToday, daysUntil, ddayLabel, dateLabel, yearProgress} from './dday.js';
@@ -71,6 +72,7 @@ export function layout() {
   return innerWidth < 600 || (touch && Math.min(screen.width, screen.height) < 600) ? 'phone' : 'pc';
 }
 export async function api(op, body = {}, fn = 'mm-school') {
+  if (SEE && op !== 'weather') throw Error(SEE_ONLY);
   const {data} = await sb.auth.getSession();
   let r; try {
     r = await fetch(cfg.url + '/functions/v1/' + fn, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: cfg.publicKey, Authorization: 'Bearer ' + (data.session?.access_token || cfg.publicKey)}, body: JSON.stringify({op, ...body})});
@@ -138,6 +140,7 @@ async function identify() {
   try { me = await rpc('mm_staff_accounts', 'me'); } catch { me = {id: data.session.user.id, name: r.data.name || '', role: r.data.role, login: '', fresh: false}; }
 }
 export async function logout() {
+  if (SEE) { say(SEE_ONLY); return; }   // 원장 로그인을 끊지 않는다
   try { clearPrivate(); forgetStaff(); } catch {}
   try { await sb.auth.signOut({scope: 'local'}); } catch {}
   for (const k of ['mm.pair', 'mm.sms', 'mm.shared']) sessionStorage.removeItem(k);
@@ -146,6 +149,7 @@ export async function logout() {
 export async function refreshMe() { await identify(); }
 /* 화면이 열리지 않을 때도 나갈 수 있게: 저장된 세션을 직접 지우고 로그인 화면으로 */
 async function forceOut() {
+  if (SEE) { location.reload(); return; }
   try { clearPrivate(); } catch {}
   try { await sb?.auth.signOut({scope: 'local'}); } catch {}
   for (const st of [localStorage, sessionStorage]) for (const k of Object.keys(st)) if (k.startsWith('mm.school') || k.startsWith('sb-')) st.removeItem(k);
@@ -157,7 +161,7 @@ function stuck(box, msg) {
   const p = document.createElement('p'); p.className = 'error'; p.textContent = msg;
   const b = document.createElement('button'); b.className = 'btn ol md'; b.textContent = '다시 열기'; b.onclick = () => location.reload();
   const o = document.createElement('button'); o.className = 'btn ol md'; o.textContent = '로그아웃'; o.dataset.out = 'force'; o.onclick = forceOut;
-  box.append(p, b, o);
+  box.append(p, b); if (!SEE) box.append(o);
 }
 
 /* ───────── 로그인 화면 (애니메이션: 선 → 디데이 숫자 → 진행선 → 단추) ───────── */
@@ -295,8 +299,8 @@ const STUDENT_MENU = [['city', '도시'], ['exam', '시험'], ['videos', '수업
 const STUDENT_PARENT = {home: 'city', study: 'city', stats: 'city', omr: 'exam', result: 'exam', notes: 'exam', recovery: 'exam', book: 'books', rank: 'more', schedule: 'more', nickname: 'more', report: 'more'};
 const STAFF_PC = [['home', '오늘'], ['exam', '시험'], ['students', '학생'], ['counsel', '상담'], ['recovery', '리커버리'], ['report', '보고서'], ['schedule', '일정'], ['team', '계정']];
 const STAFF_PHONE = [['home', '오늘'], ['rates', '시험'], ['students', '학생'], ['counsel', '상담'], ['more', '더보기']];
-const STAFF_PARENT = {publish: 'exam', assets: 'exam', videos: 'exam', today: 'home', homework: 'home', requests: 'recovery'};
-const PHONE_PARENT = {homework: 'more', requests: 'more', schedule: 'more', study: 'more', team: 'more'};
+const STAFF_PARENT = {see: 'students', publish: 'exam', assets: 'exam', videos: 'exam', today: 'home', homework: 'home', requests: 'recovery'};
+const PHONE_PARENT = {see: 'students', homework: 'more', requests: 'more', schedule: 'more', study: 'more', team: 'more'};
 
 function frame(page) {
   document.body.classList.remove('in-with');
@@ -380,6 +384,10 @@ async function start() {
   cfg = await (await fetch('/auth-runtime.json', {cache: 'no-store'})).json();
   if (cfg.allowedOrigin !== location.origin || !cfg.url?.startsWith('https://')) throw Error('운영 주소를 확인하세요.');
   sb = client();
+  if (SEE) {
+    const r = await sb.rpc('mm_see', {op: 'open', data: {person: SEE}}); if (r.error || !r.data) throw Error(r.error?.message || '학생 화면을 열지 못했습니다.');
+    role = 'student'; me = r.data; sb = seeClient(sb); await render(); return;
+  }
   const had = !!(await sb.auth.getSession()).data.session;
   if (had) splash();
   try { await identify(); } catch (e) { if (had) { stuck(root, '계정 정보를 불러오지 못했어요. 로그아웃한 뒤 다시 로그인해 주세요.'); return; } throw e; }
