@@ -25,7 +25,7 @@ export function watch() { badge(); if (Date.now() - lastAt > 60000) { lastAt = D
 export function strip(h) {
   if (!h) return '';
   const fresh = h.sheets.filter(t => !t.opened);
-  return '<div class="st-ask-strip">' + (fresh.length ? '<div class="st-arrive"><span class="grow">학습지가 도착했어요. ' + N(fresh[0].count) + '문항이에요.</span>' + (fresh.length > 1 ? '<a class="link-s" href="#requests">외 ' + (fresh.length - 1) + '개</a>' : '') + button('열기', 'sheet:' + fresh[0].id, 'btn md') + '</div>' : '')
+  return '<div class="st-ask-strip">' + (fresh.length ? '<div class="st-arrive"><span class="grow">' + (/추가 숙제$/.test(fresh[0].summary || '') ? esc(fresh[0].summary) : '학습지가 도착했어요. ' + N(fresh[0].count) + '문항이에요.') + '</span>' + (fresh.length > 1 ? '<a class="link-s" href="#requests">외 ' + (fresh.length - 1) + '개</a>' : '') + button('열기', 'sheet:' + fresh[0].id, 'btn md') + '</div>' : '')
     + '<div class="btn-pair">' + button('문제 요청', 'ask', 'btn st-act') + button('리커버리 요청', 'recover', 'btn ol') + '</div>'
     + (h.left ? '<p class="st-hot">틀린 ' + N(nos(h.left.ns)) + '이 남아 있어요</p>' : '') + weekLink(h) + '</div>';
 }

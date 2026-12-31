@@ -98,7 +98,7 @@ async function study(view, ctx) {
 function more(view) {
   const me = who().me || {};
   view.innerHTML = '<div class="x-ph"><header class="tp-hd"><h1 class="tp-h1">더보기</h1><span class="lab">' + esc(me.name || '') + '</span></header><nav class="ph-more">'
-    + [['requests', '학생 요청'], ['study', '순공'], ['schedule', '일정'], ['team', me.role === 'director' ? '계정' : '내 계정']].map(([p, l]) => '<a href="#' + p + '">' + l + '<span class="chev">›</span></a>').join('')
+    + [['homework', '추가 숙제 보내기'], ['requests', '학생 요청'], ['study', '순공'], ['schedule', '일정'], ['team', me.role === 'director' ? '계정' : '내 계정']].map(([p, l]) => '<a href="#' + p + '">' + l + '<span class="chev">›</span></a>').join('')
     + '<button type="button" id="ph-out">로그아웃</button></nav></div>';
   view.querySelector('#ph-out').onclick = logout;
 }

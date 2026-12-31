@@ -46,7 +46,7 @@ async function show(view, ctx) {
 
   const W = WK.home(weak);
   const took = todays.reduce((n, r) => n + r.takers, 0), all = todays.reduce((n, r) => n + r.takers + r.missing.length, 0);
-  view.innerHTML = '<div class="x"><div class="pc-title"><h1>' + esc(D.todayLabel()) + '</h1></div><div id="sheets"></div>'
+  view.innerHTML = '<div class="x"><div class="pc-title has-act"><h1>' + esc(D.todayLabel()) + '</h1><a class="tb ghost" href="#homework">추가 숙제 보내기</a></div><div id="sheets"></div>'
     + '<dl class="kpi-line"><div><dt>오늘 시험 제출</dt><dd>' + (todays.length ? took + '<small>/ ' + all + '</small>' : '–') + '</dd>' + (todays.length ? '' : '<a href="#exam">시험 보기</a>') + '</div>'
     + '<div><dt>아직 안 낸 학생</dt><dd class="' + (missing ? 'warn' : '') + '">' + missing + '<small>명</small></dd></div>'
     + '<div><dt>리커버리 출력 대기</dt><dd class="' + (jobs.length ? 'warn' : '') + '">' + jobs.length + '<small>명</small></dd>' + (jobs.length ? '<a href="#recovery">출력함</a>' : '') + '</div>'

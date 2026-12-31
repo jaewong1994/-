@@ -295,8 +295,8 @@ const STUDENT_MENU = [['city', '도시'], ['exam', '시험'], ['videos', '수업
 const STUDENT_PARENT = {home: 'city', study: 'city', stats: 'city', omr: 'exam', result: 'exam', notes: 'exam', recovery: 'exam', book: 'books', rank: 'more', schedule: 'more', nickname: 'more', report: 'more'};
 const STAFF_PC = [['home', '오늘'], ['exam', '시험'], ['students', '학생'], ['counsel', '상담'], ['recovery', '리커버리'], ['report', '보고서'], ['schedule', '일정'], ['team', '계정']];
 const STAFF_PHONE = [['home', '오늘'], ['rates', '시험'], ['students', '학생'], ['counsel', '상담'], ['more', '더보기']];
-const STAFF_PARENT = {publish: 'exam', assets: 'exam', videos: 'exam', today: 'home', requests: 'recovery'};
-const PHONE_PARENT = {requests: 'more', schedule: 'more', study: 'more', team: 'more'};
+const STAFF_PARENT = {publish: 'exam', assets: 'exam', videos: 'exam', today: 'home', homework: 'home', requests: 'recovery'};
+const PHONE_PARENT = {homework: 'more', requests: 'more', schedule: 'more', study: 'more', team: 'more'};
 
 function frame(page) {
   document.body.classList.remove('in-with');

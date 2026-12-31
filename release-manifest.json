@@ -461,7 +461,7 @@
   },
   {
     "name": "mm/school.js",
-    "sha256": "8067ec22513afa651cf67afb3f9b543edcc87b974174593315461fef0539488a"
+    "sha256": "b107499dee0d33114f2c61c45ae693010e77fd15fb5241bb9e7775023641c91c"
   },
   {
     "name": "mm/st.css",
@@ -493,7 +493,7 @@
   },
   {
     "name": "mm/st_request.js",
-    "sha256": "6a9608b5200517184bb78ce7c2a1bee077b9fde78682f7a1509e67b45e43a36a"
+    "sha256": "8397dde3f65ccf94705890577741794204bbbe37428d7a1b43afb116b542716c"
   },
   {
     "name": "mm/st_save.js",
@@ -509,7 +509,7 @@
   },
   {
     "name": "mm/staff.js",
-    "sha256": "c94782f73ed75d7560101c09c03c6735c73ccac493ed20e48e3772ec43fe3fc1"
+    "sha256": "4fabc6f6f4cc3b6ce7aaf8154c545d49466ff44daff0114e83a8f0b1f8436eb3"
   },
   {
     "name": "mm/student.js",
@@ -521,7 +521,7 @@
   },
   {
     "name": "mm/tc2.css",
-    "sha256": "4e3ae1b46a305cbc132244fda6e62446be4c13eb34b6673db2037ac85228258c"
+    "sha256": "d86f58935861826d474cb4a02261f54ca5e618d39a80c8cae6a4bcdbb7714f74"
   },
   {
     "name": "mm/tc_counsel.js",
@@ -540,6 +540,10 @@
     "sha256": "dda19556e2bd22ef977040dc016679905d7173e404650129c4267daaa69c506e"
   },
   {
+    "name": "mm/tc_homework.js",
+    "sha256": "02beb7791926779d70d54fd082615ed2070da606aa997efdd9bab14afd81047a"
+  },
+  {
     "name": "mm/tc_insight.js",
     "sha256": "216d2e96ed015ebc92f2897df333f2fde8a8c8247daa7d0c172de7d3c4d7622a"
   },
@@ -549,7 +553,7 @@
   },
   {
     "name": "mm/tc_phone.js",
-    "sha256": "d5d1a0e8ea3f351e12b2408a36bf2c37092321e14b5394ee2f6dee422683a3f8"
+    "sha256": "8c5168894b0b46a47bd8ea320954db5afa07d1e5a0abb748178198f2939b01ec"
   },
   {
     "name": "mm/tc_recovery.js",
@@ -573,7 +577,7 @@
   },
   {
     "name": "mm/tc_today.js",
-    "sha256": "991b6e38383db307d7f3fa3ca62e015976dde9de9aa3cda4fd6fe90611d7be17"
+    "sha256": "21de6b51c16d41afb67ddd68266f6f5a494f7210beb67fefb327b92f8d91e1bc"
   },
   {
     "name": "mm/tc_videos.js",

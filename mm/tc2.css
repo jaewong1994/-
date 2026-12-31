@@ -465,3 +465,20 @@ button.in-c{cursor:pointer}button.in-c[aria-pressed=true],.in-bar button[aria-pr
 .in-ix tbody th,.in-ix thead th:first-child{width:170px}.in-ix thead th:last-child,.in-ix .in-ans{width:150px;text-align:left;padding-left:12px}.in-ix{min-width:640px}
 .in-pk td{text-align:left;padding:4px 0 12px}.in-pk td>span{display:inline-block;margin-right:20px}.in-pk a{display:inline-block;padding:9px 0;color:var(--ink);font-weight:600;text-underline-offset:4px}
 .in-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+
+/* 추가 숙제 보내기(tc_homework.js) */
+.x .pc-title.has-act{align-items:center;justify-content:space-between}.pc-title.has-act .tb{height:44px;padding:0 18px;font-size:15px;display:inline-flex;align-items:center;text-decoration:none}
+.xs-t{width:100%;border-collapse:collapse;font-size:15px}.xs-t th,.xs-t td{text-align:left;padding:4px 14px 4px 0;height:56px;border-bottom:1px solid var(--line-soft);font-weight:400;word-break:keep-all}
+.xs-t thead th{height:62px;border-bottom:1.5px solid var(--ink);vertical-align:middle;font-weight:800;font-size:17px}.xs-t thead small{display:block;font-size:13px;font-weight:400;color:var(--ink-2)}
+.xs-t .no{width:44px;font-weight:700}.xs-t .c{width:178px}.xs-t .see{width:112px;white-space:nowrap}.xs-t thead .see{font-size:13px;font-weight:400;color:var(--ink-2)}.xs-t .see button,.xs-d p .link-s{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;min-width:36px;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.xs-t .see button+button{margin-left:8px}.xs-t .see button:focus-visible,.xs-d p .link-s:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.xs-s{all:unset;cursor:pointer;line-height:1.35;padding:4px 0}.xs-s:focus-visible,.xs-top button:focus-visible,.xs-g button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.xs-s b{font-weight:700}.xs-s span{display:block;font-size:13px;color:var(--ink-2)}
+.xs-u{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:700}.x-ph .xs-u{padding:10px 20px}.xs-u .tb{min-height:44px;flex:none}
+.xs-none{padding:24px 0}.x-ph .xs-none{padding:24px 20px}
+.ask-dialog.xs-d{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto}.xs-d h2{font-size:20px;word-break:keep-all}.ask-dialog.xs-d p{word-break:keep-all}.xs-d p .link-s{margin-left:8px}
+.xs-top{display:flex;justify-content:space-between;align-items:center;min-height:42px;margin:14px 0 0;font-weight:700;font-size:15px}.xs-top button{all:unset;font-weight:500;font-size:14px;text-decoration:underline;cursor:pointer;padding:11px 0}
+.xs-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}.xs-l label,.xs-l>div{display:flex;align-items:center;gap:9px;min-height:46px;border-bottom:1px solid var(--line-soft);font-size:15px}.xs-l small{font-size:12px;color:var(--ink-2)}.xs-l.is-got>div{min-height:40px;gap:6px;flex-wrap:wrap}
+.xs-l input,.xs-h input{width:19px;height:19px;accent-color:var(--accent);margin:0;flex:none}
+.xs-h{display:flex;flex-wrap:wrap;gap:0 26px;margin:14px 0 0;font-size:15px}.xs-h label{display:flex;gap:8px;align-items:center;min-height:44px}
+.xs-d .ask-acts .tb{height:46px;padding:0 20px;font-size:15px}
+.xs-p{padding:0 20px 24px}.xs-g{display:flex;border-bottom:1.5px solid var(--ink)}.xs-g button{all:unset;box-sizing:border-box;flex:1;text-align:center;padding:10px 0 9px;font-size:16px;font-weight:700;color:var(--ink-2);cursor:pointer}.xs-g small{display:block;font-weight:400;font-size:13px}.xs-g [aria-pressed=true]{color:#FFF;background:var(--ink)}
+.xs-r{display:flex;align-items:center;gap:12px;min-height:68px;border-bottom:1px solid var(--line-soft)}.xs-r>div{flex:1;min-width:0;line-height:1.4;font-size:15px;word-break:keep-all}.xs-r span{display:block;font-size:13px;color:var(--ink-2)}.xs-r .tb{height:44px;flex:none}
