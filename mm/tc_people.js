@@ -83,7 +83,11 @@ export async function render(view, page, ctx) {
 
   const active = () => S.students.filter(p => p.status === 'active');
   const off = () => S.students.filter(p => p.status !== 'active');
-  const classes = () => uniq([...S.cls.map(c => c.name), ...active().flatMap(p => p.groups)]);
+  const cls = name => S.cls.find(c => c.name === name), special = name => cls(name)?.kind === 'special';
+  const classes = () => uniq([...S.cls.map(c => c.name), ...active().flatMap(p => p.groups)]).sort((a, b) => special(a) - special(b));   // 정규반 먼저
+  const md = d => Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일';
+  const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), ended = name => !!cls(name)?.ends && cls(name).ends < today();
+  const term = c => !c ? '' : ended(c.name) ? md(c.ends) + ' 끝남' : c.starts && c.ends ? md(c.starts) + ' ~ ' + md(c.ends) : c.starts ? md(c.starts) + ' 시작' : c.ends ? md(c.ends) + '까지' : '';
   const person = id => S.students.find(p => p.id === id);
   const teacherOf = c => director && S.teach.get(c)?.length ? ' · ' + S.teach.get(c).join('·') : '';
   const $ = sel => view.querySelector(sel);
@@ -109,6 +113,9 @@ export async function render(view, page, ctx) {
     }
     return S.pickCls[q.id];
   }
+  const clsFields = c => '<select name="kind" aria-label="반 종류"><option value="regular">정규반</option><option value="special"' + (c.kind === 'special' ? ' selected' : '') + '>특강</option></select>'
+    + '<span class="p2-term"' + (c.kind === 'special' ? '' : ' hidden') + '><input type="date" name="starts" aria-label="시작하는 날" value="' + esc(c.starts || '') + '"> ~ <input type="date" name="ends" aria-label="끝나는 날" value="' + esc(c.ends || '') + '"></span>';
+  const clsValue = f => { const on = f.elements.kind.value === 'special'; return {kind: f.elements.kind.value, starts: on ? f.elements.starts.value : '', ends: on ? f.elements.ends.value : ''}; };
   function drawReq() {
     const tail = ph => ph ? ph.slice(0, 3) + '-' + ph.slice(3, 7) + '-' + ph.slice(7) : '';
     const rows = S.apps.map(q => {
@@ -116,7 +123,7 @@ export async function render(view, page, ctx) {
       return '<div class="p2-app" data-app="' + esc(q.id) + '"><div class="p2-apphd"><b>' + esc(q.name) + '</b><span class="num lab">' + esc(tail(q.phone)) + '</span>'
         + '<span class="lab">' + (q.known ? (q.known.joined ? '가입했던 학생' : '명단에 있는 학생') : '새 학생') + '</span></div>'
         + '<div class="p2-chips" role="group" aria-label="' + esc(q.name) + ' 반 고르기">'
-        + (S.cls.length ? S.cls.map(c => '<button type="button" class="p2-chip' + (pick.has(c.name) ? ' on' : '') + '" aria-pressed="' + pick.has(c.name) + '" data-do="appcls:' + esc(q.id) + ':' + esc(c.name) + '">' + esc(c.name) + '</button>').join('')
+        + (S.cls.length ? S.cls.filter(c => !ended(c.name) || pick.has(c.name)).sort((a, b) => special(a.name) - special(b.name)).map(c => '<button type="button" class="p2-chip' + (pick.has(c.name) ? ' on' : '') + '" aria-pressed="' + pick.has(c.name) + '" data-do="appcls:' + esc(q.id) + ':' + esc(c.name) + '">' + esc(c.name) + (special(c.name) ? ' <small>특강</small>' : '') + '</button>').join('')
           : '<span class="lab">먼저 아래 ‘반 개설’에서 반을 만들어 주세요.</span>')
         + '</div><div class="p2-do">' + tb('승인', 'appok:' + q.id, 'h40') + tb('거절', 'appno:' + q.id, 'ghost h40') + '</div></div>';
     }).join('');
@@ -124,13 +131,20 @@ export async function render(view, page, ctx) {
       + (S.apps.length ? '<p class="lab">반을 고르고 승인하면 학생 화면이 바로 닉네임·비밀번호 정하기로 넘어갑니다.</p>' + rows
         : '<p class="lab">기다리는 신청이 없습니다. 학생이 첫 화면 ‘가입 신청’에서 이름·전화를 넣으면 여기에 뜹니다.</p>')
       + '<details class="p2-cls"' + (S.cls.length ? '' : ' open') + '><summary>반 개설 <span class="num lab">' + S.cls.length + '개</span></summary>'
-      + '<ul class="p2-clslist">' + S.cls.map(c => '<li><span>' + esc(c.name) + '</span><span class="num lab">' + c.students + '명</span>'
-        + (director && !c.students ? tb('닫기', 'clsdrop:' + c.name, 'ghost') : '') + '</li>').join('') + '</ul>'
-      + '<form id="p2-clsform" class="p2-clsform"><input name="name" maxlength="40" placeholder="새 반 이름 (예: 고3 미적 A)" aria-label="새 반 이름" required><button type="submit" class="h40">반 만들기</button></form></details>';
+      + '<ul class="p2-clslist">' + [...S.cls].sort((a, b) => special(a.name) - special(b.name)).map(c => S.clsEdit === c.name ? '<li><form class="p2-clsform" id="p2-clsedit"><b>' + esc(c.name) + '</b>' + clsFields(c) + '<button type="submit" class="h40">저장</button>' + tb('취소', 'clsedit:', 'ghost h40') + '</form></li>'
+        : '<li><span>' + esc(c.name) + (special(c.name) ? ' <span class="lab">특강' + (term(c) ? ' · ' + term(c) : '') + '</span>' : '') + '</span><span class="num lab">' + c.students + '명</span>'
+        + (director || c.mine ? tb('고치기', 'clsedit:' + c.name, 'ghost') : '') + (director && !c.students ? tb('닫기', 'clsdrop:' + c.name, 'ghost') : '') + '</li>').join('') + '</ul>'
+      + '<form id="p2-clsform" class="p2-clsform"><input name="name" maxlength="40" placeholder="새 반 이름 (예: 고3 미적 A)" aria-label="새 반 이름" required>' + clsFields({kind: 'regular'}) + '<button type="submit" class="h40">반 만들기</button></form></details>';
+    const edit = $('#p2-clsedit');
+    for (const x of [edit, $('#p2-clsform')]) if (x) x.elements.kind.onchange = () => { x.querySelector('.p2-term').hidden = x.elements.kind.value !== 'special'; };
+    if (edit) edit.onsubmit = async e => {
+      e.preventDefault(); const name = S.clsEdit;
+      try { await rpc('mm_enroll', 'class-set', {name, ...clsValue(edit)}); S.clsEdit = null; say(name + ' 반을 고쳤습니다.'); await reload(); $('.p2-cls').open = true; } catch (err) { say(err.message); }
+    };
     const f = $('#p2-clsform');
     if (f) f.onsubmit = async e => {
       e.preventDefault(); const name = f.elements.name.value.trim(); if (!name) return;
-      try { await rpc('mm_enroll', 'class-add', {name}); S.cls = await rpc('mm_enroll', 'classes'); say(name + ' 반을 만들었습니다.'); drawReq(); drawTabs(); $('.p2-cls').open = true; $('#p2-clsform input')?.focus(); }
+      try { await rpc('mm_enroll', 'class-add', {name, ...clsValue(f)}); S.cls = await rpc('mm_enroll', 'classes'); say(name + ' 반을 만들었습니다.'); drawReq(); drawTabs(); $('.p2-cls').open = true; $('#p2-clsform input')?.focus(); }
       catch (err) { say(err.message); }
     };
   }
@@ -202,10 +216,15 @@ export async function render(view, page, ctx) {
       : row('전화', '<span class="num">' + esc(phoneText(p)) + '</span>', tb('고치기', 'edit:phone', 'ghost'));
     if (S.edit === 'groups') {
       const mine = new Set(S.F.groups || p.groups), all = uniq([...classes(), ...mine]);
-      h += '<div class="p2-kv edit col"><span class="lab">반 (1~12개)</span><div class="p2-checks">' + all.map(c => '<label class="p2-check"><input type="checkbox" data-g="' + esc(c) + '"' + (mine.has(c) ? ' checked' : '') + '> ' + esc(c) + '</label>').join('') + '</div>'
+      const pick = (label, list) => list.length ? '<span class="lab">' + label + '</span><div class="p2-checks">' + list.map(c => '<label class="p2-check"><input type="checkbox" data-g="' + esc(c) + '"' + (mine.has(c) ? ' checked' : '') + '> ' + esc(c) + (special(c) && term(cls(c)) ? ' <span class="lab">' + term(cls(c)) + '</span>' : '') + '</label>').join('') + '</div>' : '';
+      h += '<div class="p2-kv edit col">' + pick('정규반 (하나)', all.filter(c => !special(c))) + pick('특강 (여러 개)', all.filter(c => special(c) && (!ended(c) || p.groups.includes(c))))
         + '<div class="p2-newrow"><label class="p2-f">새 반 이름<input data-f="newGroup" maxlength="40" value="' + esc(S.F.newGroup || '') + '" placeholder="기존 반에 없을 때만"></label>' + tb('새 반 추가', 'add-group', 'ghost') + '</div>'
         + '<span class="p2-act">' + tb('저장', 'save-groups') + tb('취소', 'edit:', 'ghost') + '</span></div>';
-    } else h += row('반', p.groups.map(esc).join(' · '), tb('바꾸기', 'edit:groups', 'ghost'));
+    } else {
+      const sp = p.groups.filter(special);
+      h += row('반', p.groups.filter(c => !special(c)).map(esc).join(' · ') || '<span class="lab">정규반 없음</span>', tb('바꾸기', 'edit:groups', 'ghost'));
+      if (sp.length) h += row('특강', sp.map(c => esc(c) + (term(cls(c)) ? ' <span class="lab">' + term(cls(c)) + '</span>' : '')).join('<br>'), '');
+    }
     if (S.confirm === 'paused' || S.confirm === 'withdrawn') h += '<div class="p2-confirm"><p>' + esc(p.name) + ' 학생을 ' + STATUS[S.confirm] + ' 처리합니다. 학습실을 열 수 없게 되고 순공 순위에서 빠집니다. 시험·오답·순공 기록은 보관됩니다.</p><div class="p2-do">'
       + tb(STATUS[S.confirm] + ' 처리', 'status:' + S.confirm, 'h40') + tb('취소', 'ask:', 'ghost h40') + '</div></div>';
     else h += row('상태', STATUS[p.status], on ? tb('휴원', 'ask:paused', 'ghost') + tb('퇴원', 'ask:withdrawn', 'ghost') : tb('복귀', 'status:active') + (p.status === 'paused' ? tb('퇴원', 'ask:withdrawn', 'ghost') : tb('휴원', 'status:paused', 'ghost')));
@@ -325,7 +344,7 @@ export async function render(view, page, ctx) {
       const ro = await api('roster'); if (!alive()) return;
       const ap = await rpc('mm_enroll', 'applications').catch(() => S.apps); if (!alive()) return;
       const stKey = JSON.stringify(ro.students || []);
-      if (JSON.stringify(ap) !== JSON.stringify(S.apps) && !view.querySelector('#p2-clsform input:focus')) { S.apps = ap; S.requests = ap; drawReq(); drawSum(); }
+      if (JSON.stringify(ap) !== JSON.stringify(S.apps) && !S.clsEdit && !view.querySelector('#p2-clsform :focus')) { S.apps = ap; S.requests = ap; drawReq(); drawSum(); }
       if (stKey !== S.rosterKey) {
         if ((ro.students || []).some(r => !S.list.some(p => p.id === r.id))) { S.list = await manage('list'); if (!alive()) return; }
         merge(ro.students || []); drawSum(); drawTabs(); drawList();
@@ -365,6 +384,7 @@ export async function render(view, page, ctx) {
       const q = S.apps.find(x => x.id === id); if (!q || !await ask({title: q.name + ' 학생의 가입 신청을 거절할까요?', body: '신청이 지워집니다.', rows: [['되돌리기', '안 됨 · 학생이 다시 신청해야 함']], ok: '거절', danger: true})) return;
       await rpc('mm_enroll', 'reject', {id}); delete S.pickCls[id]; say(q.name + ' 학생의 신청을 거절했습니다.'); await reload();
     },
+    clsedit: name => { S.clsEdit = name || null; drawReq(); $('.p2-cls').open = true; },
     clsdrop: async name => {
       if (!await ask({title: name + ' 반을 닫을까요?', body: '반 목록에서 지워집니다. 학생이 남아 있는 반은 닫히지 않습니다.', rows: [['되돌리기', '같은 이름으로 다시 만들면 됨']], ok: '반 닫기', danger: true})) return;
       await rpc('mm_enroll', 'class-drop', {name}); say(name + ' 반을 닫았습니다.'); await reload();
@@ -446,7 +466,9 @@ export async function render(view, page, ctx) {
   view.onchange = e => {
     const t = e.target;
     if (t.dataset.pick) { t.checked ? S.chosen.add(t.dataset.pick) : S.chosen.delete(t.dataset.pick); if (S.mode === 'bulk' && !S.chosen.size) setMode('add'); drawList(); if (S.mode === 'bulk') drawSide(); return; }
-    if (t.dataset.g) { const p = person(S.sel), g = new Set(S.F.groups || p.groups); t.checked ? g.add(t.dataset.g) : g.delete(t.dataset.g); S.F.groups = [...g]; return; }
+    if (t.dataset.g) { const p = person(S.sel), g = new Set(S.F.groups || p.groups); t.checked ? g.add(t.dataset.g) : g.delete(t.dataset.g);
+      if (t.checked && !special(t.dataset.g)) for (const c of [...g]) if (c !== t.dataset.g && !special(c)) { g.delete(c); const b = [...view.querySelectorAll('[data-g]')].find(x => x.dataset.g === c); if (b) b.checked = false; }   // 정규반은 하나만
+      S.F.groups = [...g]; return; }
     if (t.dataset.f === 'allowNew') { S.add.allowNew = t.checked; drawSide(); return; }
     if (t.dataset.f && t.tagName === 'SELECT') { S.F[t.dataset.f] = t.value; if (S.mode === 'add') S.add.rows = null; drawSide(); }
   };

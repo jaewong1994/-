@@ -167,6 +167,13 @@
 .p2-clslist li span:first-child{flex:1}
 .p2-clsform{display:flex;gap:8px;margin-top:10px}
 .p2-clsform input{flex:1;min-height:40px;padding:0 12px;border:1px solid var(--line);font:inherit}
+.p2-clsform{flex-wrap:wrap;align-items:center}
+.p2-clsform input[name=name]{min-width:180px}
+.p2-clsform select{min-height:40px;padding:0 8px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
+.p2-term{display:inline-flex;align-items:center;gap:6px}
+.p2-term[hidden]{display:none}
+.p2-term input{min-width:0;padding:0 8px}
+.p2-clslist form{width:100%;margin:8px 0}
 
 /* ───────── 2026-12-21 루틴 개선(시안 E): 알림·확인창·메뉴 숫자·숫자 한 줄·학생 표·정답률 띠·문항 요청 ───────── */
 #notice.act{display:flex;align-items:center;gap:14px;pointer-events:auto;border-radius:10px;max-width:min(460px,calc(100vw - 32px))}

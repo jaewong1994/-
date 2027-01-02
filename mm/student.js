@@ -234,13 +234,14 @@ function chart(done) {
 }
 function examList(view, s) {
   const open = s.exams.filter(e => e.score == null), done = s.exams.filter(e => e.score != null);
+  const of = e => (s.groups || []).length > 1 && e.group ? esc(e.group) + ' · ' : '';   // 반이 여럿이면 어느 반 시험인지
   const status = e => e.wrong?.length ? '틀림 ' + N(e.wrong.join('·')) + '번' + (e.corrected?.length ? ' · 고침 ' + N(e.corrected.length) : '') : '전부 정답 · 주민 1명';
   view.innerHTML = head('시험', esc((s.groups || []).join(' · ')))
-    + '<section class="sec first">' + (open.length ? '<p class="lab">낼 시험 · 늦게 내도 순위에 들어가요</p>' + open.map(e => '<div class="row sp st-open"><div class="st-min"><div class="title-17">' + esc(e.title) + '</div><div class="lab">' + N(e.items.length) + '문항 · ' + esc(day(e.stamp)) + ' · 내면 건물 1채</div></div>'
+    + '<section class="sec first">' + (open.length ? '<p class="lab">낼 시험 · 늦게 내도 순위에 들어가요</p>' + open.map(e => '<div class="row sp st-open"><div class="st-min"><div class="title-17">' + esc(e.title) + '</div><div class="lab">' + of(e) + N(e.items.length) + '문항 · ' + esc(day(e.stamp)) + ' · 내면 건물 1채</div></div>'
       + '<a class="btn md st-a" href="#omr/' + e.id + '">답 입력</a></div>').join('') : '<p class="lab">지금 낼 시험이 없어요. 새 시험이 올라오면 여기에 떠요.</p>') + '</section>'
     + chart(done.slice().reverse())
     + '<section class="sec st-flush"><div class="sec-hd st-in"><span class="sec-t">지난 시험</span><span class="lab">점수 · 등수</span></div>'
-    + (done.map(e => '<a class="li h52 st-link" href="#result/' + e.id + '"><span class="grow st-two"><b>' + esc(e.title) + '</b><span class="lab">' + esc(day(e.stamp)) + ' · ' + status(e) + '</span></span>'
+    + (done.map(e => '<a class="li h52 st-link" href="#result/' + e.id + '"><span class="grow st-two"><b>' + esc(e.title) + '</b><span class="lab">' + of(e) + esc(day(e.stamp)) + ' · ' + status(e) + '</span></span>'
       + '<span class="st-two st-r"><span class="num big">' + e.score + '</span><span class="lab">' + N(e.rank) + '위</span></span></a>').join('') || empty('아직 낸 시험이 없어요.')) + '</section>'
     + '<section class="sec st-flush"><a class="li h44 st-link" href="#notes"><span class="grow">오답노트</span><span class="chev">›</span></a>'
     + '<a class="li h44 st-link last" href="#recovery"><span class="grow">리커버리 받은 문제지</span><span class="chev">›</span></a></section>';
